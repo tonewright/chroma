@@ -9,8 +9,12 @@ await run("WEBGL_CHECK", async page => {
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: outputFiles[0].text });
   const result = await page.evaluate(() => window.result);
-  assert.equal(result.glError, 0);
-  const { portrait, face, fringe, costumes } = result;
+  assert.equal(result.glError, 0, "WebGL error after material draws");
+  const { portrait, face, fringe, costumes, regions } = result;
+  assert.equal(regions.full, 0, "Full region strength must match the default highlight");
+  assert.ok(regions.short > 0, "Missing region slots must suppress highlights");
+  assert.equal(regions.second, 0, "The light map must select the upper region");
+  assert.equal(regions.replay, 0, "Unbinding the region table must restore the default");
   assert.equal(costumes.layered, 0, "A neutral scene layer must preserve emission");
   assert.equal(costumes.scaled, 0, "Placement scale must preserve the weave");
   assert.equal(portrait.scaled, 0, "Placement scale must preserve strand highlights");
@@ -20,13 +24,13 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(costumes.front > costumes.rear + 5, "Receiver orientation must attenuate light across a fold");
   assert.ok(costumes.local > 5 && costumes.remote === 0, "Spill must stop at its radius");
   assert.ok(costumes.alpha > 0 && costumes.alpha < 255, "Sheer fabric should preserve partial coverage");
-  for (const control of ["skin", "emitter", "inspection", "tips", "unlitCore"]) assert.equal(costumes[control], 0, control);
+  for (const control of ["skin", "emitter", "inspection", "tips", "unlitCore"]) assert.equal(costumes[control], 0, "costumes " + control);
   assert.ok(fringe.revealed > 0, "Front hair should reveal part of a marked iris");
   assert.ok(fringe.shadow > 0, "A foreground lock should shade a mapped face");
   assert.equal(fringe.profile, 0, "The iris must stay covered in profile");
   assert.equal(fringe.inspection, 0, "Inspection should preserve the original coverage");
   for (const effect of ["accent", "strand", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
-  for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, control);
+  for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, "portrait " + control);
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
   const [red, green, blue] = portrait.ribbon;
   assert.ok(blue > red + 65 && green > red + 30, "A broad highlight should preserve blue hair pigment");
@@ -55,9 +59,9 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(dark + 5 < edge && edge + 5 < lit, "The painted threshold must have a soft transition");
   assert.ok(face.right > 0 && face.left < 0, "Crossing the face must exchange the lit and shaded sides");
   assert.ok(face.head > 0, "Turning the head must move the shadow with a fixed key");
-  for (const control of ["frontal", "disabled", "overhead", "excluded", "unlit", "replay"]) assert.equal(face[control], 0, control);
+  for (const control of ["frontal", "disabled", "overhead", "excluded", "unlit", "replay"]) assert.equal(face[control], 0, "face " + control);
   assert.ok(result.count > 1000, "The preview must cover part of the panel");
-  assert.equal(new Set(result.colours).size, 3);
+  assert.equal(new Set(result.colours).size, 3, "Distinct inspection room colours");
   assert.equal(result.fitDifferences, 0, "Fit and part selection must agree on every RGBA byte");
   const { widths, withoutKey, metal, skinStep, clothStep } = result.profile;
   assert.equal(withoutKey, 0, "Scattering must vanish when the key is black");
@@ -71,7 +75,7 @@ await run("WEBGL_CHECK", async page => {
   assert.equal(result.override, 0, "A constant zero skin fraction must override the mask");
   assert.ok(result.normalDetail > 0, "Highlights must respond to the normal map");
   assert.equal(result.unlitDifferences, 0, "Texture inspection must ignore the mask");
-  assert.equal(result.scenes.length, 2);
+  assert.equal(result.scenes.length, 2, "Scene environment count");
   for (const scene of result.scenes) {
     assert.ok(scene.ground > 0, "Ground light must reach the skin");
     assert.ok(scene.fill > 0, "Indirect fill must reach the skin");

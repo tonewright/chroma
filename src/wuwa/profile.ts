@@ -3,6 +3,7 @@ import type { Material, Shading, Values, Vec3 } from "@tonewright/scena";
 import type { Lighting } from "../lighting.js";
 import { headValues, type HeadAxes } from "./face.js";
 import { emissive, spillValues, type Spill } from "./costume.js";
+import { regionValues, type Regions } from "./regions.js";
 import { rooms } from "./rooms.js";
 import { body, body3, face, eye, hair, TAPER } from "./materials.js";
 
@@ -21,12 +22,8 @@ export type Part = {
   readonly fringe?: boolean;
   /** Posed axes for a mapped face or front hair. */
   readonly head?: HeadAxes;
-  readonly regions?: {
-    readonly decode: { channel: number; scale: number; mask: number; shift: number };
-    readonly second: number;
-    readonly skin: Vec3 | null;
-    readonly specular: readonly number[] | null;
-  };
+  /** Decode a linear region map for a mapped body. Omit until the layout is known. */
+  readonly regions?: Regions;
   /** Classic body only. Sheer requires base alpha to encode opacity. */
   readonly fabric?: "satin" | "sheer";
   /** Optional local return from a nearby emitter on a classic body draw. */
@@ -132,11 +129,10 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   }
   const { regions } = group;
   if (!regions) return { look: body3, textures, values };
-  const { decode, second, skin, specular } = regions;
   return {
     look: body3,
     textures: { ...textures, areas: sheets.areas },
-    values: { ...values, ...decode, second, skin: skin ?? [0, 0, 0], specular: specular ?? [], tables: [skin ? 1 : 0, specular ? 1 : 0] },
+    values: { ...values, ...regionValues(regions) },
   };
 }
 
