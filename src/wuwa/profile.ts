@@ -45,6 +45,8 @@ export type Sheets = {
   readonly areas?: string;
   /** Linear map. Red is the right-side shadow angle divided by pi, alpha weights the effect. */
   readonly faceDistance?: string;
+  /** Blue in faceDistance holds a secondary angular threshold for small cast features. */
+  readonly faceContour?: "blue";
   /** Linear iris map. Red gives sheen, green darkens the rim, blue places catchlights. */
   readonly eyeDetail?: string;
 };
@@ -98,7 +100,7 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
     if (group.kind === "Face" && group.head && sheets.faceDistance) {
       return {
         look: face, textures: { ...textures, face_distance: sheets.faceDistance },
-        values: { ...values, ball, ...headValues(group.head) },
+        values: { ...values, ball, ...headValues(group.head), contour: sheets.faceContour === "blue" ? 1 : 0 },
       };
     }
     return { look: face, textures, values: { ...values, ball } };

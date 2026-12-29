@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add tinted hair reflections and backlighting, plus a broader light response
+  on fitted faces. Set `faceContour: "blue"` for a secondary shadow gradient
+  in `faceDistance`. Scena 0fe2b83 smooths moving inner strokes.
 - Set `fringe` on front hair with posed axes and pass the returned `screen`
   bindings to Scena for local shadows and partially visible irises. This
   requires Scena 9bf9e21 or a compatible revision.

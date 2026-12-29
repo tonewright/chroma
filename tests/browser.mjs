@@ -25,13 +25,15 @@ try {
   for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, control);
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
   assert.ok(portrait.eyeSky > 5 && portrait.hairSky > 5, "Sky reflections should remain with the key off");
+  assert.ok(portrait.backlit > 5, "Mapped locks should pick up light from behind");
+  assert.ok(face.noseRight > 5 && face.noseLeft < -5, "The secondary threshold must follow the side of the key");
   assert.ok(face.ripple <= 4, "One-code steps must not turn into visible bands on the cheek");
   assert.ok(face.variation <= 2 && face.spread <= 5, "A painted face must not pick up a second geometric terminator");
   const [dark, edge, lit] = face.crossing;
   assert.ok(dark + 5 < edge && edge + 5 < lit, "The painted threshold must have a soft transition");
   assert.ok(face.right > 0 && face.left < 0, "Crossing the face must exchange the lit and shaded sides");
   assert.ok(face.head > 0, "Turning the head must move the shadow with a fixed key");
-  for (const control of ["overhead", "excluded", "unlit", "replay"]) assert.equal(face[control], 0, control);
+  for (const control of ["frontal", "disabled", "overhead", "excluded", "unlit", "replay"]) assert.equal(face[control], 0, control);
   assert.ok(result.count > 1000, "The preview must cover part of the panel");
   assert.equal(new Set(result.colours).size, 3);
   assert.equal(result.fitDifferences, 0, "Fit and part selection must agree on every RGBA byte");

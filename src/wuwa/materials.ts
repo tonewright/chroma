@@ -184,7 +184,7 @@ ${surface(`${MASKED}
 /** Faces and eyes without iris detail share a rounded fallback. Only a face binds a shadow threshold. */
 export const face = shading({
   ...shared, name: "wuwa.face", textures: [...textures, "face_distance"],
-  values: { ...values, ball: "vec4", head_forward: "vec3", head_right: "vec3" }, until: "wuwa.body",
+  values: { ...values, ball: "vec4", head_forward: "vec3", head_right: "vec3", contour: "int" }, until: "wuwa.body",
   surface: surface(MASKED),
   shade: TOON + rounded + faceShade,
 });

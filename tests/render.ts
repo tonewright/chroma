@@ -105,14 +105,19 @@ async function draw() {
     async function faceShadows() {
       const head = { forward: [0, -1, 0], right: [1, 0, 0] } as const;
       const turned = { forward: [1, 0, 0], right: [0, 1, 0] } as const;
-      const face = (faceDistance?: string, axes: typeof head | typeof turned = head) => {
-        const { look, textures, values } = wornBy({ kind: "Face", head: axes }, { faceDistance });
+      const face = (faceDistance?: string, axes: typeof head | typeof turned = head, faceContour?: "blue") => {
+        const { look, textures, values } = wornBy({ kind: "Face", head: axes }, { faceDistance, faceContour });
         return look.material({ base: "colour", textures, values });
       };
       viewer.texture("cheeks", {
         format: "rgba8", width: 2, height: 1, srgb: false,
         data: new Uint8Array([32, 0, 0, 255, 224, 0, 0, 255]),
       });
+      viewer.texture("nose", {
+        format: "rgba8", width: 2, height: 1, srgb: false,
+        data: new Uint8Array([255, 0, 0, 255, 255, 0, 255, 255]),
+      });
+      const detail = face("nose", head, "blue");
       texture("excluded", [255, 0, 0, 0]);
       texture("middle", [128, 0, 0, 255]);
       const beam = (x: number, y: number, z: number): Lighting => ({
@@ -151,6 +156,10 @@ async function draw() {
       }
       const at = async (z: number) => (await render(beam(1, 0, z), middle))[4 * (96 * 192 + 96)];
       return {
+        noseRight: delta(await render(side, detail)),
+        noseLeft: delta(await render(beam(-1, 0, 0), detail)),
+        frontal: changes(await render(beam(0, 0, 1), face("open")), await render(beam(0, 0, 1), detail)),
+        disabled: changes(flat, await render(side, face("nose"))),
         ripple, variation, spread: Math.abs(delta(flat)),
         crossing: [await at(-0.15), await at(0), await at(0.15)],
         right: delta(right), left: delta(left),
@@ -210,6 +219,15 @@ async function draw() {
         const blue = 4 * (96 * 192 + 96) + 2;
         return bright[blue] - dark[blue];
       };
+      const rear: Lighting = {
+        ...room, light: { ...room.light, key: { ...room.light.key, to: [0, 0, -1] } },
+      };
+      const transmission = async (light: Lighting) => {
+        const plain = await render(light, material("Hair", "dark"));
+        const marked = await render(light, material("Hair", "green"));
+        const edge = 4 * (96 * 192 + 136);
+        return marked[edge] - plain[edge];
+      };
       const hair = await render(room, material("Hair", "dark"));
       const eye = await render(room, material("Eye", "dark"));
       const sample = async (x: number) => {
@@ -223,6 +241,7 @@ async function draw() {
       };
       return {
         eyeSky: await skyResponse("Eye", "blue"),
+        backlit: (await transmission(rear)) - (await transmission(shade)),
         hairSky: await skyResponse("Hair", "red"),
         accent: changes(hair, await render(room, material("Hair", "red"))),
         strand: changes(hair, await render(room, material("Hair", "green"))),

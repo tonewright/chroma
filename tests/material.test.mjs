@@ -128,3 +128,12 @@ test("front hair requires a verified role and posed axes", () => {
   assert.throws(() => wornBy({ kind: "Body", head, fringe: true }, {}), /Hair draw/);
   assert.equal(WUWA.outline.perspective, true);
 });
+
+test("a second shadow threshold requires explicit face bindings", () => {
+  const part = { kind: "Face", head: { forward: [0, -1, 0], right: [1, 0, 0] } };
+  const maps = { faceDistance: "angles", faceContour: "blue" };
+  assert.equal(wornBy(part, maps).values.contour, 1);
+  assert.equal(wornBy(part, { faceDistance: "angles" }).values.contour, 0);
+  assert.equal(wornBy(part, { faceContour: "blue" }).values.contour, undefined);
+  assert.equal(wornBy({ kind: "Eye" }, maps).values.contour, undefined);
+});

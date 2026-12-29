@@ -41,12 +41,18 @@ vec3 shade(Surface s, Light l) {
   // A wider band follows the unperturbed lock under the fine strand response.
   vec3 direction = strand + facts.form_normal * 0.10;
   float sweep = strand_band(direction * inversesqrt(max(dot(direction, direction), 1e-8)), halfway, 14.0);
-  float ribbon = facts.painted * (0.50 + 0.88 * valid * sweep);
-  ribbon += 0.48 * facts.zone * valid * sweep;
-  vec3 shine = l.key_colour * tint * (lobes * 1.68 + ribbon);
+  float sheen = facts.zone * valid * sweep;
+  float ribbon = facts.painted * (0.50 + 0.88 * valid * sweep) + 0.48 * sheen;
+  // Keep the broad reflection in the lock's colour. Let just the narrow
+  // highlight and the painted accents approach the colour of the key.
+  vec3 fibre = sqrt(max(s.colour, vec3(0.0)));
+  vec3 shine = l.key_colour * (tint * (lobes * 2.10 + ribbon * 1.28) + fibre * sheen * 2.6);
   // Broad sky reflection stays visible when the narrow key lobe leaves the strand.
   float skyward = 0.5 + 0.5 * dot(s.normal, l.up);
   float horizon = 1.0 - abs(dot(strand, l.up));
   vec3 sky = l.sky * tint * (0.34 * facts.painted + facts.zone * horizon * smoothstep(0.0, 0.001, length2));
-  return lit + (shine * day + sky * skyward) * opened();
+  float grazing = 1.0 - clamp(dot(facts.form_normal, s.toward), 0.0, 1.0);
+  float transmission = smoothstep(-0.15, 0.78, -dot(l.key, s.toward));
+  vec3 through = l.key_colour * fibre * (grazing * transmission * (0.10 + 1.65 * facts.zone));
+  return lit + (shine * day + sky * skyward + through) * opened();
 }`;

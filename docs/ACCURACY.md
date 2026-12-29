@@ -65,12 +65,21 @@ At close range, a single step in an 8-bit threshold can move a whole strip of
 skin into shadow. The shader averages nine nearby thresholds before comparing
 the result with the key angle. The radius is bounded by seven texels per axis
 and 0.008 in UV space. The centre alpha stays independent. This costs up to ten
-map reads on one side or nineteen near the centre line, with no extra pass.
+map reads on one side or eighteen near the centre line, with no extra pass.
+
+Set `faceContour: "blue"` only when blue carries a second gradient for
+small features such as a nose shadow. The shader reuses the centre samples,
+mirrors the gradient with the key and softens its threshold over at least
+one pixel. Low values darken the lit side. The effect fades under frontal
+light and inside the cheek shadow. Leave the field out for red-only maps
+or an unknown layout. The gradient interpretation is a preview estimate.
 
 The painted response replaces the short contact ray and geometric light
 boundary at full weight. Layering them can produce a second shadow on the
-nose or lips. The fitted normal still shapes the fill and shadow bias. The
-face retains 80% of the usual cast shadow strength and a lighter ambient
+nose or lips. With a fitted sphere, a broad view-dependent term lifts the
+centre of the face in direct and indirect light. Without a fitted sphere,
+the shader skips that term to avoid accentuating individual polygons.
+The face retains 80% of the usual cast shadow strength and a lighter ambient
 occlusion response. These are preview estimates. Compare candidate gradients
 under light from both sides before choosing a channel in the host.
 
@@ -91,7 +100,10 @@ and green sets the strength of the two strand highlights. The tangent sign and
 normal orient the strand along the V axis. Angular derivatives widen and dim a
 highlight narrower than a pixel. If the tangent frame collapses, the painted
 accents remain. The sky lights upward-facing accents and strands independently
-of the key. Mapped hair uses a quarter of the room's contact strength to avoid
+of the key. A broad reflection picks up the lock's colour. Backlighting
+adds a tinted response at grazing angles, stronger where green is high.
+This estimates transmission without measuring thickness. Mapped hair uses
+a quarter of the room's contact strength to avoid
 dark blocks across folded locks. Without a light map the shader uses ordinary
 surface gloss and the full contact strength.
 
@@ -140,7 +152,8 @@ different backgrounds. This is a preview choice. Contact strength controls only 
 own response. Both remain active when contact strength is zero.
 
 `WUWA.outline` requests a 0.55 CSS pixel stroke with vertex green for taper and a
-soft inner line. Scena applies a minimum of one drawing-buffer pixel before taper. The outer
+soft inner line. Scena averages nearby crease strengths before compositing
+so moving folds fade between pixels. Scena applies a minimum of one drawing-buffer pixel before taper. The outer
 stroke mixes the frame colour with a pigment derived from base colour and skin fraction.
 The stroke follows the perspective projection of the normal and fades
 where its direction becomes unstable. Hair pigment varies less across sharp

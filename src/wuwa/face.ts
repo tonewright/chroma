@@ -33,7 +33,7 @@ vec3 rounded_normal(Surface s) {
 export const faceShade = `
 // Reconstruct the threshold before comparing it to the light angle. A single
 // bilinear lookup can still return discrete 8-bit steps on a magnified cheek.
-float face_threshold(vec2 uv) {
+float face_threshold(vec2 uv, float centre) {
   vec2 radius = min(7.0 / vec2(textureSize(face_distance, 0)), vec2(0.008));
   vec2 a = radius * vec2(1.0, 0.375);
   vec2 b = radius * vec2(-0.375, 1.0);
@@ -43,7 +43,7 @@ float face_threshold(vec2 uv) {
               + texture(face_distance, uv + d).r + texture(face_distance, uv - d).r;
   float outer = texture(face_distance, uv + a).r + texture(face_distance, uv - a).r
               + texture(face_distance, uv + b).r + texture(face_distance, uv - b).r;
-  return (texture(face_distance, uv).r * 2.0 + inner * 2.0 + outer) / 14.0;
+  return (centre * 2.0 + inner * 2.0 + outer) / 14.0;
 }
 
 float face_day(Surface s, Light l, out float weight) {
@@ -57,12 +57,24 @@ float face_day(Surface s, Light l, out float weight) {
   // The key and axes are uniform for the whole draw. Sample both sides
   // only as the key crosses the centre line.
   vec2 flipped = vec2(1.0 - s.uv.x, s.uv.y);
-  float direct = side > 0.0 ? face_threshold(s.uv) : 0.0;
-  float mirrored = side < 1.0 ? face_threshold(flipped) : 0.0;
+  vec4 front = texture(face_distance, s.uv);
+  vec4 back = side < 1.0 ? texture(face_distance, flipped) : vec4(0.0);
+  float direct = side > 0.0 ? face_threshold(s.uv, front.r) : 0.0;
+  float mirrored = side < 1.0 ? face_threshold(flipped, back.r) : 0.0;
   float edge = mix(mirrored, direct, side) - angle;
   float width = max(0.016, 0.5 * fwidth(edge));
-  weight = texture(face_distance, s.uv).a * smoothstep(0.06, 0.22, horizontal);
-  return smoothstep(-width, width, edge);
+  weight = front.a * smoothstep(0.06, 0.22, horizontal);
+  float day = smoothstep(-width, width, edge);
+  if (material.contour == 0) return day;
+
+  // Mirror the detail with the main threshold. Limit it to the lit side so
+  // a cast accent merges into the cheek shadow as the key moves behind.
+  float detail = mix(back.b, front.b, side);
+  float limit = min(0.36, 0.04 + angle * 0.78);
+  float spread = max(0.055, fwidth(detail));
+  float relief = 1.0 - smoothstep(limit - spread, limit + spread, detail);
+  float strength = smoothstep(0.0, 0.18, abs(key.y));
+  return day * (1.0 - 0.50 * strength * relief);
 }
 
 // Project the foreground silhouette toward the key. Spread the samples
@@ -88,7 +100,11 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   float open = 1.0 - closed() * scene.diffuse_occlusion * 0.24;
   float facing = clamp(dot(form, s.toward), 0.0, 1.0);
   float edge = 4.0 * day * (1.0 - day);
-  fill += l.sky * vec3(0.26, 0.08, 0.16) * facing * facing;
+  // Shape the centre and jaw with the fitted surface. Keep the angular map
+  // in charge of the light boundary even on a sharply modelled nose.
+  float curve = material.ball.w > 0.0 ? facing * facing : 0.0;
+  fill += l.sky * vec3(0.44, 0.19, 0.24) * curve;
+  direct *= 1.0 + 0.34 * curve;
   vec3 warmth = vec3(0.12, 0.034, 0.018) * l.key_colour * facts.skin * edge;
   vec3 base = s.colour * (bounce + fill + direct * day + warmth);
   return base * open + edge_light(s, l, day, open * open) + room_light(s);
