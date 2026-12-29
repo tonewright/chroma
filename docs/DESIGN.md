@@ -31,6 +31,9 @@ The game-specific code lives in [src/wuwa](../src/wuwa).
 - [eye.ts](../src/wuwa/eye.ts) shades an eye with an explicit iris texture.
   [hair.ts](../src/wuwa/hair.ts) interprets the hair sheet and the tangent frame.
   Both share the surface and lighting functions in the material recipes.
+- [costume.ts](../src/wuwa/costume.ts) defines classic fabric highlights, trim,
+  emissive surfaces and bounded light spill. The host supplies any effect geometry,
+  its pose and the emitter position relative to each receiving mesh.
 - [fit.ts](../src/wuwa/fit.ts) accepts a more limited input. It requires a tangent
   frame, three named textures, zero light-map blue and constant normal-map blue and alpha.
   This predicts a compatible layout. It cannot identify a shader permutation.

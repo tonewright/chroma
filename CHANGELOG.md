@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add optional satin and sheer fabric, metal trim and local light spill to
+  classic bodies. Pass the returned `coverage` to Scena for sheer materials.
+  Use `WUWA.emissive` for self-lit geometry. Adjust the reflected sky band on
+  hair and the mapped face transition as the light turns.
+
 - Preserve hair colour under broad reflections, increase the contrast of
   mapped nose shadows and brighten the lower iris in shade. These changes
   reuse the existing texture samples and render passes.

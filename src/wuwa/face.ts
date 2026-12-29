@@ -62,7 +62,9 @@ float face_day(Surface s, Light l, out float weight) {
   float direct = side > 0.0 ? face_threshold(s.uv, front.r) : 0.0;
   float mirrored = side < 1.0 ? face_threshold(flipped, back.r) : 0.0;
   float edge = mix(mirrored, direct, side) - angle;
-  float width = max(0.012, 0.65 * fwidth(edge));
+  // A low key draws a firmer cheek edge. Keep its transition continuous
+  // as the light climbs and the projected angular gradient flattens.
+  float width = max(mix(0.019, 0.011, horizontal), 0.65 * fwidth(edge));
   weight = front.a * smoothstep(0.06, 0.22, horizontal);
   float day = smoothstep(-width, width, edge);
   if (material.contour == 0) return day;
@@ -73,18 +75,18 @@ float face_day(Surface s, Light l, out float weight) {
   float limit = min(0.43, 0.07 + angle * 0.92);
   float spread = max(0.04, fwidth(detail));
   float relief = 1.0 - smoothstep(limit - spread, limit + spread, detail);
-  float strength = smoothstep(0.0, 0.22, abs(key.y));
+  float strength = smoothstep(0.0, 0.20, abs(key.y));
   float ridge = mix(front.b, back.b, side);
   float ridgeWidth = max(0.016, 0.65 * fwidth(ridge));
   float glint = 1.0 - smoothstep(0.014 - ridgeWidth, 0.014 + ridgeWidth, ridge);
   float rear = smoothstep(0.36, 0.60, angle) * (1.0 - smoothstep(0.72, 0.90, angle));
-  return mix(0.72 * rear * strength * glint, 1.0 - 0.88 * strength * relief, day);
+  return mix(0.72 * rear * strength * glint, 1.0 - 0.96 * strength * relief, day);
 }
 
 // Project the foreground silhouette toward the key. Spread the samples
 // across the penumbra, leaving gaps between locks open.
 float fringe_shadow(Light l) {
-  vec2 shift = l.key.xy * 16.0;
+  vec2 shift = l.key.xy * mix(14.0, 23.0, 1.0 - abs(l.key.z));
   vec2 a = vec2(1.5, 0.75), b = vec2(-0.75, 1.5);
   float centre = foreground_at(shift);
   float sides = foreground_at(shift + a) + foreground_at(shift - a)
@@ -99,7 +101,7 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   vec3 bounce = ambient * mix(scene.shadow, scene.shadow_warm, facts.skin);
   vec3 fill = l.fill_colour * vec3(0.56, 0.42, 0.40);
   fill *= 1.0 + 0.24 * dot(form, l.fill);
-  vec3 direct = l.key_colour * vec3(2.12, 1.28, 1.70);
+  vec3 direct = l.key_colour * vec3(2.34, 1.30, 1.84);
   direct *= 0.94 + 0.06 * dot(form, l.key);
   float open = 1.0 - closed() * scene.diffuse_occlusion * 0.24;
   float facing = clamp(dot(form, s.toward), 0.0, 1.0);
@@ -113,7 +115,9 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   fill += l.ground * scene.bounce_warm * (0.84 * down * down * facts.skin);
   direct *= 1.0 + 0.46 * curve;
   vec3 warmth = vec3(0.19, 0.044, 0.052) * l.key_colour * facts.skin * edge;
-  vec3 base = s.colour * (bounce + fill + direct * day + warmth);
+  // Narrow, dark painted details absorb more of the key than nearby skin.
+  float ink = smoothstep(0.05, 0.32, max(s.colour.r, max(s.colour.g, s.colour.b)));
+  vec3 base = s.colour * (bounce + fill + direct * day * mix(0.44, 1.0, ink) + warmth);
   return base * open + edge_light(s, l, day, open * open) + room_light(s);
 }
 

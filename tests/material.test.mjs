@@ -139,3 +139,19 @@ test("a second shadow threshold requires explicit face bindings", () => {
   assert.equal(wornBy(part, { faceContour: "blue" }).values.contour, undefined);
   assert.equal(wornBy({ kind: "Eye" }, maps).values.contour, undefined);
 });
+
+test("fabric and local spill require classic body draws and preserve explicit zero", () => {
+  const part = { kind: "Body", fabric: "sheer" };
+  const spill = { centre: [1, 2, 3], radius: 0.1, colour: [0, 0, 0] };
+  const result = wornBy({ ...part, spill }, {});
+  assert.equal(result.coverage, "blend");
+  assert.deepEqual(result.values.source_ball, [1, 2, 3, 0.1]);
+  assert.deepEqual(result.values.spill, [0, 0, 0]);
+  assert.equal(wornBy({ ...part, fabric: "satin" }, {}).coverage, undefined);
+  for (const patch of [{ kind: "Hair" }, { mapped: true }, { family: 1 }]) {
+    assert.throws(() => wornBy({ ...part, ...patch }, {}), /classic/);
+  }
+  for (const patch of [{ radius: 0 }, { radius: Infinity }, { centre: [1, 2] }, { colour: [-1, 0, 0] }]) {
+    assert.throws(() => wornBy({ ...part, spill: { ...spill, ...patch } }, {}), RangeError);
+  }
+});

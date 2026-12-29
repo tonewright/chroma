@@ -152,7 +152,8 @@ const MASKED = "  if (has_light && material.family == 0) facts.skin = clamp(lit.
 /** Classic body shading and the fallback for an unclassified part. */
 export const body = shading({
   ...shared, name: "wuwa.body", textures,
-  values: { ...values, scattering: "vec3", skin_scattering: "vec3", skin_control: "vec3" },
+  values: { ...values, scattering: "vec3", skin_scattering: "vec3", skin_control: "vec3",
+    fabric: "int", source_ball: "vec4", spill: "vec3" },
   facts: { ...shared.facts, ...classic.facts },
   surface: surface(MASKED + classic.afterNormalMap),
   shade: `${TOON}\n${classic.shade}`,

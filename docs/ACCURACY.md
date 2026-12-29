@@ -41,6 +41,39 @@ that fraction toward one. Both fractions are in the closed interval from zero to
 Explicit zero is valid. Invalid values, missing requested masks and incompatible families
 are rejected. The default response is an estimate.
 
+## Fabric and emission
+
+On a classic Body, `fabric: "satin"` adds a grazing reflection along the
+weave and a broader sky return. A missing tangent disables the directional
+lobe. A verified skin mask suppresses fabric on skin. Set bit zero of
+`sheet` when blue in the linear normal map describes metal and bit one when
+alpha describes roughness. Without metal evidence the draw stays textile.
+A soft strip in the reflected sky follows polished trim. Its width increases
+with roughness and the projected variation of the normal.
+
+Use `fabric: "sheer"` to add backlighting and request `coverage: "blend"`.
+The base texture supplies opacity. Scena resolves partial coverage with
+multisampling. A fine pattern can remain on overlapping layers, especially
+at fractional render scales. This estimates thin cloth without refraction
+or measured thickness. Keep solid coverage when alpha carries other data.
+
+`WUWA.emissive` multiplies the sampled base by the material's linear colour.
+An absent base is white. Supply a colour above one for bright accents and
+let Scena apply the frame's exposure, bloom and tone curve. The host chooses
+the emitter mesh, coverage, outline and shadow casting. Bloom halo applies
+to the whole image. The default rooms keep exterior bloom off.
+
+A classic receiver may also supply `spill` with a finite `centre` in posed
+mesh coordinates, a positive `radius` in scene units and nonnegative linear
+RGB `colour`. Update the centre with the pose. The light falls to zero at
+the radius and affects only that draw. It approximates one nearby source
+without visibility rays. Keep its radius small to limit light leaking
+through folds. Invalid light values throw a RangeError. Fabric and spill
+on other material families throw an Error.
+
+The costume response reuses the classic surface samples. An emitter adds
+a draw with an optional base texture. Neither requires a new render pass.
+
 ## Face shadows
 
 A host can supply a linear `faceDistance` texture and `head` axes for a Face.
@@ -52,8 +85,8 @@ The map describes light from the character's right. For light from the left,
 the shader reflects the first UV coordinate about 0.5. The two thresholds blend
 near the centre line. Alpha at the original UV controls how much of this
 response to use. Zero leaves features such as ears on the fitted sphere or
-surface normal. The transition spans at least 1.3 pixels along the gradient
-and uses a minimum half-width of 0.012 in normalised angle units. Near a
+surface normal. The transition spans at least 1.3 pixels along the gradient. Its
+minimum angular half-width increases from 0.011 to 0.019 as the key rises. Near a
 vertical key the shader fades to the same rounded fallback. Cast shadows
 still apply.
 
@@ -137,6 +170,7 @@ A `Hair` part with `fringe: true` requires the same posed axes as the face.
 Chroma assigns it the foreground role. A mapped eye receives the detail role.
 Pass each role to the material. The mapped face samples foreground depth
 toward the key at five offsets, each with four depth comparisons at most.
+The projected reach increases as the key moves to the side.
 The stronger of the local fringe and cast shadows wins. The edge receives a
 warm diffuse response. The eye stays in the ordinary depth test.
 

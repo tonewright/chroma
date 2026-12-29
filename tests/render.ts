@@ -188,6 +188,41 @@ async function draw() {
         replay: changes(right, await render(side, mapped)),
       };
     }
+    async function costumes() {
+      texture("veil", [179, 149, 124, 96], true);
+      const spill = { centre: [0, 0, 0], radius: 0.42, colour: [0, 0, 2] } as const;
+      const fabric = (bump: string, mask: string, lit = false, sheer = false) => {
+        const part = wornBy({
+          kind: "Body", fabric: sheer ? "sheer" : "satin", sheet: 3, spill: lit ? spill : undefined,
+        }, { bump, light: mask });
+        return part.look.material({
+          base: sheer ? "veil" : "colour", values: part.values, textures: part.textures, coverage: part.coverage,
+        });
+      };
+      const satin = fabric("flat", "cloth");
+      const plain = await render(studio, body("cloth", undefined, "flat", 3));
+      const dry = await render(studio, satin);
+      const lit = await render(studio, fabric("flat", "cloth", true));
+      const veil = await render(studio, fabric("flat", "cloth", false, true));
+      const source = WUWA.emissive.material({ colour: [0.2, 0.7, 2] });
+      const dark: Lighting = {
+        ...studio, light: { ...studio.light, key: { ...studio.light.key, colour: [0, 0, 0] } },
+      };
+      const centre = 4 * (96 * 192 + 96);
+      return {
+        satin: changes(plain, dry),
+        trim: changes(await render(studio, body("cloth", undefined, "metal", 3)),
+          await render(studio, fabric("metal", "cloth"))),
+        skin: changes(await render(studio, body("open", undefined, "flat", 3)),
+          await render(studio, fabric("flat", "open"))),
+        local: lit[centre + 2] - dry[centre + 2],
+        remote: lit[centre + 4 * 50 + 2] - dry[centre + 4 * 50 + 2],
+        alpha: veil[centre + 3],
+        emitter: changes(await render(studio, source), await render(dark, source)),
+        inspection: changes(await render(studio, satin, "unlit"), await render(studio, fabric("flat", "cloth", true), "unlit")),
+      };
+    }
+
     async function fringeLayers() {
       const head = { forward: [0, -1, 0], right: [1, 0, 0] } as const;
       const side = { forward: [1, 0, 0], right: [0, 1, 0] } as const;
@@ -311,6 +346,7 @@ async function draw() {
       });
     }
     return {
+      costumes: await costumes(),
       scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(studio, fit)),

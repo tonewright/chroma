@@ -1,6 +1,7 @@
 import type { Material, Shading, Values, Vec3 } from "@tonewright/scena";
 import type { Lighting } from "../lighting.js";
 import { headValues, type HeadAxes } from "./face.js";
+import { emissive, spillValues, type Spill } from "./costume.js";
 import { rooms } from "./rooms.js";
 import { body, body3, face, eye, hair, TAPER } from "./materials.js";
 
@@ -25,6 +26,10 @@ export type Part = {
     readonly skin: Vec3 | null;
     readonly specular: readonly number[] | null;
   };
+  /** Classic body only. Sheer requires base alpha to encode opacity. */
+  readonly fabric?: "satin" | "sheer";
+  /** Optional local return from a nearby emitter on a classic body draw. */
+  readonly spill?: Spill;
   readonly response?: SkinResponse;
 };
 
@@ -55,6 +60,8 @@ export type Sheets = {
 export type Wearing = {
   /** Pass this role to the Scena material with the other bindings. */
   readonly screen?: Material["screen"];
+  /** Pass to Scena when the material uses base alpha as opacity. */
+  readonly coverage?: Material["coverage"];
   readonly look: Shading;
   readonly textures: Readonly<Record<string, string | undefined>>;
   readonly values: Values;
@@ -73,12 +80,12 @@ function response(input: SkinResponse): Values {
   };
 }
 
-const shadings: readonly Shading[] = [body, body3, face, eye, hair];
+const shadings: readonly Shading[] = [body, body3, face, eye, hair, emissive];
 
 const LIGHT_3 = 1;
 const HAIR = 2;
 
-/** Choose a shading and its bindings. Throws for invalid skin overrides, mapped face axes or fringe bindings. */
+/** Choose a shading and its bindings. Throws for incompatible classic inputs, invalid light data, axes or fringe bindings. */
 export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   if (group.fringe && (group.kind !== "Hair" || !group.head)) {
     throw new Error("Front hair requires a Hair draw and posed head axes.");
@@ -86,8 +93,9 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
   const since3 = family === LIGHT_3 || group.mapped === true;
-  if (group.response && (group.kind !== "Body" || family !== 0 || since3)) {
-    throw new Error("A skin response requires a classic body.");
+  if ((group.response || group.fabric || group.spill) &&
+      (group.kind !== "Body" || family !== 0 || since3)) {
+    throw new Error("Skin, fabric and spill inputs require a classic body.");
   }
   const textures = { normal: sheets.bump, light: sheets.light, room };
   const values = { sheet: sheets.bump ? (group.sheet ?? 0) : 0, since3: since3 ? 1 : 0, family };
@@ -110,11 +118,17 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   }
   if (group.kind === "Hair" || (group.kind === null && family === HAIR)) return { look: hair, textures, values };
   if (!since3) {
-    if (group.response) {
-      if (group.response.source === "mask" && !sheets.light) throw new Error("Missing skin mask.");
-      return { look: body, textures, values: { ...values, ...response(group.response) } };
-    }
-    return { look: body, textures, values };
+    if (group.response?.source === "mask" && !sheets.light) throw new Error("Missing skin mask.");
+    return {
+      look: body, textures,
+      ...(group.fabric === "sheer" ? { coverage: "blend" as const } : {}),
+      values: {
+        ...values,
+        ...(group.response && response(group.response)),
+        ...(group.fabric && { fabric: group.fabric === "sheer" ? 2 : 1 }),
+        ...(group.spill && spillValues(group.spill)),
+      },
+    };
   }
   const { regions } = group;
   if (!regions) return { look: body3, textures, values };
@@ -129,6 +143,8 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
 /** Shared character materials and lighting for Wuthering Waves. */
 export const WUWA: {
   readonly body: Shading;
+  /** A self-lit draw. Supply a linear HDR colour and optional sRGB base texture. */
+  readonly emissive: typeof emissive;
   readonly shadings: readonly Shading[];
   readonly wornBy: typeof wornBy;
   /** Width in CSS pixels before vertex taper. The host supplies the base line colour in linear RGB. */
@@ -140,6 +156,7 @@ export const WUWA: {
   readonly environments: { readonly daylight: Lighting; readonly indoor: Lighting };
 } = {
   body,
+  emissive,
   shadings,
   wornBy,
   outline: { taper: TAPER, inside: "soft", perspective: true, width: 0.55 },

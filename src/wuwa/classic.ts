@@ -1,3 +1,5 @@
+import { costume } from "./costume.js";
+
 /** Extra surface inputs and lighting for a classic body. All colours are linear. */
 export const classic = {
   facts: { ramp: "float" },
@@ -9,7 +11,7 @@ export const classic = {
   }
   if (bumped && (material.sheet & 1) != 0) facts.metal = packed.b;`,
 
-  shade: `
+  shade: `${costume}
 // Estimated skin response in linear light. The rooms supply the main shadow threshold and softness.
 const float FORM_WEIGHT = 0.78;
 const float FALLBACK_SMOOTHNESS = 0.55;
@@ -76,6 +78,9 @@ vec3 shade(Surface s, Light l) {
   float along = highlight_angle(s, l);
   vec3 shine = surface_shine(s, l, along);
   if (masked) shine = mix(shine, skin_shine(s, l, along), skin);
-  return colour + shine * facts.shine * day * opened();
+  float open = opened();
+  if (material.fabric != 0) colour += fabric_light(s, l, day, masked ? facts.skin : 0.0) * open;
+  if (material.source_ball.w > 0.0) colour += local_spill(s);
+  return colour + shine * facts.shine * day * open;
 }`,
 } as const;

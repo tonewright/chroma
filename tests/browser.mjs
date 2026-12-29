@@ -16,7 +16,11 @@ try {
   console.log(result);
   assert.deepEqual(errors, []);
   assert.equal(result.glError, 0);
-  const { portrait, face, fringe } = result;
+  const { portrait, face, fringe, costumes } = result;
+  assert.ok(costumes.satin && costumes.trim, "Fabric must respond on both textile and trim");
+  assert.ok(costumes.local > 5 && costumes.remote === 0, "Spill must stop at its radius");
+  assert.ok(costumes.alpha > 0 && costumes.alpha < 255, "Sheer fabric should preserve partial coverage");
+  for (const control of ["skin", "emitter", "inspection"]) assert.equal(costumes[control], 0, control);
   assert.ok(fringe.revealed > 0, "Front hair should reveal part of a marked iris");
   assert.ok(fringe.shadow > 0, "A foreground lock should shade a mapped face");
   assert.equal(fringe.profile, 0, "The iris must stay covered in profile");

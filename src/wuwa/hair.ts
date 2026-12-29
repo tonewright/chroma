@@ -55,7 +55,8 @@ vec3 shade(Surface s, Light l) {
   float glint = first * facts.zone * valid;
   vec3 reflected = tint * (glint * 1.10 + accent * 1.28);
   vec3 fibre = dye * (second * facts.zone * valid * 1.25) + filter_colour * sheen * 3.10;
-  vec3 shine = l.key_colour * (reflected + fibre * 0.72);
+  // Carry the reflected sky into the band as the key travels across it.
+  vec3 shine = l.key_colour * (reflected + fibre * (0.28 + 1.45 * l.sky));
   // Broad sky reflection stays visible when the narrow key lobe leaves the strand.
   float skyward = 0.5 + 0.5 * dot(s.normal, l.up);
   float horizon = 1.0 - abs(dot(strand, l.up));
@@ -78,7 +79,13 @@ vec3 shade(Surface s, Light l) {
   // by the light the fibre admits and the local ambient occlusion.
   vec3 admitted = l.sky * s.colour;
   float energy = clamp(dot(admitted, vec3(0.5)), 0.0, 1.0);
-  vec3 scattered = admitted * filter_colour * (0.30 + 1.55 * skyward) * energy;
+  vec3 scattered = admitted * filter_colour * (0.26 + 1.85 * skyward) * energy;
+  scattered += admitted * (facts.painted + sheen) * 0.84;
+  // Across a bright, upward-facing band the sky supplies more of the
+  // transmitted colour than it does at the root of a shaded strand.
+  float band = clamp(day * (sweep * valid + facts.painted), 0.0, 1.0);
+  lit *= mix(vec3(1.0), clamp(1.7 * l.sky, 0.5, 1.3), band);
+  scattered += admitted * (skyward + 0.5) * band;
   lit *= mix(vec3(1.0), filter_colour, energy * 0.78);
   float open = opened();
   return lit + scattered * sqrt(open) + (shine * day + sky * skyward + through) * open;

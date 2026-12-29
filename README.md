@@ -29,7 +29,7 @@ It chooses how each part of a character responds to light. You give it texture I
 and material facts. It returns a shading, its bindings and a choice of lighting presets.
 
 Ensemble and Timbre use the Wuthering Waves profile for character previews. The profile
-covers classic and region-mapped bodies, faces, eyes and hair. It approximates the game's
+covers classic and region-mapped bodies, faces, eyes, hair and emissive details. It approximates the game's
 appearance. It includes no game assets or recordings.
 
 ## Get started
@@ -70,6 +70,24 @@ const material = body.look.material({
 const studio = WUWA.lighting[1];
 const outline = { ...WUWA.outline, colour: [0.023, 0.012, 0.055] as const };
 ```
+
+For a classic costume, opt into fabric highlights only when the material
+roles are known. With `sheet: 3`, blue in the linear normal texture marks
+metal trim and alpha gives roughness. Use `"sheer"` for a draw whose base
+alpha is opacity. Pass the returned coverage to Scena.
+
+```ts
+const veil = WUWA.wornBy({ kind: "Body", fabric: "sheer", sheet: 3 }, { bump: "weave" });
+const sheer = veil.look.material({
+  base: "veil", coverage: veil.coverage, textures: veil.textures, values: veil.values,
+});
+const ornament = WUWA.emissive.material({
+  base: "emission", coverage: "blend", colour: [0.35, 1.8, 3.2],
+});
+```
+
+See [fabric and emission](docs/ACCURACY.md#fabric-and-emission) for local
+light spill, coordinate conventions and coverage limits.
 
 Register `WUWA.shadings` with the viewer. Pass the material on the draw and the room's
 `light`, `scene` and `finish` on the frame. Set `outline` on the frame to use the profile's filtered
