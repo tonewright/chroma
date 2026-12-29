@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "description": "Character materials and lighting for Tonewright previews",
+  "description": "Character materials and lighting for Scena viewers",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tonewright/chroma.git"
@@ -18,6 +18,7 @@
   },
   "files": [
     "dist",
+    "CHANGELOG.md",
     "NOTICES.md"
   ],
   "engines": {
@@ -26,24 +27,19 @@
   "scripts": {
     "build": "tsc",
     "prepare": "npm run build",
-    "test": "npm run build && tsc -p tsconfig.tests.json && node --test tests/*.test.mjs",
+    "test": "npm run build && tsc -p tsconfig.tests.json && node --test tests/*.test.mjs && node tests/consumer/install.mjs",
     "example": "npm run build && node examples/screenshot.mjs",
     "bench": "npm run build && node bench/run.mjs --gpu",
     "bench:check": "npm run build && node bench/run.mjs",
     "browser": "npm run build && node tests/browser.mjs"
   },
   "peerDependencies": {
-    "@tonewright/scena": "0.1.x"
-  },
-  "peerDependenciesMeta": {
-    "@tonewright/scena": {
-      "optional": true
-    }
+    "@tonewright/scena": "0.1.0"
   },
   "devDependencies": {
-    "@tonewright/scena": "git+https://github.com/tonewright/scena.git#d30961b65bc994b8f9da00de8b424dccfcf159be",
-    "esbuild": "0.25.12",
-    "playwright-core": "1.61.0",
-    "typescript": "5.9.3"
+    "@tonewright/scena": "https://github.com/tonewright/scena/releases/download/v0.1.0/tonewright-scena-0.1.0.tgz",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.61.1",
+    "typescript": "7.1.2"
   }
 }

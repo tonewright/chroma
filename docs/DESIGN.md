@@ -22,10 +22,8 @@ programs and draws the frame. The host can keep its own camera, selection and UI
 | Camera, light, mesh and material descriptions | Render shadows, surfaces, coverage, outlines and final colour | Scena |
 
 Chroma has no application imports and creates no GPU objects in its library code.
-Use Scena's [shading interface](https://github.com/tonewright/scena/blob/main/docs/SHADINGS.md).
-A shared instance keeps the host and the library on the same renderer contract.
-The optional peer declaration lets a bundler provide that instance through an alias.
-A runtime still needs Scena.
+Chroma uses the [Scena 0.1.0 shading interface](https://github.com/tonewright/scena/blob/v0.1.0/docs/SHADINGS.md).
+Scena is a required peer. The host and Chroma must share one renderer instance.
 
 ## Material selection
 
@@ -58,6 +56,21 @@ the [screen roles](ACCURACY.md#fringe-and-eye-visibility) on the material.
 A host supplies the base map and coverage policy. Use sRGB for base colour and linear
 sampling for normal, mask and region data. Texture IDs refer to the current viewer.
 A second application can supply different IDs for the same roles.
+
+## Region maps
+
+For a mapped body, pass `regions` and a linear ID texture as `areas`. The [region decoder](../src/wuwa/regions.ts)
+validates the inputs before binding them. Without a layout or texture, default body lighting remains active.
+
+- Choose an RGBA channel from 0 to 3. Multiply its normalised value by a nonnegative scale and truncate.
+  The scale must fit a signed 32-bit integer after conversion to a GPU float. A byte mask selects the primary ID.
+- A shift of 0 to 31 selects the upper ID. Use it when positive and the selected light map channel
+  reaches 0.5. Set the shift or secondary channel to -1 to disable it.
+- `skin` holds ordered lower and upper limits and the minimum fraction in [0, 1].
+  `specular` holds up to five finite, nonnegative strengths. The shader caps them at one.
+  Unspecified slots contribute zero. A null table leaves the original response intact.
+
+Invalid inputs throw `INVALID_REGION_DECODE`, `INVALID_REGION_SKIN` or `INVALID_REGION_SPECULAR`.
 
 ## Lighting
 
