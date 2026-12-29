@@ -88,3 +88,19 @@ test("only the scene environments use filmic highlights and directional bounce",
     for (const values of Object.values(room.scene)) assert.ok(values.environment > 0);
   }
 });
+
+test("only a face with head axes and a distance map opts into painted shadows", () => {
+  const head = { forward: [0, -2, 0], right: [3, 0, 0] };
+  const maps = { faceDistance: "distance" };
+  const face = wornBy({ kind: "Face", head }, maps);
+  assert.equal(face.textures.face_distance, "distance");
+  assert.deepEqual(face.values.head_forward, [0, -1, 0]);
+  assert.deepEqual(face.values.head_right, [1, 0, 0]);
+  for (const kind of ["Eye", "Hair", "Body", null]) {
+    assert.deepEqual(wornBy({ kind, head }, maps), wornBy({ kind }, {}));
+  }
+  assert.deepEqual(wornBy({ kind: "Face", head }, {}), wornBy({ kind: "Face" }, maps));
+  for (const right of [[0, 0, 0], [0, 1, 0], [1, 1, 0], [NaN, 0, 1]]) {
+    assert.throws(() => wornBy({ kind: "Face", head: { ...head, right } }, maps), /head axes/);
+  }
+});

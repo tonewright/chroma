@@ -8,10 +8,10 @@ recording can establish how closely one scene matches a game. It is optional for
 | Stage | Scope | How to check it |
 | --- | --- | --- |
 | 2a · Shared materials · Built | One part selector, classic fit adapter and three rooms | Compare bindings and rendered bytes for identical inputs |
-| 2b · Classic skin · In progress | Blend the cel band with a broader transition and use separate red, green and blue scattering widths. Verify a second fit and moving lights next | Check the hand, elbow and knee at two distances. Compare skin with zero masks, metal and unlit views |
+| 2b · Classic skin · In progress | Blend the cel band with a broader transition and use separate red, green and blue scattering widths. Moving key checked on one fit. Verify a second fit next | Check the hand, elbow and knee at two distances. Compare skin with zero masks, metal and unlit views |
 | 2c · Screen-space effects · Built | Use directional rim light, contact shadows and filtered outlines | Inspect fixed views of the F5 fit for broken lines between fingers and shadow bands at the thumb. Vary the light and camera on the material samples and verify replay |
-| 2d · Scene lighting · In progress | Daylight and Indoor combine filmic highlight roll-off, filtered bloom and directional indirect light. Check moving cameras and a second fit next | Check peak detail, contact shading and shimmer from narrow highlights. Keep inspection rooms repeatable |
-| 2e · Other surfaces | Refine faces, eyes, hair, cloth, metal and transparent layers | Compare material transitions and layered outfits in motion |
+| 2d · Scene lighting · In progress | Daylight and Indoor combine filmic highlight roll-off, filtered bloom and directional indirect light. Studio and Daylight key sweeps checked. Verify moving cameras and a second fit next | Check peak detail, contact shading and shimmer from narrow highlights. Keep inspection rooms repeatable |
+| 2e · Other surfaces · In progress | Face distance maps and posed axes work on generated fixtures. Check a mapped head next, then eyes, hair, cloth, metal and transparent layers | Compare material transitions and layered outfits in motion |
 
 Changli's Foundation 01 F5 fit is the first private review case. Repeat the checks with
 a second compatible fit and a physical GPU on each platform before generalising the result.

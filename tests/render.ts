@@ -101,6 +101,40 @@ async function draw() {
       return { widths, metal, withoutKey, skinStep, clothStep };
     }
 
+    async function faceShadows() {
+      const head = { forward: [0, -1, 0], right: [1, 0, 0] } as const;
+      const turned = { forward: [1, 0, 0], right: [0, 1, 0] } as const;
+      const face = (faceDistance?: string, axes: typeof head | typeof turned = head) => {
+        const { look, textures, values } = wornBy({ kind: "Face", head: axes }, { faceDistance });
+        return look.material({ base: "colour", textures, values });
+      };
+      viewer.texture("cheeks", {
+        format: "rgba8", width: 2, height: 1, srgb: false,
+        data: new Uint8Array([32, 0, 0, 255, 224, 0, 0, 255]),
+      });
+      texture("excluded", [255, 0, 0, 0]);
+      texture("middle", [128, 0, 0, 255]);
+      const beam = (x: number, y: number, z: number): Lighting => ({
+        ...studio, light: { ...studio.light, key: { ...studio.light.key, to: [x, y, z] } },
+      });
+      const side = beam(1, 0, 0);
+      const above = beam(0, 1, 0);
+      const delta = (pixels: typeof part) => pixels[4 * (96 * 192 + 126)] - pixels[4 * (96 * 192 + 65)];
+      const mapped = face("cheeks");
+      const right = await render(side, mapped);
+      const left = await render(beam(-1, 0, 0), mapped);
+      const middle = face("middle");
+      const at = async (z: number) => (await render(beam(1, 0, z), middle))[4 * (96 * 192 + 96)];
+      return {
+        crossing: [await at(-0.15), await at(0), await at(0.15)],
+        right: delta(right), left: delta(left),
+        head: changes(right, await render(side, face("cheeks", turned))),
+        overhead: changes(await render(above, face()), await render(above, mapped)),
+        excluded: changes(await render(side, face()), await render(side, face("excluded"))),
+        unlit: changes(await render(side, face(), "unlit"), await render(side, mapped, "unlit")),
+        replay: changes(right, await render(side, mapped)),
+      };
+    }
     const profile = await transition();
     const scenes = [];
     for (const room of Object.values(WUWA.environments)) {
@@ -122,7 +156,7 @@ async function draw() {
       });
     }
     return {
-      scenes, colours, profile,
+      scenes, colours, profile, face: await faceShadows(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(studio, fit)),
       scattering: changes(part, muted),

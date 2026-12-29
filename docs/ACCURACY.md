@@ -41,6 +41,27 @@ that fraction toward one. Both fractions are in the closed interval from zero to
 Explicit zero is valid. Invalid values, missing requested masks and incompatible families
 are rejected. The default response is an estimate.
 
+## Face shadows
+
+A host can supply a linear `faceDistance` texture and `head` axes for a Face.
+Red gives the angle from straight ahead at which the surface enters shadow,
+divided by 180 degrees. A value of 0.5 puts the boundary at side light.
+This is the preview's input convention. Convert other layouts before binding.
+
+The map describes light from the character's right. For light from the left,
+the shader reflects the first UV coordinate about 0.5. The two samples blend
+near the centre line. Alpha at the original UV controls how much of this
+response to use. Zero leaves features such as ears on the fitted sphere or
+surface normal. A boundary spans at least one pixel. Near a vertical key the
+shader fades to the same rounded fallback. Cast shadows still apply.
+
+Supply perpendicular forward and right directions in the posed mesh space
+before the draw transform. Update them when the head turns relative to the mesh.
+Chroma normalises both and rejects nonfinite, zero or nonperpendicular axes when
+the map is present. The absolute dot product must be at most 0.001 after
+normalisation. Missing axes or a missing map disable this path. Eyes ignore it.
+The mapped path adds two samples in the face shader and no pass.
+
 ## Screen effects
 
 All four shadings use the smooth mesh normal to orient the rim. A depth drop toward
@@ -68,7 +89,9 @@ stroke mixes the frame colour with a pigment derived from base colour and skin f
 The profile preserves the authored mesh and coverage. It cannot round a polygonal silhouette.
 
 Scena reuses visible depth. At the pinned revision each shaded pixel can read up to
-12 depth samples for rim coverage and 12 for contacts. With non-casting draws,
+12 depth samples for rim coverage and 48 for contacts. Each contact step
+interpolates four comparisons. The 2048-square shadow map uses 16 hardware
+comparison samples for a seven-texel tent filter. With non-casting draws,
 each candidate contact can also read a caster mask. A non-caster contributes to
 the silhouette and cannot cast a contact shadow. The outline uses a material
 program in the existing outline pass. Hidden surfaces and off-screen occluders are absent

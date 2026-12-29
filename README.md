@@ -78,6 +78,17 @@ For a high outdoor key or warm side light, use `WUWA.environments.daylight` or
 These environments use sky and ground light, a filmic curve and soft bloom
 inside the silhouette. Keep `light`, `scene` and `finish` together when switching.
 
+For a face with [painted shadows](docs/ACCURACY.md#face-shadows), supply its current
+head axes in mesh space and a linear distance map. The profile uses the fitted sphere
+or the surface normal when either input is absent. Eyes keep their own lighting.
+
+```ts
+const face = WUWA.wornBy(
+  { kind: "Face", head: { forward: [0, -1, 0], right: [-1, 0, 0] } },
+  { faceDistance: "cheeks" },
+);
+```
+
 When a fit has maps but lacks part metadata, use the conservative classic body selector.
 
 ```ts

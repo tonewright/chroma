@@ -1,5 +1,6 @@
 import type { Shading, Values, Vec3 } from "@tonewright/scena";
 import type { Lighting } from "../lighting.js";
+import { headValues, type HeadAxes } from "./face.js";
 import { rooms } from "./rooms.js";
 import { body, body3, face, hair, TAPER } from "./materials.js";
 
@@ -14,6 +15,8 @@ export type Part = {
   readonly mapped?: boolean;
   /** Face centre and radius in mesh space. */
   readonly sphere?: readonly [number, number, number, number];
+  /** Current head orientation. Only a Face with a faceDistance sheet reads these axes. */
+  readonly head?: HeadAxes;
   readonly regions?: {
     readonly decode: { channel: number; scale: number; mask: number; shift: number };
     readonly second: number;
@@ -34,7 +37,13 @@ export type SkinResponse = {
 };
 
 /** IDs of textures the host has uploaded, indexed by purpose. */
-export type Sheets = { readonly bump?: string; readonly light?: string; readonly areas?: string };
+export type Sheets = {
+  readonly bump?: string;
+  readonly light?: string;
+  readonly areas?: string;
+  /** Linear map. Red is the right-side shadow angle divided by pi, alpha weights the effect. */
+  readonly faceDistance?: string;
+};
 
 /** Supply these bindings and the base texture to the selected shading. */
 export type Wearing = {
@@ -61,7 +70,7 @@ const shadings: readonly Shading[] = [body, body3, face, hair];
 const LIGHT_3 = 1;
 const HAIR = 2;
 
-/** Choose a shading and its bindings. Throws for incompatible or invalid skin overrides. */
+/** Choose a shading and its bindings. Throws for invalid skin overrides or invalid axes on a mapped face. */
 export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
@@ -73,7 +82,14 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   const values = { sheet: sheets.bump ? (group.sheet ?? 0) : 0, since3: since3 ? 1 : 0, family };
   if (group.kind === "Face" || group.kind === "Eye") {
     const [x, y, z] = group.sphere ?? [0, 0, 0];
-    return { look: face, textures, values: { ...values, ball: [x, y, z, group.sphere ? 1 : 0] } };
+    const ball = [x, y, z, group.sphere ? 1 : 0] as const;
+    if (group.kind === "Face" && group.head && sheets.faceDistance) {
+      return {
+        look: face, textures: { ...textures, face_distance: sheets.faceDistance },
+        values: { ...values, ball, ...headValues(group.head) },
+      };
+    }
+    return { look: face, textures, values: { ...values, ball } };
   }
   if (group.kind === "Hair" || (group.kind === null && family === HAIR)) return { look: hair, textures, values };
   if (!since3) {

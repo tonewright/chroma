@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add optional face distance maps and posed head axes. Eyes retain the rounded
+  response. Missing inputs leave existing face materials unchanged.
+- Pin the preview to Scena's filtered contact and cast shadows for moving lights.
+
 - Smooth classic skin shadow edges while preserving mapped highlights.
   Red light spreads farther than green and blue. Fully metallic texels no
   longer receive skin scattering.

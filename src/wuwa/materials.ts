@@ -1,5 +1,6 @@
 import { shading } from "@tonewright/scena";
 import { edges, stroke } from "./edges.js";
+import { faceShade } from "./face.js";
 import { classic } from "./classic.js";
 
 // What the lit pass is tuned by, the same for every part.
@@ -177,17 +178,12 @@ ${surface(`${MASKED}
   shade: plainly,
 });
 
-/** A face or an eye, its terminator drawn as if on the ball it was fitted: `ball` is its centre in the mesh's numbers, and 1, or zeros. */
+/** Faces can use an authored shadow threshold. Both faces and eyes fall back to the fitted sphere or surface. */
 export const face = shading({
-  ...shared, name: "wuwa.face", textures, values: { ...values, ball: "vec4" }, until: "wuwa.body",
+  ...shared, name: "wuwa.face", textures: [...textures, "face_distance"],
+  values: { ...values, ball: "vec4", head_forward: "vec3", head_right: "vec3" }, until: "wuwa.body",
   surface: surface(MASKED),
-  shade: `${TOON}
-vec3 shade(Surface s, Light l) {
-  vec3 way = material.ball.w > 0.0 ? normalize(mix(s.normal, normalize(s.eye - to_eye(material.ball.xyz)), scene.round)) : s.normal;
-  float ndl = dot(way, l.key);
-  float day = terminated(ndl) * visibility_at(l, ndl);
-  return toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin)) + smooth_shine(s, l, day);
-}`,
+  shade: TOON + faceShade,
 });
 
 /** Hair: two bands along the strand, and the strip its light map paints. */

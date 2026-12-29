@@ -24,8 +24,10 @@ The [public entry point](../src/index.ts) exposes the Wuthering Waves profile an
 The game-specific code lives in [src/wuwa](../src/wuwa).
 
 - [profile.ts](../src/wuwa/profile.ts) selects a shading. An explicit hair role takes
-  precedence over a guess based on a light map. A face or eye uses its fitted sphere
-  when available. Mapped bodies use the region recipe, even while a table is missing.
+  precedence over a guess based on a light map. Mapped bodies use the region recipe,
+  even while a table is missing.
+- [face.ts](../src/wuwa/face.ts) validates the head axes and evaluates the face shadow
+  threshold. Faces and eyes share a rounded fallback. Only a face binds the distance map.
 - [fit.ts](../src/wuwa/fit.ts) accepts a more limited input. It requires a tangent
   frame, three named textures, zero light-map blue and constant normal-map blue and alpha.
   This predicts a compatible layout. It cannot identify a shader permutation.

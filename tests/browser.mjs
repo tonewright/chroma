@@ -16,6 +16,12 @@ try {
   console.log(result);
   assert.deepEqual(errors, []);
   assert.equal(result.glError, 0);
+  const { face } = result;
+  const [dark, edge, lit] = face.crossing;
+  assert.ok(dark + 5 < edge && edge + 5 < lit, "The painted threshold must have a soft transition");
+  assert.ok(face.right > 0 && face.left < 0, "Crossing the face must exchange the lit and shaded sides");
+  assert.ok(face.head > 0, "Turning the head must move the shadow with a fixed key");
+  for (const control of ["overhead", "excluded", "unlit", "replay"]) assert.equal(face[control], 0, control);
   assert.ok(result.count > 1000, "The preview must cover part of the panel");
   assert.equal(new Set(result.colours).size, 3);
   assert.equal(result.fitDifferences, 0, "Fit and part selection must agree on every RGBA byte");

@@ -6,5 +6,6 @@
 | [Material selection](docs/DESIGN.md#material-selection) | Use explicit part metadata when available. Gate a fit by its tangent and map evidence. |
 | [Lighting](docs/DESIGN.md#lighting) | Bind rooms once per shading. Keep optional scene lighting separate from the ordered inspection rooms. |
 | [Classic skin](docs/ACCURACY.md#classic-skin) | Use the mesh normal for the broad transition and estimate scattering separately for each colour channel. |
+| [Face shadows](docs/ACCURACY.md#face-shadows) | Use explicit posed axes and a linear angle map. Keep the rounded response for eyes and missing inputs. |
 | [Screen effects](docs/ACCURACY.md#screen-effects) | Use Scena's depth queries and filtered outlines. Keep palettes, ranges and albedo tints in the profile. |
 | [Verification](docs/ACCURACY.md#comparing-builds) | Separate synthetic rendering checks, cross-platform comparisons and matched game validation. |
