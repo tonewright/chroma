@@ -79,7 +79,7 @@ vec3 shade(Surface s, Light l) {
   vec3 shine = surface_shine(s, l, along);
   if (masked) shine = mix(shine, skin_shine(s, l, along), skin);
   float open = opened();
-  if (material.fabric != 0) colour += fabric_light(s, l, day, masked ? facts.skin : 0.0) * open;
+  if (material.fabric != 0) colour = fabric_light(s, l, day, masked ? facts.skin : 0.0, colour, open);
   if (material.source_ball.w > 0.0) colour += local_spill(s);
   return colour + shine * facts.shine * day * open;
 }`,

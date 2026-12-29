@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Filter small eye reflections, deepen folds in satin and preserve the
+  sky colour through bright hair. Use `values.core` on `WUWA.emissive`
+  to add linear RGB light to a pale centre.
+
 - Pick out a shadow-side cheek accent on blue contour maps under side
   lighting. Retain pigment on bright strands and strengthen the reflected
   strip across polished trim.

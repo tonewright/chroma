@@ -143,7 +143,8 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
 /** Shared character materials and lighting for Wuthering Waves. */
 export const WUWA: {
   readonly body: Shading;
-  /** A self-lit draw. Supply a linear HDR colour and optional sRGB base texture. */
+  /** A self-lit draw with linear HDR colour and optional sRGB base.
+   * Set values.core to additional linear RGB light on bright, pale texels. Defaults to black. */
   readonly emissive: typeof emissive;
   readonly shadings: readonly Shading[];
   readonly wornBy: typeof wornBy;

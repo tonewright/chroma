@@ -96,7 +96,16 @@ vec3 shade(Surface s, Light l) {
   vec3 tint_weight = mix(vec3(1.0), transmission, sky_weight * min(crown * 1.45, 0.88));
   shine *= tint_weight;
   lit *= tint_weight;
+  // Increase saturation only where sky and dye share a strong channel.
+  // A cool sky should leave warm highlights near their painted colour.
+  vec3 path = smoothstep(vec3(0.26), vec3(0.64), transmission);
+  float overlap = max(transmission.r, max(transmission.g, transmission.b));
+  float exposed = sky_weight * smoothstep(0.06, 0.44, crown) * smoothstep(0.58, 0.96, overlap);
+  vec3 selective = mix(vec3(1.0), path, exposed * 0.62);
+  lit *= selective;
+  shine *= selective;
   scattered += admitted * transmission * (4.8 * crown);
+  scattered += admitted * path * (2.1 * exposed);
   lit *= mix(vec3(1.0), filter_colour, energy * 0.78);
   float open = opened();
   return lit + scattered * sqrt(open) + (shine * day + sky * skyward + through) * open;

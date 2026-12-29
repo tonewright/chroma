@@ -15,15 +15,22 @@ export function spillValues({ centre, radius, colour }: Spill) {
   return { source_ball: [...centre, radius], spill: colour };
 }
 
-/** Base texture times linear material colour, before the room's bloom and tone curve. */
+/** Self-lit colour with an optional bright core, before the room's bloom and tone curve. */
 export const emissive = shading({
   name: "wuwa.emissive",
-  shade: "vec3 shade(Surface s, Light l) { return s.colour; }",
+  values: { core: "vec3" },
+  shade: `
+vec3 shade(Surface s, Light l) {
+  // A pale centre can emit at higher intensity while saturated tips
+  // keep their painted colour. Do this before bloom and exposure.
+  float shared_light = min(s.colour.r, min(s.colour.g, s.colour.b));
+  return s.colour + material.core * smoothstep(0.18, 0.92, shared_light);
+}`,
 });
 
 /** Classic costume highlights and a bounded approximation of nearby emissive light. */
 export const costume = `
-vec3 fabric_light(Surface s, Light l, float day, float skin) {
+vec3 fabric_light(Surface s, Light l, float day, float skin, vec3 base, float open) {
   vec3 reflected = reflect(-s.toward, s.normal);
   float sky = smoothstep(-0.45, 0.6, dot(reflected, l.up));
   float facing = clamp(dot(s.normal, s.toward), 0.0, 1.0);
@@ -50,11 +57,22 @@ vec3 fabric_light(Surface s, Light l, float day, float skin) {
   vec3 thread = mix(s.colour, sqrt(max(s.colour, vec3(0.0))), 0.24);
   vec3 satin = thread * (l.sky * (0.16 + grazing * 0.52)
              + l.key_colour * day * (0.12 + 0.44 * grazing) * weave);
+  // Deep folds in a dyed weave absorb more of the diffuse sky.
+  if (material.fabric == 1) {
+    float peak = max(s.colour.r, max(s.colour.g, s.colour.b));
+    vec3 dye = (s.colour + 0.03) / (peak + 0.03);
+    float depth = 1.0 - smoothstep(0.18, 0.92, peak);
+    float cloth = (1.0 - metal) * (1.0 - skin);
+    float fold = clamp(0.5 - 0.5 * dot(facts.form_normal, l.up), 0.0, 1.0);
+    float density = min(0.75, 0.34 * depth + fold * (0.72 - 0.35 * day));
+    base *= mix(vec3(1.0), dye * dye * 0.76, density * cloth);
+    satin *= mix(dye, vec3(1.0), day);
+  }
   if (material.fabric == 2) {
     float back = max(0.0, -dot(s.normal, l.key));
     satin += thread * l.key_colour * (0.36 * back * back);
   }
-  return mix(satin * (1.0 - skin), polished, metal);
+  return base + mix(satin * (1.0 - skin), polished, metal) * open;
 }
 
 vec3 local_spill(Surface s) {

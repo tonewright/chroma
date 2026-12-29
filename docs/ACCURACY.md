@@ -44,7 +44,8 @@ are rejected. The default response is an estimate.
 ## Fabric and emission
 
 On a classic Body, `fabric: "satin"` adds a grazing reflection along the
-weave and a broader sky return. A missing tangent disables the directional
+weave and a broader sky return. Downward folds absorb more of the
+light in channels where the dye is dark. A missing tangent disables the directional
 lobe. A verified skin mask suppresses fabric on skin. Set bit zero of
 `sheet` when blue in the linear normal map describes metal and bit one when
 alpha describes roughness. Without metal evidence the draw stays textile.
@@ -64,6 +65,13 @@ An absent base is white. Supply a colour above one for bright accents and
 let Scena apply the frame's exposure, bloom and tone curve. The host chooses
 the emitter mesh, coverage, outline and shadow casting. Bloom halo applies
 to the whole image. The default rooms keep exterior bloom off.
+
+For a bright centre with coloured tips, pass `values: { core: [2, 1, 0.5] }`
+to `WUWA.emissive.material`. This adds linear RGB light after the base
+multiplier. The weakest channel drives a smooth transition from zero
+at 0.18 to the full addition at 0.92. Omitting `core` adds no light.
+The core leaves opacity and unlit inspection unchanged. Particle geometry
+and motion belong to the host.
 
 A classic receiver may also supply `spill` with a finite `centre` in posed
 mesh coordinates, a positive `radius` in scene units and nonnegative linear
@@ -135,7 +143,10 @@ under light from both sides before choosing a channel in the host.
 at (0.5, 0.5) on the first UV set, with V increasing downward. Red paints a broad
 reflection, green darkens the rim and blue marks small fixed reflections.
 The fixed reflections receive sky light even under the fringe. A separate
-filtered highlight follows the camera-space key across the iris.
+highlight follows the camera-space key across the iris. The UV footprint
+broadens the moving reflection and reduces its peak on small eyes.
+The upper pupil absorbs more light, while the lower arc picks up a
+tinted return from the ground.
 The fitted sphere controls the light response. Red also strengthens a lower arc
 that receives sky and fill light and fades toward the rim. Dividing the
 squared pigment by its strongest channel preserves colour in dim irises.
@@ -157,7 +168,8 @@ and the hair pigment. Ambient occlusion attenuates this return more
 gently than it attenuates surface glints. On bright locks facing the
 key, the upper band filters the sky through the pigment a second time.
 The reflected colour follows the sky and fades out of the surface tint
-as the sky darkens.
+as the sky darkens. Where sky and dye share a strong channel, a
+further broad reflection favours it over wavelengths the dye absorbs.
 
 A rear key adds a tinted band across the fibres and a narrower band at
 grazing angles. Both favour the side facing the key and respond to cast

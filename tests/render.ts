@@ -213,11 +213,17 @@ async function draw() {
       const lit = await render(studio, fabric("flat", "cloth", true));
       const veil = await render(studio, fabric("flat", "cloth", false, true));
       const source = WUWA.emissive.material({ colour: [0.2, 0.7, 2] });
+      const emitter = (level: number, strength = 0) => WUWA.emissive.material({
+        colour: [level, level, level], values: { core: [0, 0, strength] },
+      });
       const dark: Lighting = {
         ...studio, light: { ...studio.light, key: { ...studio.light.key, colour: [0, 0, 0] } },
       };
       const centre = 4 * (96 * 192 + 96);
       return {
+        core: (await render(dark, emitter(0.44, 2)))[centre + 2] - (await render(dark, emitter(0.44)))[centre + 2],
+        tips: changes(await render(studio, emitter(0.1)), await render(studio, emitter(0.1, 2))),
+        unlitCore: changes(await render(studio, emitter(0.5), "unlit"), await render(studio, emitter(0.5, 2), "unlit")),
         reflected: (await render(dark, fabric("metal", "cloth")))[centre + 2]
           - (await render(dark, body("cloth", undefined, "metal", 3)))[centre + 2],
         satin: changes(plain, dry),
