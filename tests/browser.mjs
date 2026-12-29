@@ -19,6 +19,12 @@ try {
   assert.ok(result.count > 1000, "The preview must cover part of the panel");
   assert.equal(new Set(result.colours).size, 3);
   assert.equal(result.fitDifferences, 0, "Fit and part selection must agree on every RGBA byte");
+  const { widths, withoutKey, metal, skinStep, clothStep } = result.profile;
+  assert.equal(withoutKey, 0, "Scattering must vanish when the key is black");
+  assert.ok(skinStep > 0 && skinStep < clothStep, "Skin must soften the cel boundary");
+  assert.equal(metal, 0, "A fully metallic texel must suppress skin scattering");
+  assert.ok(widths[0] > widths[1] && widths[1] > widths[2] && widths[2] > 0,
+    "Scattering must reach farthest in red and least in blue");
   assert.ok(result.scattering > 0, "Scattering must change the transition");
   assert.ok(result.greenOnSkin > 0, "The ramp weight must affect skin");
   assert.equal(result.greenOnCloth, 0, "Skin ramp weight must leave cloth alone");

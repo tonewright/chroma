@@ -13,15 +13,27 @@ Changli's Foundation 01 F5 fit is the first review case. No branch identifies th
 | Varying normal-map blue and alpha | Classic metallic and roughness inputs where the host identifies them |
 | Constant auxiliary channels | Keep the fallback response. Constant bytes alone do not establish roughness |
 
-The shader records the key light's angle against the smooth mesh normal before applying
-normal detail. The broad band uses both angles. Its minimum width follows the screen-space
-derivative to reduce flicker at a distance. An analytic ramp works without a proprietary
-ramp texture. The green channel's exact transfer function remains unverified.
+The classic shader blends the key light's angle against the smooth mesh normal
+with its angle against the mapped normal. On full skin the mesh contributes
+78%. This angle drives both the diffuse transition and the shadow bias.
+The mapped normal still controls the broad sheen and the narrower highlight.
 
-The shadow edge receives a warm scattering term. A cooler fill preserves shape farther
-into shadow. The mapped normal controls a broad sheen and a narrower highlight. Shadow
-visibility and occlusion attenuate highlights. A zero skin mask leaves the ordinary
-material response in place. The analytic skin ramp needs no extra texture.
+The transition combines a narrow band and a broad roll into shadow. Both
+follow the room's softness and cover at least half the screen-space derivative
+of the light angle on either side. Mask green controls the blend between the
+bands. Its exact transfer function remains unverified.
+
+Red light reaches farther into shadow than green, then blue. The three
+widths are measured in the dot product of the normal and light direction.
+The scattering contribution falls as direct light increases. A partially
+shadowed surface can retain some warmth, limited by key visibility and
+ambient occlusion. A black key, zero skin mask or fully metallic texel
+suppresses this contribution. Without a mask or explicit response the
+shader keeps its base-colour fallback.
+
+This analytic response estimates how light spreads near a shadow edge.
+It uses no additional passes, texture reads or per-character ramp.
+It cannot measure skin thickness or transport light through a finger.
 
 A host may supply `SkinResponse` to `wornBy` for a known classic body. Its two RGB
 colours are linear. `source` selects mask red or a constant fraction. `least` blends
@@ -102,8 +114,12 @@ extra 1.25 stops with a transparent background.
 4. Record the platform, renderer and software or hardware path. Run the same revision
    across platforms separately from measuring a change within one platform.
 
-The synthetic test checks identical inputs through the fit and part selectors, a zero
-skin mask, green-channel sensitivity, explicit overrides, normal detail and unlit output.
+The synthetic test measures the width of each channel above half its peak
+scattering contribution on a curved normal field. It subtracts the zero
+response in linear light. A separate comparison checks how sharply the
+same field changes on skin and cloth. The test also checks identical inputs
+through the fit and part selectors, a zero skin mask, green-channel sensitivity,
+explicit overrides, metallic texels, a black key, normal detail and unlit output.
 The material sample test disables rim light and contact shadows separately,
 changes the camera and key light, then checks that restoring the scene restores every byte.
 It cannot measure resemblance to a game.

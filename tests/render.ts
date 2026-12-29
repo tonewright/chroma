@@ -1,4 +1,4 @@
-import { orbit, Viewer, type Material } from "@tonewright/scena";
+import { orbit, toLinear, Viewer, type Material } from "@tonewright/scena";
 import { classicBody, WUWA, wornBy, type Lighting, type SkinResponse } from "../dist/index.js";
 
 async function draw() {
@@ -21,6 +21,7 @@ async function draw() {
     texture("soft", [249, 255, 0, 255]);
     texture("cloth", [0, 0, 0, 255]);
     texture("clothGreen", [0, 255, 0, 255]);
+    texture("metal", [128, 128, 255, 222]);
     texture("flat", [128, 128, 43, 222]);
     texture("bump", [142, 135, 43, 222]);
     const fit = classicBody({
@@ -31,8 +32,8 @@ async function draw() {
     const box = viewer.box("panel")!;
     const camera = orbit.camera(orbit.facing(orbit.frame(box, canvas), orbit.FRONT), 1, box);
     await viewer.ready();
-    function body(mask = "mask", response?: SkinResponse, bump = "bump") {
-      const { look, textures, values } = wornBy({ kind: "Body", response }, { light: mask, bump });
+    function body(mask = "mask", response?: SkinResponse, bump = "bump", sheet = 0) {
+      const { look, textures, values } = wornBy({ kind: "Body", response, sheet }, { light: mask, bump });
       return look.material({ values, textures, base: "colour" });
     }
 
@@ -54,6 +55,53 @@ async function draw() {
     const muted = await render(studio, body("mask", zero));
     const cloth = await render(studio, body("cloth"));
     const unlit = await render(studio, body(), "unlit");
+
+    async function transition() {
+      // Isolate the profile from the supplied tint and the tone curve.
+      const sweep: Lighting = {
+        ...studio, finish: { tone: false },
+        light: {
+          ...studio.light, key: { to: [1, 0, 0], colour: [1, 1, 1] },
+          fill: { to: [0, 1, 0], colour: [0, 0, 0] },
+          back: { to: [0, 0, -1], colour: [0, 0, 0] },
+        },
+      };
+      const white = [1, 1, 1] as const;
+      const equal: SkinResponse = { ...zero, scattering: white, skinScattering: white };
+      const row = (pixels: typeof part) => {
+        const start = Math.floor(canvas.height / 2) * canvas.width * 4;
+        return pixels.subarray(start, start + canvas.width * 4);
+      };
+      const dark = row(await render(sweep, body("mask", zero, "flat")));
+      const bright = row(await render(sweep, body("mask", equal, "flat")));
+      const widths = [0, 1, 2].map(channel => {
+        const differences = Array.from({ length: canvas.width }, (_, x) => {
+          const i = x * 4 + channel;
+          return toLinear(bright[i] / 255) - toLinear(dark[i] / 255);
+        });
+        const half = Math.max(...differences) * 0.5;
+        return differences.filter(n => n > half).length;
+      });
+      const metal = changes(await render(sweep, body("mask", zero, "metal", 1)),
+        await render(sweep, body("mask", equal, "metal", 1)));
+      const noKey: Lighting = { ...sweep, light: { ...sweep.light, key: { ...sweep.light.key, colour: [0, 0, 0] } } };
+      const withoutKey = changes(await render(noKey, body("mask", zero)), await render(noKey, body("mask", equal)));
+
+      // Compare the largest step along the same central section, away from the silhouette.
+      const steepest = (pixels: typeof part) => {
+        let step = 0;
+        for (let x = canvas.width / 4; x < canvas.width * 3 / 4; x++) {
+          const i = x * 4 + 1;
+          step = Math.max(step, Math.abs(pixels[i] - pixels[i - 4]));
+        }
+        return step;
+      };
+      const skinStep = steepest(dark);
+      const clothStep = steepest(row(await render(sweep, body("cloth", zero, "flat"))));
+      return { widths, metal, withoutKey, skinStep, clothStep };
+    }
+
+    const profile = await transition();
     const scenes = [];
     for (const room of Object.values(WUWA.environments)) {
       const first = await render(room, body());
@@ -74,7 +122,7 @@ async function draw() {
       });
     }
     return {
-      scenes, colours,
+      scenes, colours, profile,
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(studio, fit)),
       scattering: changes(part, muted),

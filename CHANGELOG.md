@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Smooth classic skin shadow edges while preserving mapped highlights.
+  Red light spreads farther than green and blue. Fully metallic texels no
+  longer receive skin scattering.
 - Daylight and Indoor use world-aligned sky and ground lighting, soft bloom
   and a filmic curve that retains colour in bright highlights.
 - Add Daylight and Indoor to `WUWA.environments`. Each pairs camera-relative lights
