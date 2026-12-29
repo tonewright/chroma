@@ -48,8 +48,10 @@ that backdrop.
 The three inspection rooms have stable positions in `WUWA.lighting`. Named
 environments live separately so hosts can opt in without changing picker entries or
 saved room indices. Both use the same binding function. Their beams follow the
-camera. Chroma selects the exposure and balance, and Scena applies them to the
-complete frame. Applying them in individual materials would leave outlines and
+camera. In Daylight and Indoor the sky and ground follow world up, so rolling
+the camera cannot swap light from above and below. Chroma sets the light
+response, exposure, balance, tone curve and bloom. Scena applies the finish to
+the complete frame. Applying them in individual materials would leave outlines and
 reflections inconsistent.
 
 Lighting is evaluated in linear space. Scena supplies the light directions, shadow

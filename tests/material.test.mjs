@@ -75,3 +75,16 @@ test("scene lighting leaves the inspection rooms in their original order", () =>
     assert.equal(room.finish.balance.length, 3);
   }
 });
+
+test("only the scene environments use filmic highlights and directional bounce", () => {
+  for (const room of WUWA.lighting) {
+    assert.equal(room.finish.tone, undefined);
+    assert.equal(room.finish.bloom.knee, undefined);
+    for (const values of Object.values(room.scene)) assert.equal(values.environment, 0);
+  }
+  for (const room of Object.values(WUWA.environments)) {
+    assert.equal(room.finish.tone, "filmic");
+    assert.ok(room.finish.bloom.knee > 0 && room.finish.bloom.knee <= room.finish.bloom.threshold);
+    for (const values of Object.values(room.scene)) assert.ok(values.environment > 0);
+  }
+});

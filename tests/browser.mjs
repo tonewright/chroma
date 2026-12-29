@@ -27,6 +27,9 @@ try {
   assert.equal(result.unlitDifferences, 0, "Texture inspection must ignore the mask");
   assert.equal(result.scenes.length, 2);
   for (const scene of result.scenes) {
+    assert.ok(scene.ground > 0, "Ground light must reach the skin");
+    assert.ok(scene.fill > 0, "Indirect fill must reach the skin");
+    assert.ok(scene.tone > 0, "The filmic curve must affect displayed colours");
     assert.ok(scene.skin > 0 && scene.cloth > 0, "Scene grading must affect both skin and cloth");
     assert.equal(scene.unlit, 0, "Scene grading must leave inspection colours alone");
     assert.equal(scene.replay, 0, "Restoring scene lighting must reproduce every byte");
@@ -35,7 +38,7 @@ try {
   await page.setContent('<style>canvas{width:360px;height:192px}</style><body></body>');
   await page.addScriptTag({ content: example.outputFiles[0].text });
   const effects = await page.evaluate(async () => {
-    const { draw, capture, rooms } = await window.preview;
+    const { draw, capture, rooms, environments } = await window.preview;
     const room = rooms[1];
     const shot = async (preset, angle = 0, light = preset.light) => {
       draw(preset, angle, light);
@@ -52,6 +55,18 @@ try {
     }
     const exterior = await spill(gallery.finish.bloom.halo);
     const control = await spill(1);
+    const highlights = [];
+    for (const preset of Object.values(environments)) {
+      const finish = { ...preset.finish, exposure: preset.finish.exposure + 1.25 };
+      const bright = await shot({ ...preset, finish });
+      const dry = await shot({ ...preset, finish: { ...finish, bloom: undefined } });
+      let interior = 0, spill = 0;
+      for (let i = 3; i < dry.length; i += 4) {
+        if (!dry[i] && bright[i]) spill++;
+        if (dry[i] === 255 && bright[i - 3] > dry[i - 3]) interior++;
+      }
+      highlights.push({ interior, spill });
+    }
     const first = await shot(room);
     function changed(next) {
       let count = 0;
@@ -71,10 +86,14 @@ try {
     const turned = changed(await shot(room, -0.15));
     const key = { ...room.light.key, to: [-0.65, 0.4, 0.53] };
     const relit = changed(await shot(room, 0, { ...room.light, key }));
-    return { exterior, control, rim, band, isolated, contact, turned, relit, replay: changed(await shot(room)) };
+    return { highlights, exterior, control, rim, band, isolated, contact, turned, relit, replay: changed(await shot(room)) };
   });
   console.log(effects);
   for (const effect of ["rim", "band", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
+  for (const { interior, spill } of effects.highlights) {
+    assert.ok(interior > 0, "Bright material must bloom");
+    assert.equal(spill, 0, "Scene bloom must stay inside the silhouette");
+  }
   assert.ok(effects.control > 0, "The bright fixture must be able to produce an outer halo");
   assert.equal(effects.exterior, 0, "Bloom must leave the empty background transparent");
   assert.ok(effects.isolated, "Disabling contacts must preserve ambient occlusion");

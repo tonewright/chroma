@@ -71,10 +71,25 @@ vec3 scatter_band(float ndl, float skin) {
 }
 
 vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
-  vec3 ambient = mix(l.ground, l.sky, s.normal.y * 0.5 + 0.5);
+  vec3 form = facts.form_normal;
+  float up = scene.environment != 0 ? dot(form, l.up) : s.normal.y;
+  vec3 ambient = mix(l.ground, l.sky, up * 0.5 + 0.5);
   float deep = smoothstep(scene.deep - scene.deep_softness, scene.deep + scene.deep_softness, ndl);
   vec3 dark = ambient * mix(scene.shadow, scene.shadow_warm, skin) * mix(1.0 - scene.deep_depth, 1.0, deep);
-  vec3 bounce = mix(l.fill_colour, scene.bounce_warm, skin) * 0.22 * max(dot(s.normal, l.fill), 0.0);
+  vec3 bounce;
+  if (scene.environment != 0) {
+    // Broad fill from the open side and a warm return from the ground under the key.
+    float facing = max(0.0, dot(form, l.fill) * 0.65 + 0.35);
+    vec3 fill = l.fill_colour * mix(vec3(1.0), scene.bounce_warm, skin * 0.55);
+    float down = 0.5 - 0.5 * up;
+    vec3 ground = l.ground * l.key_colour * max(dot(l.key, l.up), 0.0);
+    bounce = fill * (0.38 * facing * facing) + ground * (0.48 * down * down);
+    ambient *= 0.65;
+    dark *= 0.82;
+    day *= 0.64 + 0.36 * clamp(ndl, 0.0, 1.0);
+  } else {
+    bounce = mix(l.fill_colour, scene.bounce_warm, skin) * 0.22 * max(dot(s.normal, l.fill), 0.0);
+  }
   vec3 lit = s.colour * (mix(dark, ambient + l.key_colour * 0.82, day) + bounce);
 
   float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
@@ -115,7 +130,7 @@ const shared = {
   outline: stroke,
   facts: { form_normal: "vec3", skin: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
   scene: {
-    rim_width: "float", contact_reach: "float", contact_strength: "float", diffuse_occlusion: "float",
+    environment: "int", rim_width: "float", contact_reach: "float", contact_strength: "float", diffuse_occlusion: "float",
     shadow: "vec3", shadow_warm: "vec3", bounce_warm: "vec3", rim_colour: "vec3", rim_strength: "float", back_strength: "float",
     round: "float", terminator: "float", softness: "float", deep: "float", deep_softness: "float", deep_depth: "float",
   },

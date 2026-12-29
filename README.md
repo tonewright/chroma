@@ -45,9 +45,9 @@ The [example](examples/rooms.ts) renders the same skin and cloth samples to
 It runs offline after installation and needs no character files.
 For your application, pin Chroma to a Git revision and resolve its
 `@tonewright/scena` peer to the same instance that creates the viewer.
-Use [Scena f4184ed](https://github.com/tonewright/scena/tree/f4184edb418a244274ee4d5fe161e9b11b8b2c71)
-or a compatible revision with silhouette and contact shadow queries, exposure and
-RGB balance. Earlier 0.1.x revisions can silently ignore the colour adjustments.
+Use [Scena 034e8ad](https://github.com/tonewright/scena/tree/034e8ad12d6c0b1a0bea3e186ddfad6b2b8cb695)
+or a compatible revision with the filmic tone curve, bloom knee and screen queries.
+Earlier 0.1.x revisions can ignore or reject the new finish settings.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
 
 ## Choose a material
@@ -75,7 +75,8 @@ Gallery is the default. All three keep the rim light on the surface and omit the
 
 For a high outdoor key or warm side light, use `WUWA.environments.daylight` or
 `WUWA.environments.indoor`. Each has the same `Lighting` shape as an inspection room.
-Keep the light, material parameters and finish together when switching environments.
+These environments use sky and ground light, a filmic curve and soft bloom
+inside the silhouette. Keep `light`, `scene` and `finish` together when switching.
 
 When a fit has maps but lacks part metadata, use the conservative classic body selector.
 

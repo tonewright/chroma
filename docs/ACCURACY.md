@@ -65,15 +65,31 @@ from the depth queries. Thin intersections can still shimmer or show bands at gr
 ## Scene lighting
 
 Daylight uses a high key from the left with cool sky light. Indoor uses a lower
-warm key from the right and a cooler fill. These are preview estimates. Both
-use Scena's default tone curve and restrict bloom to the surface. The CSS
-background stays outside the colour adjustments.
+warm key from the right and a cooler fill. The beams follow the camera. The
+smooth mesh normal and world up determine how much light comes from the sky
+and ground. A broad fill illuminates the side facing it. The ground returns
+some key light to downward-facing surfaces when the key is above the horizon.
+Ambient occlusion attenuates both contributions. These are estimates for
+previewing materials. They cannot reproduce light reflected from nearby objects.
 
-To isolate grading, keep the same light, scene parameters and bloom settings.
-Omit `finish.exposure` and `finish.balance` for the control. One stop doubles
-linear light. RGB balance scales the channels independently before bloom and
-tone mapping. The WebGL test compares both settings on skin and cloth, checks
-unlit pixels and restores the original frame byte for byte.
+The filmic curve softens the transition out of black and rolls bright colours
+toward white. Scena applies exposure and RGB balance before selecting bright
+pixels. Bloom stays inside the silhouette. The CSS background is independent.
+
+| Environment | Exposure (stops) | Bloom threshold | Knee half-width | Strength |
+| --- | ---: | ---: | ---: | ---: |
+| Daylight | +0.18 | 1.15 | 0.42 | 0.18 |
+| Indoor | -0.24 | 0.78 | 0.29 | 0.22 |
+
+The threshold and knee use exposed linear luminance. Positive knee widths use
+16 bilinear reads per reduced pixel in the existing bloom pass. The lighting
+estimate adds no texture reads. Gallery, Studio and Neutral keep their original
+lighting model, tone curve and bloom filter.
+
+For a control, retain the scene, bloom and tone curve and omit `finish.exposure`
+and `finish.balance`. The WebGL tests check grading on skin and cloth, isolate
+fill and tone mapping, verify unlit and replayed pixels, and test bloom at an
+extra 1.25 stops with a transparent background.
 
 ## Comparing builds
 

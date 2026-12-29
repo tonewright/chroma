@@ -58,8 +58,15 @@ async function draw() {
     for (const room of Object.values(WUWA.environments)) {
       const first = await render(room, body());
       const { bloom } = room.finish;
-      const plain = { ...room, finish: { bloom } };
+      const plain = { ...room, finish: { tone: room.finish.tone, bloom } };
+      const noGround: Lighting = { ...room, light: { ...room.light, ground: [0, 0, 0] } };
+      const noFill: Lighting = {
+        ...room, light: { ...room.light, fill: { ...room.light.fill, colour: [0, 0, 0] } },
+      };
       scenes.push({
+        ground: changes(first, await render(noGround, body())),
+        fill: changes(first, await render(noFill, body())),
+        tone: changes(first, await render({ ...room, finish: { ...room.finish, tone: true } }, body())),
         skin: changes(first, await render(plain, body())),
         cloth: changes(await render(room, body("cloth")), await render(plain, body("cloth"))),
         unlit: changes(unlit, await render(room, body(), "unlit")),

@@ -103,7 +103,7 @@ export const WUWA: {
   readonly taper: typeof TAPER;
   /** Gallery, Studio and Neutral in picker order. */
   readonly lighting: readonly [Lighting, Lighting, Lighting];
-  /** Optional camera-relative lighting for outdoor and indoor scenes. */
+  /** Optional scenes with camera-relative beams and sky and ground aligned to world up. */
   readonly environments: { readonly daylight: Lighting; readonly indoor: Lighting };
 } = {
   body,

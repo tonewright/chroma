@@ -37,7 +37,9 @@ vec3 skin_shine(Surface s, Light l, float along) {
   float sheen = pow(along, 12.0);
   float peak = pow(along, mix(44.0, 115.0, smoothness));
   vec3 tint = mix(vec3(1.0), s.colour, 0.4);
-  return l.key_colour * (tint * (0.21 * sheen) + 0.32 * peak) * smoothness;
+  vec3 specular = tint * (0.21 * sheen) + 0.32 * peak;
+  if (scene.environment != 0) specular += vec3(0.38 * peak);
+  return l.key_colour * specular * smoothness;
 }
 
 vec3 shade(Surface s, Light l) {
@@ -57,10 +59,13 @@ vec3 shade(Surface s, Light l) {
   vec3 fallback = mix(SUBSURFACE, SKIN_SUBSURFACE, facts.skin) * shoulder * (1.0 - 0.65 * ramp);
   vec3 scatter = (masked ? skin_scatter(l, edge, width, lit) : fallback) * visibility;
   vec3 colour = toon(s, l, diffuse, day, facts.skin, scatter);
-  // A second, cooler reflected band keeps detail on the dark side of the form.
-  float reflected = 1.0 - smoothstep(-0.65, 0.12, edge);
-  vec3 fill = l.fill_colour * REFLECTED_TINT;
-  colour += skin * s.colour * (fill * reflected + KEY_TINT * l.key_colour * day);
+  if (scene.environment != 0) {
+    colour += skin * s.colour * KEY_TINT * l.key_colour * (0.52 * day);
+  } else {
+    float reflected = 1.0 - smoothstep(-0.65, 0.12, edge);
+    vec3 fill = l.fill_colour * REFLECTED_TINT;
+    colour += skin * s.colour * (fill * reflected + KEY_TINT * l.key_colour * day);
+  }
 
   float along = highlight_angle(s, l);
   vec3 shine = surface_shine(s, l, along);

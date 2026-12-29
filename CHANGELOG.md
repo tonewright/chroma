@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Daylight and Indoor use world-aligned sky and ground lighting, soft bloom
+  and a filmic curve that retains colour in bright highlights.
 - Add Daylight and Indoor to `WUWA.environments`. Each pairs camera-relative lights
   with exposure and colour balance. The three inspection rooms retain their order.
 - Classic skin uses a mask-weighted shadow ramp, warm transition, reflected fill
