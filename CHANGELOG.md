@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Set `fringe` on front hair with posed axes and pass the returned `screen`
+  bindings to Scena for local shadows and partially visible irises. This
+  requires Scena 9bf9e21 or a compatible revision.
+- Add a broader strand highlight, warm facial shadow edges and perspective
+  outlines with softer pigment changes across hair.
+
 - Smooth banding in face distance maps and remove doubled shadows at the
   nose and mouth. Mapped hair receives softer contact shadows. Sky reflections
   remain visible on painted hair and irises when the key is blocked.

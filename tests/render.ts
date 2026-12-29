@@ -17,6 +17,7 @@ async function draw() {
     const texture = (id: string, rgba: number[], srgb = false) =>
       viewer.texture(id, { format: "rgba8", width: 1, height: 1, srgb, data: new Uint8Array(rgba) });
     texture("colour", [179, 149, 124, 255], true);
+    texture("open", [255, 0, 0, 255]);
     texture("mask", [249, 104, 0, 255]);
     texture("soft", [249, 255, 0, 255]);
     texture("cloth", [0, 0, 0, 255]);
@@ -126,8 +127,14 @@ async function draw() {
       const left = await render(beam(-1, 0, 0), mapped);
       // With a uniform painted threshold the panel's curved normals must not
       // introduce another terminator between the two cheeks.
-      texture("open", [255, 0, 0, 255]);
       const flat = await render(side, face("open"));
+      // A low-frequency fill gradient is expected across the full width.
+      // Bound the local contrast over eight pixels anywhere in the interior.
+      let variation = 0;
+      for (let x = 65; x <= 118; x++) {
+        const i = 4 * (96 * 192 + x);
+        variation = Math.max(variation, Math.abs(flat[i] - flat[i + 8 * 4]));
+      }
       const middle = face("middle");
       // Alternate one code either side of the threshold. Compare to the
       // constant map along a row to isolate banding from the lighting gradient.
@@ -144,7 +151,7 @@ async function draw() {
       }
       const at = async (z: number) => (await render(beam(1, 0, z), middle))[4 * (96 * 192 + 96)];
       return {
-        ripple, variation: Math.abs(delta(flat)),
+        ripple, variation, spread: Math.abs(delta(flat)),
         crossing: [await at(-0.15), await at(0), await at(0.15)],
         right: delta(right), left: delta(left),
         head: changes(right, await render(side, face("cheeks", turned))),
@@ -154,6 +161,33 @@ async function draw() {
         replay: changes(right, await render(side, mapped)),
       };
     }
+    async function fringeLayers() {
+      const head = { forward: [0, -1, 0], right: [1, 0, 0] } as const;
+      const side = { forward: [1, 0, 0], right: [0, 1, 0] } as const;
+      const eyes = wornBy({ kind: "Eye" }, { eyeDetail: "cloth" });
+      const face = wornBy({ kind: "Face", head }, { faceDistance: "open" });
+      const under = (part: typeof eyes) => part.look.material({
+        base: "colour", values: part.values, textures: part.textures, screen: part.screen,
+      });
+      const place = new Float32Array([0.38,0,0,0, 0,1,0,0, 0,0,1,0, 0,-0.09,0,1]);
+      const draw = async (base: Material, axes: typeof head | typeof side, marked = true, show?: "unlit") => {
+        const { look, screen, textures, values } = wornBy({ kind: "Hair", fringe: true, head: axes }, { light: "cloth" });
+        const material = look.material({ base: "cloth", screen: marked ? screen : undefined, textures, values });
+        const draws = [{ mesh: "panel", material: base }, { mesh: "panel", material, place }];
+        if (!viewer.draw({ ...studio, camera, show, draws })) throw Error("Incomplete layers");
+        return (await viewer.capture())!.data;
+      };
+      const eye = under(eyes);
+      const opaque = await draw({ ...eye, screen: undefined }, head);
+      const skin = under(face);
+      return {
+        revealed: changes(opaque, await draw(eye, head)),
+        profile: changes(opaque, await draw(eye, side)),
+        shadow: changes(await draw(skin, head, false), await draw(skin, head)),
+        inspection: changes(await draw(eye, head, true, "unlit"), await draw(eye, head, false, "unlit")),
+      };
+    }
+
     async function portraitMaterials() {
       texture("dark", [0, 0, 0, 255]);
       texture("red", [255, 0, 0, 255]);
@@ -223,7 +257,7 @@ async function draw() {
       });
     }
     return {
-      scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(),
+      scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(studio, fit)),
       scattering: changes(part, muted),

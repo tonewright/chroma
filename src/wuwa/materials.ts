@@ -2,7 +2,7 @@ import { shading } from "@tonewright/scena";
 import { edges, stroke } from "./edges.js";
 import { faceShade, rounded } from "./face.js";
 import { eyeShade } from "./eye.js";
-import { hairShade } from "./hair.js";
+import { hairShade, hairSurface } from "./hair.js";
 import { classic } from "./classic.js";
 
 // What the lit pass is tuned by, the same for every part.
@@ -199,9 +199,9 @@ export const eye = shading({
 
 /** Hair along the V direction. Red paints accents and green controls strand reflection. */
 export const hair = shading({
-  ...shared, name: "wuwa.hair", textures, values, until: "wuwa.body",
+  ...shared, name: "wuwa.hair", textures, values: { ...values, head_forward: "vec3" }, until: "wuwa.body",
   facts: { ...shared.facts, painted: "float" },
-  surface: surface("  facts.hair = 1.0; facts.painted = lit.r;"),
+  surface: surface(hairSurface),
   shade: TOON + hairShade,
 });
 

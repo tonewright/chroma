@@ -97,8 +97,25 @@ surface gloss and the full contact strength.
 
 The host chooses coverage separately. Some opaque locks use diffuse alpha for
 an effect. Treating every such texture as a cutout can remove the fringe. Check
-the original draw and the tips of the strands before choosing coverage. A
-separate pass for seeing eyes through opaque hair remains outside this preview.
+the original draw and the tips of the strands before choosing coverage.
+
+### Fringe and eye visibility
+
+A `Hair` part with `fringe: true` requires the same posed axes as the face.
+Chroma assigns it the foreground role. A mapped eye receives the detail role.
+Pass each role to the material. The mapped face samples foreground depth
+toward the key at five offsets, each with four depth comparisons at most.
+The stronger of the local fringe and cast shadows wins. The edge receives a
+warm diffuse response. The eye stays in the ordinary depth test.
+
+Scena records the nearest surface behind the foreground. An intervening
+ordinary surface blocks the iris. Near exposed eye pixels, Chroma reduces
+front hair coverage by up to 52%, fading toward profile. The exposure estimate
+samples a radius of 18 CSS pixels and can include another nearby detail.
+Completely hidden areas away from a visible detail retain their coverage.
+Multisample coverage can leave a fine pattern on small displays. Inspection
+and picking retain the original coverage. The mask tracks the current pose
+and camera. It cannot infer individual strands within one opaque draw.
 
 ## Screen effects
 
@@ -125,7 +142,9 @@ own response. Both remain active when contact strength is zero.
 `WUWA.outline` requests a 0.55 CSS pixel stroke with vertex green for taper and a
 soft inner line. Scena applies a minimum of one drawing-buffer pixel before taper. The outer
 stroke mixes the frame colour with a pigment derived from base colour and skin fraction.
-The profile preserves the authored mesh and coverage. It cannot round a polygonal silhouette.
+The stroke follows the perspective projection of the normal and fades
+where its direction becomes unstable. Hair pigment varies less across sharp
+texture changes. The profile preserves the authored mesh. It cannot round a polygonal silhouette.
 
 Scena reuses visible depth. At the pinned revision each shaded pixel can read up to
 12 depth samples for rim coverage and 48 for contacts. Each contact step
@@ -182,6 +201,10 @@ response in linear light. A separate comparison checks how sharply the
 same field changes on skin and cloth. The test also checks identical inputs
 through the fit and part selectors, a zero skin mask, green-channel sensitivity,
 explicit overrides, metallic texels, a black key, normal detail and unlit output.
+A two-panel test checks directional fringe shading and eye visibility.
+A frontal view reveals part of the iris. Profile and unlit controls stay
+unchanged. A second check bounds the local slope and total variation
+across a mapped cheek to distinguish a smooth fill from a second shadow.
 The material sample test disables rim light and contact shadows separately,
 changes the camera and key light, then checks that restoring the scene restores every byte.
 It cannot measure resemblance to a game.

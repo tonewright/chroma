@@ -109,9 +109,22 @@ test("iris detail only selects the eye shading on an explicitly identified eye",
   const sheets = { eyeDetail: "iris" };
   const eye = wornBy({ kind: "Eye" }, sheets);
   assert.equal(eye.look.name, "wuwa.eye");
+  assert.equal(eye.screen, "detail");
+  assert.equal(wornBy({ kind: "Eye" }, {}).screen, undefined);
   assert.equal(eye.textures.eye_detail, "iris");
   assert.equal(wornBy({ kind: "Eye" }, {}).look.name, "wuwa.face");
   for (const kind of ["Face", "Hair", "Body", null]) {
     assert.deepEqual(wornBy({ kind }, sheets), wornBy({ kind }, {}));
   }
+});
+
+test("front hair requires a verified role and posed axes", () => {
+  const head = { forward: [0, -2, 0], right: [3, 0, 0] };
+  const hair = wornBy({ kind: "Hair", head, fringe: true }, {});
+  assert.equal(hair.screen, "foreground");
+  assert.deepEqual(hair.values.head_forward, [0, -1, 0]);
+  assert.equal(wornBy({ kind: "Hair", head }, {}).screen, undefined);
+  assert.throws(() => wornBy({ kind: "Hair", fringe: true }, {}), /posed head axes/);
+  assert.throws(() => wornBy({ kind: "Body", head, fringe: true }, {}), /Hair draw/);
+  assert.equal(WUWA.outline.perspective, true);
 });

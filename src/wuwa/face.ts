@@ -65,6 +65,17 @@ float face_day(Surface s, Light l, out float weight) {
   return smoothstep(-width, width, edge);
 }
 
+// Project the foreground silhouette toward the key. Spread the samples
+// across the penumbra, leaving gaps between locks open.
+float fringe_shadow(Light l) {
+  vec2 shift = l.key.xy * 16.0;
+  vec2 a = vec2(1.5, 0.75), b = vec2(-0.75, 1.5);
+  float centre = foreground_at(shift);
+  float sides = foreground_at(shift + a) + foreground_at(shift - a)
+              + foreground_at(shift + b) + foreground_at(shift - b);
+  return (2.0 * centre + sides) / 6.0;
+}
+
 // The painted threshold already describes self-shadow. Keep cast shadows from
 // the fringe, without tracing a second short shadow across the nose and lips.
 vec3 painted_face(Surface s, Light l, vec3 form, float day) {
@@ -72,10 +83,14 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   vec3 bounce = ambient * mix(scene.shadow, scene.shadow_warm, facts.skin);
   vec3 fill = l.fill_colour * vec3(0.48, 0.28, 0.32);
   fill *= 1.0 + 0.24 * dot(form, l.fill);
-  vec3 direct = l.key_colour * vec3(1.55, 1.17, 1.38);
-  direct *= 0.92 + 0.08 * dot(form, l.key);
+  vec3 direct = l.key_colour * vec3(1.62, 1.22, 1.46);
+  direct *= 0.90 + 0.10 * dot(form, l.key);
   float open = 1.0 - closed() * scene.diffuse_occlusion * 0.24;
-  vec3 base = s.colour * (bounce + fill + direct * day);
+  float facing = clamp(dot(form, s.toward), 0.0, 1.0);
+  float edge = 4.0 * day * (1.0 - day);
+  fill += l.sky * vec3(0.26, 0.08, 0.16) * facing * facing;
+  vec3 warmth = vec3(0.12, 0.034, 0.018) * l.key_colour * facts.skin * edge;
+  vec3 base = s.colour * (bounce + fill + direct * day + warmth);
   return base * open + edge_light(s, l, day, open * open) + room_light(s);
 }
 
@@ -89,6 +104,7 @@ vec3 shade(Surface s, Light l) {
   if (!has_face_distance) return rounded;
 
   float weight;
-  float painted = face_day(s, l, weight) * (1.0 - 0.80 * shadow);
+  float fringe = fringe_shadow(l) * scene.contact_strength;
+  float painted = face_day(s, l, weight) * (1.0 - max(0.80 * shadow, fringe));
   return mix(rounded, painted_face(s, l, form, painted), weight);
 }`;

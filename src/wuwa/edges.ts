@@ -33,5 +33,8 @@ float visibility_at(Light l, float ndl) {
 export const stroke = `
 vec3 outline(Surface s, vec3 line) {
   vec3 pigment = s.colour * mix(vec3(0.055, 0.045, 0.095), vec3(0.19, 0.066, 0.085), facts.skin);
-  return mix(line, pigment, 0.82);
+  // Limit contrast changes where a narrow strand crosses several texels.
+  float variation = length(fwidth(s.colour));
+  float stable = smoothstep(0.08, 0.42, variation) * facts.hair;
+  return mix(line, pigment, 0.82 - 0.46 * stable);
 }`;

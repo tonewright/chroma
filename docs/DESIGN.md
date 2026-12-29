@@ -38,6 +38,11 @@ The game-specific code lives in [src/wuwa](../src/wuwa).
   operations. [classic.ts](../src/wuwa/classic.ts) supplies only the classic body's extra
   surface facts and response. No character name or local texture enters the shader.
 
+The host identifies a front hair draw and supplies posed axes. Chroma selects
+the screen roles, strand lighting, fringe shadow and reveal amount. Scena owns
+the depth queries, cached detail mask and multisample coverage. Pass through
+the [screen roles](ACCURACY.md#fringe-and-eye-visibility) on the material.
+
 A host supplies the base map and coverage policy. Use sRGB for base colour and linear
 sampling for normal, mask and region data. Texture IDs refer to the current viewer.
 A second application can supply different IDs for the same roles.

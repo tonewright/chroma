@@ -1,3 +1,13 @@
+/** Only the front hair can reveal a marked detail. Fade toward profile. */
+export const hairSurface = `
+  facts.hair = 1.0;
+  facts.painted = lit.r;
+  if (dot(material.head_forward, material.head_forward) > 0.0) {
+    vec3 forward = normalize(to_eye_direction(material.head_forward));
+    float face_on = smoothstep(0.38, 0.84, dot(forward, s.toward));
+    s.opacity *= 1.0 - 0.52 * face_on * detail_behind(18.0);
+  }`;
+
 /** Two shifted strand lobes plus the sharp accents painted in the highlight sheet. */
 export const hairShade = `
 float strand_band(vec3 along, vec3 halfway, float tightness) {
@@ -28,7 +38,12 @@ vec3 shade(Surface s, Light l) {
   float valid = smoothstep(0.0, 0.001, length2) * smoothstep(0.0, 0.01, span);
   vec3 lobes = (vec3(first) + s.colour * second * 0.62) * (facts.zone * valid);
   vec3 tint = mix(vec3(1.0), s.colour, 0.31);
-  vec3 shine = l.key_colour * tint * (lobes * 1.4 + facts.painted * 0.54);
+  // A wider band follows the unperturbed lock under the fine strand response.
+  vec3 direction = strand + facts.form_normal * 0.10;
+  float sweep = strand_band(direction * inversesqrt(max(dot(direction, direction), 1e-8)), halfway, 14.0);
+  float ribbon = facts.painted * (0.50 + 0.88 * valid * sweep);
+  ribbon += 0.48 * facts.zone * valid * sweep;
+  vec3 shine = l.key_colour * tint * (lobes * 1.68 + ribbon);
   // Broad sky reflection stays visible when the narrow key lobe leaves the strand.
   float skyward = 0.5 + 0.5 * dot(s.normal, l.up);
   float horizon = 1.0 - abs(dot(strand, l.up));

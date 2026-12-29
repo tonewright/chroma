@@ -1,4 +1,4 @@
-import type { Shading, Values, Vec3 } from "@tonewright/scena";
+import type { Material, Shading, Values, Vec3 } from "@tonewright/scena";
 import type { Lighting } from "../lighting.js";
 import { headValues, type HeadAxes } from "./face.js";
 import { rooms } from "./rooms.js";
@@ -15,7 +15,9 @@ export type Part = {
   readonly mapped?: boolean;
   /** Face centre and radius in mesh space. */
   readonly sphere?: readonly [number, number, number, number];
-  /** Current head orientation. Only a Face with a faceDistance sheet reads these axes. */
+  /** Identify the front hair draw for screen shadows and iris visibility. Requires head axes. */
+  readonly fringe?: boolean;
+  /** Posed axes for a mapped face or front hair. */
   readonly head?: HeadAxes;
   readonly regions?: {
     readonly decode: { channel: number; scale: number; mask: number; shift: number };
@@ -49,6 +51,8 @@ export type Sheets = {
 
 /** Supply these bindings and the base texture to the selected shading. */
 export type Wearing = {
+  /** Pass this role to the Scena material with the other bindings. */
+  readonly screen?: Material["screen"];
   readonly look: Shading;
   readonly textures: Readonly<Record<string, string | undefined>>;
   readonly values: Values;
@@ -72,8 +76,11 @@ const shadings: readonly Shading[] = [body, body3, face, eye, hair];
 const LIGHT_3 = 1;
 const HAIR = 2;
 
-/** Choose a shading and its bindings. Throws for invalid skin overrides or invalid axes on a mapped face. */
+/** Choose a shading and its bindings. Throws for invalid skin overrides, mapped face axes or fringe bindings. */
 export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
+  if (group.fringe && (group.kind !== "Hair" || !group.head)) {
+    throw new Error("Front hair requires a Hair draw and posed head axes.");
+  }
   // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
   const since3 = family === LIGHT_3 || group.mapped === true;
@@ -86,7 +93,7 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
     const [x, y, z] = group.sphere ?? [0, 0, 0];
     const ball = [x, y, z, group.sphere ? 1 : 0] as const;
     if (group.kind === "Eye" && sheets.eyeDetail) {
-      return { look: eye, textures: { ...textures, eye_detail: sheets.eyeDetail }, values: { ...values, ball } };
+      return { look: eye, screen: "detail", textures: { ...textures, eye_detail: sheets.eyeDetail }, values: { ...values, ball } };
     }
     if (group.kind === "Face" && group.head && sheets.faceDistance) {
       return {
@@ -95,6 +102,9 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
       };
     }
     return { look: face, textures, values: { ...values, ball } };
+  }
+  if (group.fringe && group.head) {
+    return { look: hair, screen: "foreground", textures, values: { ...values, head_forward: headValues(group.head).head_forward } };
   }
   if (group.kind === "Hair" || (group.kind === null && family === HAIR)) return { look: hair, textures, values };
   if (!since3) {
@@ -120,7 +130,7 @@ export const WUWA: {
   readonly shadings: readonly Shading[];
   readonly wornBy: typeof wornBy;
   /** Width in CSS pixels before vertex taper. The host supplies the base line colour in linear RGB. */
-  readonly outline: { readonly taper: typeof TAPER; readonly inside: "soft"; readonly width: number };
+  readonly outline: { readonly taper: typeof TAPER; readonly inside: "soft"; readonly perspective: true; readonly width: number };
   readonly taper: typeof TAPER;
   /** Gallery, Studio and Neutral in picker order. */
   readonly lighting: readonly [Lighting, Lighting, Lighting];
@@ -130,7 +140,7 @@ export const WUWA: {
   body,
   shadings,
   wornBy,
-  outline: { taper: TAPER, inside: "soft", width: 0.55 },
+  outline: { taper: TAPER, inside: "soft", perspective: true, width: 0.55 },
   taper: TAPER,
   ...rooms(shadings),
 };

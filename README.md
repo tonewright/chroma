@@ -45,9 +45,9 @@ The [example](examples/rooms.ts) renders the same skin and cloth samples to
 It runs offline after installation and needs no character files.
 For your application, pin Chroma to a Git revision and resolve its
 `@tonewright/scena` peer to the same instance that creates the viewer.
-Use [Scena 034e8ad](https://github.com/tonewright/scena/tree/034e8ad12d6c0b1a0bea3e186ddfad6b2b8cb695)
-or a compatible revision with the filmic tone curve, bloom knee and screen queries.
-Earlier 0.1.x revisions can ignore or reject the new finish settings.
+Use [Scena 9bf9e21](https://github.com/tonewright/scena/tree/9bf9e210be867ea4b296aa781448472caa3350e9)
+or a compatible revision with foreground and hidden detail queries. Earlier
+0.1.x revisions can fail to compile the portrait shadings.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
 
 ## Choose a material
@@ -96,8 +96,21 @@ the iris sheet is absent.
 
 ```ts
 const eye = WUWA.wornBy({ kind: "Eye" }, { eyeDetail: "iris" });
-const fringe = WUWA.wornBy({ kind: "Hair" }, { light: "highlights", bump: "strands" });
+const fringe = WUWA.wornBy(
+  { kind: "Hair", fringe: true, head: { forward: [0, -1, 0], right: [-1, 0, 0] } },
+  { light: "highlights", bump: "strands" },
+);
+const { look, ...bindings } = fringe;
+const locks = look.material({ base: "hairColour", ...bindings });
+const iris = eye.look.material({
+  base: "eyeColour", screen: eye.screen, textures: eye.textures, values: eye.values,
+});
 ```
+
+Mark only the front hair draw as `fringe`. Update its axes with the face.
+Forward the returned `screen` role on both draws. Scena uses these roles to
+isolate the fringe shadow and find partially covered irises. Other hair
+needs neither axes nor a role.
 
 When a fit has maps but lacks part metadata, use the conservative classic body selector.
 
