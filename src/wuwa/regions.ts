@@ -1,5 +1,6 @@
 import type { Values, Vec3 } from "@tonewright/scena";
 import { ChromaError } from "../error.js";
+import { amount, finite } from "../numbers.js";
 
 /** A mapped body's linear ID texture and optional region tables. */
 export type Regions = {
@@ -17,10 +18,6 @@ export type Regions = {
 export const SPECULAR_SLOTS = 5;
 const SIGNED_INT_LIMIT = 2 ** 31;
 
-function finite(value: number): boolean {
-  return Number.isFinite(value) && Number.isFinite(Math.fround(value));
-}
-
 function integer(value: number, min: number, max: number): boolean {
   return Number.isInteger(value) && value >= min && value <= max;
 }
@@ -36,7 +33,7 @@ export function regionValues({ decode, second, skin, specular }: Regions): Value
   if (skin !== null) {
     if (!Array.isArray(skin) || skin.length !== 3) throw new ChromaError("INVALID_REGION_SKIN");
     const [low, high, least] = skin;
-    if (!finite(low) || !finite(high) || low > high || !finite(least) || least < 0 || least > 1) {
+    if (!finite(low) || !finite(high) || low > high || !amount(least) || least > 1) {
       throw new ChromaError("INVALID_REGION_SKIN");
     }
   }
@@ -45,7 +42,7 @@ export function regionValues({ decode, second, skin, specular }: Regions): Value
     if (!Array.isArray(specular) || specular.length > SPECULAR_SLOTS) throw new ChromaError("INVALID_REGION_SPECULAR");
     for (let i = 0; i < specular.length; i++) {
       const value = specular[i];
-      if (!finite(value) || value < 0) throw new ChromaError("INVALID_REGION_SPECULAR");
+      if (!amount(value)) throw new ChromaError("INVALID_REGION_SPECULAR");
       strengths[i] = value;
     }
   }

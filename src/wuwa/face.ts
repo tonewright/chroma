@@ -1,37 +1,3 @@
-import { ChromaError } from "../error.js";
-import type { Vec3 } from "@tonewright/scena";
-
-/** Directions in the posed mesh's coordinates. Supply both perpendicular axes for a face distance map. */
-export type HeadAxes = {
-  /** Out through the nose. */
-  readonly forward: Vec3;
-  /** Toward the character's right ear. */
-  readonly right: Vec3;
-};
-
-function unit(axis: Vec3): Vec3 {
-  const size = Math.hypot(...axis);
-  if (axis.length !== 3 || !Number.isFinite(size) || size === 0) throw new ChromaError("INVALID_AXES");
-  return [axis[0] / size, axis[1] / size, axis[2] / size];
-}
-
-export function headValues(head: HeadAxes) {
-  const forward = unit(head.forward);
-  const right = unit(head.right);
-  const dot = forward[0] * right[0] + forward[1] * right[1] + forward[2] * right[2];
-  const maxSkew = 0.001; // Absolute cosine tolerance for rounded pose matrices.
-  if (Math.abs(dot) > maxSkew) throw new ChromaError("SKEWED_AXES");
-  return { head_forward: forward, head_right: right };
-}
-
-export const rounded = `
-vec3 rounded_normal(Surface s) {
-  if (material.ball.w <= 0.0) return s.normal;
-  vec3 radial = s.eye - to_eye(material.ball.xyz);
-  if (dot(radial, radial) < 1e-12) return s.normal;
-  return normalize(mix(s.normal, normalize(radial), scene.round));
-}`;
-
 export const faceShade = `
 // Reconstruct the threshold before comparing it to the light angle. A single
 // bilinear lookup can still return discrete 8-bit steps on a magnified cheek.
@@ -135,7 +101,7 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
 }
 
 vec3 shade(Surface s, Light l) {
-  vec3 form = rounded_normal(s);
+  vec3 form = rounded_normal(s, scene.round);
   float ndl = dot(form, l.key);
   float shadow = shadow_at(ndl);
   float day = terminated(ndl) * (1.0 - max(shadow, contact_at(l)));

@@ -155,4 +155,25 @@ await run("WEBGL_CHECK", async page => {
     const { count, peak } = effects[name];
     assert.equal(count, 0, `${label} differs in ${count} channel(s), peak delta ${peak}.`);
   }
+
+  const second = await build({ entryPoints: ["tests/zzz.ts"], bundle: true, write: false, format: "iife" });
+  await page.addScriptTag({ content: second.outputFiles[0].text });
+  const zzz = await page.evaluate(() => window.zzz);
+  assert.equal(zzz.glError, 0, "WebGL error after ZZZ draws");
+  assert.deepEqual(zzz.shades, [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [0, 1, 1]], "Light-map red must pick the slot");
+  assert.ok(zzz.blends.every(n => n !== 0) && new Set(zzz.blends).size === 3, "Each matcap blend must have its own result");
+  assert.equal(zzz.masked, 0, "The material map's blue must mask the matcap");
+  assert.ok(zzz.spots[0] >= 0 && zzz.spots[1] > zzz.spots[0] + 1000, "A larger spot must widen the highlight");
+  const [glow, apart, shared] = zzz.glow;
+  assert.ok(glow > 0 && apart > 0, "Emission must not need the key light");
+  assert.equal(shared, 0, "A matcap must hold the low end of a mask it shares with the glow");
+  assert.ok(zzz.refracted[0] > zzz.refracted[1], "A refracted matcap must follow its offset, even without a repeat");
+  assert.ok(zzz.unmapped[1] > zzz.unmapped[0] + 10, "Off the map, the second UVs must hold an angle for each side");
+  assert.equal(zzz.headless, 0, "A face map without head axes must leave the rounded face");
+  assert.ok(zzz.nose[0] < zzz.nose[1] - 20, "A nose line must show from the front only");
+  const [rightLit, rightDark, leftDark, leftLit] = zzz.faces;
+  assert.ok(rightLit > rightDark + 10 && leftLit > leftDark + 10, "A face map must mirror as the key crosses the nose");
+  assert.ok(zzz.iris[1] > 0 && zzz.iris[0] === 0, "Vertex red must pick the palette colour row by row");
+  assert.ok(zzz.inside[0][0] > zzz.inside[0][2] && zzz.inside[1][2] > zzz.inside[1][0], "A double-sided back must read the second UVs");
+  assert.equal(zzz.replay, 0, "A repeated ZZZ draw must match");
 });

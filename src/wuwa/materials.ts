@@ -1,6 +1,7 @@
 import { shading } from "@tonewright/scena";
 import { edges, stroke } from "./edges.js";
-import { faceShade, rounded } from "./face.js";
+import { ROUNDED } from "../head.js";
+import { faceShade } from "./face.js";
 import { eyeShade } from "./eye.js";
 import { hairShade, hairSurface } from "./hair.js";
 import { SPECULAR_SLOTS } from "./regions.js";
@@ -188,7 +189,7 @@ export const face = shading({
   ...shared, name: "wuwa.face", textures: [...textures, "face_distance"],
   values: { ...values, ball: "vec4", head_forward: "vec3", head_right: "vec3", contour: "int" }, until: "wuwa.body",
   surface: surface(MASKED),
-  shade: TOON + rounded + faceShade,
+  shade: TOON + ROUNDED + faceShade,
 });
 
 /** Optional iris detail uses its own shader so a face never pays for a second map. */
@@ -196,7 +197,7 @@ export const eye = shading({
   ...shared, name: "wuwa.eye", textures: [...textures, "eye_detail"],
   values: { ...values, ball: "vec4" }, until: "wuwa.face",
   surface: surface("  facts.skin = 0.0;"),
-  shade: TOON + rounded + eyeShade,
+  shade: TOON + ROUNDED + eyeShade,
 });
 
 /** Hair along the V direction. Red paints accents and green controls strand reflection. */

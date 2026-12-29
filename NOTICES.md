@@ -33,6 +33,14 @@ Gallery still appear with permission.
 - [WuWa lighting reconstruction](https://github.com/hou36692-bot/mingchao-lighting-reconstruction/blob/main/docs/architecture.md)
   describes comparing lighting stages and checking the limits of a reconstruction.
 
+- [HoyoToon](https://github.com/Hoyotoon/HoyoToon),
+  [Zenless Zone Zero MME](https://github.com/chris0214/Zenless-Zone-Zero-MME),
+  [gmod-zzz-shader](https://github.com/iosis9/gmod-zzz-shader),
+  [UE5 ZZZ Shader](https://github.com/GachaWhisperer/ue5-zzz-shader) and
+  [Zenlight](https://github.com/Infused-Doggo/Zenlight)
+  document how Zenless Zone Zero packs its maps and orders its lighting. The `ZZZ` profile
+  follows the behaviour and constants they describe in its own code.
+
 These projects informed the design. Chroma includes no source code from them.
-Wuthering Waves and character names identify supported inputs. This independent
+Wuthering Waves, Zenless Zone Zero and character names identify supported inputs. This independent
 project distributes no game shaders, source meshes, textures or motion data.

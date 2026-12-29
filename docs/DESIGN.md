@@ -14,6 +14,8 @@ that registered them.
 
 ## Material selection
 
+For Zenless Zone Zero, see [the ZZZ profile](ZZZ.md). The rest of this page covers `WUWA`.
+
 Call [`WUWA.wornBy(part, sheets)`](../src/wuwa/profile.ts) with the part description and
 uploaded texture IDs. Pass the base colour and all returned bindings to the selected shading
 as in the [viewer example](../README.md#choose-a-material).
