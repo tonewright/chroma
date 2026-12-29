@@ -68,11 +68,12 @@ and 0.008 in UV space. The centre alpha stays independent. This costs up to ten
 map reads on one side or eighteen near the centre line, with no extra pass.
 
 Set `faceContour: "blue"` only when blue carries a second gradient for
-small features such as a nose shadow. The shader reuses the centre samples,
-mirrors the gradient with the key and softens its threshold over at least
-one pixel. Low values darken the lit side. The effect fades under frontal
-light and inside the cheek shadow. Leave the field out for red-only maps
-or an unknown layout. The gradient interpretation is a preview estimate.
+small features such as a nose shadow. The shader samples both centre
+texels and mirrors the gradient with the key. It darkens low values on
+the lit plane and uses the opposite gradient for a narrow ridge of light
+on the shaded plane. Both effects fade as the key approaches the centre
+line. Leave the field out for red-only maps or an unknown layout. The
+gradient interpretation is a preview estimate.
 
 The painted response replaces the short contact ray and geometric light
 boundary at full weight. Layering them can produce a second shadow on the
@@ -100,11 +101,15 @@ and green sets the strength of the two strand highlights. The tangent sign and
 normal orient the strand along the V axis. Angular derivatives widen and dim a
 highlight narrower than a pixel. If the tangent frame collapses, the painted
 accents remain. The sky lights upward-facing accents and strands independently
-of the key. A broad reflection picks up the lock's colour. Backlighting
-adds a tinted response at grazing angles, stronger where green is high.
-This estimates transmission without measuring thickness. Mapped hair uses
-a quarter of the room's contact strength to avoid
-dark blocks across folded locks. Without a light map the shader uses ordinary
+of the key. A broad reflection picks up the lock's colour.
+
+A rear key adds a tinted band across the fibres and a narrower band at
+grazing angles. Both favour the side facing the key and respond to cast
+shadows. Green strengthens both bands. Red keeps painted accents in the
+broad response. A collapsed tangent fades the directional term toward
+an even response. This estimates transmission without measuring thickness.
+Mapped hair uses a quarter of the room's contact strength to avoid dark
+blocks across folded locks. Without a light map the shader uses ordinary
 surface gloss and the full contact strength.
 
 The host chooses coverage separately. Some opaque locks use diffuse alpha for
@@ -169,6 +174,12 @@ program in the existing outline pass. Hidden surfaces and off-screen occluders a
 from the depth queries. Thin intersections can still shimmer or show bands at grazing angles.
 
 ## Scene lighting
+
+Daylight and Indoor request Scena's `finish.smoothEdges`. The filter
+reads up to eight neighbours in the finish pass to soften jagged interior
+edges. It preserves silhouette coverage and can soften isolated highlights.
+Set `smoothEdges: false` on a copy of the finish settings to compare.
+The inspection rooms keep their original finish.
 
 Daylight uses a high key from the left with cool sky light. Indoor uses a lower
 warm key from the right and a cooler fill. The beams follow the camera. The

@@ -25,7 +25,10 @@ try {
   for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, control);
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
   assert.ok(portrait.eyeSky > 5 && portrait.hairSky > 5, "Sky reflections should remain with the key off");
+  const [away, toward] = portrait.wrap;
+  assert.ok(toward > away + 10, "Transmission must favour the side facing the rear key");
   assert.ok(portrait.backlit > 5, "Mapped locks should pick up light from behind");
+  assert.ok(face.rimRight > 5 && face.rimLeft < -5, "A low key behind the face must pick out the lit side of a raised feature");
   assert.ok(face.noseRight > 5 && face.noseLeft < -5, "The secondary threshold must follow the side of the key");
   assert.ok(face.ripple <= 4, "One-code steps must not turn into visible bands on the cheek");
   assert.ok(face.variation <= 2 && face.spread <= 5, "A painted face must not pick up a second geometric terminator");

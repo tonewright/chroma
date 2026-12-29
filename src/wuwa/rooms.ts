@@ -57,7 +57,7 @@ const DAYLIGHT: Room = {
     ground: [0.25, 0.21, 0.2],
   },
   finish: {
-    tone: "filmic", exposure: 0.18, balance: [0.99, 1, 1.04],
+    tone: "filmic", smoothEdges: true, exposure: 0.18, balance: [0.99, 1, 1.04],
     bloom: { threshold: 1.15, knee: 0.42, strength: 0.18 },
   },
   backdrop: [0.052, 0.089, 0.147],
@@ -73,7 +73,7 @@ const INDOOR: Room = {
     ground: [0.2, 0.13, 0.12],
   },
   finish: {
-    tone: "filmic", exposure: -0.24, balance: [1.04, 1, 0.96],
+    tone: "filmic", smoothEdges: true, exposure: -0.24, balance: [1.04, 1, 0.96],
     bloom: { threshold: 0.78, knee: 0.29, strength: 0.22 },
   },
   backdrop: [0.065, 0.03, 0.021],

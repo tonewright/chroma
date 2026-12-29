@@ -45,7 +45,7 @@ The [example](examples/rooms.ts) renders the same skin and cloth samples to
 It runs offline after installation and needs no character files.
 For your application, pin Chroma to a Git revision and resolve its
 `@tonewright/scena` peer to the same instance that creates the viewer.
-Use [Scena 0fe2b83](https://github.com/tonewright/scena/tree/0fe2b83e969baf19bc8700b732423a0b1db41973)
+Use [Scena 62e618b](https://github.com/tonewright/scena/tree/62e618b3db3716cddc23d890025bfc3177943944)
 or a compatible revision with foreground and hidden detail queries. Earlier
 0.1.x revisions can fail to compile the portrait shadings.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
@@ -89,7 +89,7 @@ const face = WUWA.wornBy(
 );
 ```
 
-For a verified second shadow gradient in blue, pass `faceContour: "blue"`
+For a verified shadow and ridge gradient in blue, pass `faceContour: "blue"`
 alongside `faceDistance`. Omit it for a single threshold.
 
 Use [iris detail and hair highlights](docs/ACCURACY.md#eyes-and-hair) when

@@ -23,7 +23,8 @@ vec3 shade(Surface s, Light l) {
   // A contact traced across folded locks can cover a whole painted band.
   // Keep the cast shadow and soften the local contact on mapped hair.
   float contact = contact_at(l) * (has_light ? 0.25 : 1.0);
-  float day = terminated(ndl) * (1.0 - max(shadow_at(ndl), contact));
+  float shadow = shadow_at(ndl);
+  float day = terminated(ndl) * (1.0 - max(shadow, contact));
   vec3 lit = toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin));
   if (!has_light) return lit + smooth_shine(s, l, day);
 
@@ -35,7 +36,8 @@ vec3 shade(Surface s, Light l) {
   vec3 halfway = h * inversesqrt(max(span, 1e-8));
   float first = strand_band(normalize(strand + s.normal * 0.19), halfway, 72.0);
   float second = strand_band(normalize(strand - s.normal * 0.30), halfway, 24.0);
-  float valid = smoothstep(0.0, 0.001, length2) * smoothstep(0.0, 0.01, span);
+  float confidence = smoothstep(0.0, 0.001, length2);
+  float valid = confidence * smoothstep(0.0, 0.01, span);
   vec3 lobes = (vec3(first) + s.colour * second * 0.62) * (facts.zone * valid);
   vec3 tint = mix(vec3(1.0), s.colour, 0.31);
   // A wider band follows the unperturbed lock under the fine strand response.
@@ -50,9 +52,17 @@ vec3 shade(Surface s, Light l) {
   // Broad sky reflection stays visible when the narrow key lobe leaves the strand.
   float skyward = 0.5 + 0.5 * dot(s.normal, l.up);
   float horizon = 1.0 - abs(dot(strand, l.up));
-  vec3 sky = l.sky * tint * (0.34 * facts.painted + facts.zone * horizon * smoothstep(0.0, 0.001, length2));
+  vec3 sky = l.sky * tint * (0.34 * facts.painted + facts.zone * horizon * confidence);
   float grazing = 1.0 - clamp(dot(facts.form_normal, s.toward), 0.0, 1.0);
-  float transmission = smoothstep(-0.15, 0.78, -dot(l.key, s.toward));
-  vec3 through = l.key_colour * fibre * (grazing * transmission * (0.10 + 1.65 * facts.zone));
+  // Backlit locks scatter along their fibres. The broad term carries pigment
+  // into shade while a narrower grazing term picks out the lit side.
+  float rear = smoothstep(-0.34, 0.82, -dot(l.key, s.toward));
+  float facing = smoothstep(-0.36, 0.58, dot(facts.form_normal.xy, l.key.xy));
+  float wrap = mix(0.14, 1.0, facing);
+  float across = mix(0.5, 1.0 - abs(dot(strand, l.key)), confidence);
+  float body = (0.16 + 1.24 * facts.zone + 0.24 * facts.painted) * across;
+  float edge = grazing * (0.26 + 2.15 * facts.zone);
+  vec3 pigment = s.colour * s.colour;
+  vec3 through = l.key_colour * rear * wrap * (1.0 - shadow) * (pigment * body * 2.25 + s.colour * edge * 1.55);
   return lit + (shine * day + sky * skyward + through) * opened();
 }`;

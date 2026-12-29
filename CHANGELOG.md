@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Light mapped hair across the fibres under a rear key and follow the
+  shaded ridge of a mapped face with `faceContour`. Daylight and Indoor
+  request interior edge smoothing from Scena 62e618b.
 - Add tinted hair reflections and backlighting, plus a broader light response
   on fitted faces. Set `faceContour: "blue"` for a secondary shadow gradient
   in `faceDistance`. Scena 0fe2b83 smooths moving inner strokes.

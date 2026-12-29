@@ -117,6 +117,11 @@ async function draw() {
         format: "rgba8", width: 2, height: 1, srgb: false,
         data: new Uint8Array([255, 0, 0, 255, 255, 0, 255, 255]),
       });
+      viewer.texture("relief", {
+        format: "rgba8", width: 4, height: 1, srgb: false,
+        data: new Uint8Array([0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]),
+      });
+      const shaded = face("relief", head, "blue");
       const detail = face("nose", head, "blue");
       texture("excluded", [255, 0, 0, 0]);
       texture("middle", [128, 0, 0, 255]);
@@ -156,6 +161,8 @@ async function draw() {
       }
       const at = async (z: number) => (await render(beam(1, 0, z), middle))[4 * (96 * 192 + 96)];
       return {
+        rimRight: delta(await render(beam(1, 0, -0.75), shaded)),
+        rimLeft: delta(await render(beam(-1, 0, -0.75), shaded)),
         noseRight: delta(await render(side, detail)),
         noseLeft: delta(await render(beam(-1, 0, 0), detail)),
         frontal: changes(await render(beam(0, 0, 1), face("open")), await render(beam(0, 0, 1), detail)),
@@ -228,6 +235,9 @@ async function draw() {
         const edge = 4 * (96 * 192 + 136);
         return marked[edge] - plain[edge];
       };
+      const sideLight = (x: number): Lighting => ({
+        ...room, light: { ...room.light, key: { ...room.light.key, to: [x, 0, -1] } },
+      });
       const hair = await render(room, material("Hair", "dark"));
       const eye = await render(room, material("Eye", "dark"));
       const sample = async (x: number) => {
@@ -241,6 +251,7 @@ async function draw() {
       };
       return {
         eyeSky: await skyResponse("Eye", "blue"),
+        wrap: [await transmission(sideLight(-0.75)), await transmission(sideLight(0.75))],
         backlit: (await transmission(rear)) - (await transmission(shade)),
         hairSky: await skyResponse("Hair", "red"),
         accent: changes(hair, await render(room, material("Hair", "red"))),

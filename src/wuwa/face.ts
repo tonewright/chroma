@@ -54,11 +54,11 @@ float face_day(Surface s, Light l, out float weight) {
   float horizontal = length(key);
   float angle = acos(clamp(key.x / max(horizontal, 1e-6), -1.0, 1.0)) / 3.14159265;
   float side = smoothstep(-0.04, 0.04, key.y);
-  // The key and axes are uniform for the whole draw. Sample both sides
-  // only as the key crosses the centre line.
+  // Only filter both sides near the centre line. The optional contour
+  // reads both centre texels to place the shadow and its opposite ridge.
   vec2 flipped = vec2(1.0 - s.uv.x, s.uv.y);
   vec4 front = texture(face_distance, s.uv);
-  vec4 back = side < 1.0 ? texture(face_distance, flipped) : vec4(0.0);
+  vec4 back = side < 1.0 || material.contour != 0 ? texture(face_distance, flipped) : vec4(0.0);
   float direct = side > 0.0 ? face_threshold(s.uv, front.r) : 0.0;
   float mirrored = side < 1.0 ? face_threshold(flipped, back.r) : 0.0;
   float edge = mix(mirrored, direct, side) - angle;
@@ -67,14 +67,18 @@ float face_day(Surface s, Light l, out float weight) {
   float day = smoothstep(-width, width, edge);
   if (material.contour == 0) return day;
 
-  // Mirror the detail with the main threshold. Limit it to the lit side so
-  // a cast accent merges into the cheek shadow as the key moves behind.
+  // The slope facing the light catches it after the main plane has turned
+  // away. Use the opposite side of the same gradient to place that accent.
   float detail = mix(back.b, front.b, side);
-  float limit = min(0.36, 0.04 + angle * 0.78);
-  float spread = max(0.055, fwidth(detail));
+  float limit = min(0.43, 0.07 + angle * 0.92);
+  float spread = max(0.04, fwidth(detail));
   float relief = 1.0 - smoothstep(limit - spread, limit + spread, detail);
-  float strength = smoothstep(0.0, 0.18, abs(key.y));
-  return day * (1.0 - 0.50 * strength * relief);
+  float strength = smoothstep(0.0, 0.22, abs(key.y));
+  float ridge = mix(front.b, back.b, side);
+  float ridgeWidth = max(0.016, 0.65 * fwidth(ridge));
+  float glint = 1.0 - smoothstep(0.014 - ridgeWidth, 0.014 + ridgeWidth, ridge);
+  float rear = smoothstep(0.36, 0.60, angle) * (1.0 - smoothstep(0.72, 0.90, angle));
+  return mix(0.72 * rear * strength * glint, 1.0 - 0.62 * strength * relief, day);
 }
 
 // Project the foreground silhouette toward the key. Spread the samples
@@ -93,7 +97,7 @@ float fringe_shadow(Light l) {
 vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   vec3 ambient = mix(l.ground, l.sky, 0.60 + 0.22 * dot(form, l.up));
   vec3 bounce = ambient * mix(scene.shadow, scene.shadow_warm, facts.skin);
-  vec3 fill = l.fill_colour * vec3(0.48, 0.28, 0.32);
+  vec3 fill = l.fill_colour * vec3(0.51, 0.34, 0.42);
   fill *= 1.0 + 0.24 * dot(form, l.fill);
   vec3 direct = l.key_colour * vec3(1.62, 1.22, 1.46);
   direct *= 0.90 + 0.10 * dot(form, l.key);
@@ -104,7 +108,7 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   // in charge of the light boundary even on a sharply modelled nose.
   float curve = material.ball.w > 0.0 ? facing * facing : 0.0;
   fill += l.sky * vec3(0.44, 0.19, 0.24) * curve;
-  direct *= 1.0 + 0.34 * curve;
+  direct *= 1.0 + 0.41 * curve;
   vec3 warmth = vec3(0.12, 0.034, 0.018) * l.key_colour * facts.skin * edge;
   vec3 base = s.colour * (bounce + fill + direct * day + warmth);
   return base * open + edge_light(s, l, day, open * open) + room_light(s);

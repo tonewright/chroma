@@ -79,11 +79,13 @@ test("scene lighting leaves the inspection rooms in their original order", () =>
 test("only the scene environments use filmic highlights and directional bounce", () => {
   for (const room of WUWA.lighting) {
     assert.equal(room.finish.tone, undefined);
+    assert.equal(room.finish.smoothEdges, undefined);
     assert.equal(room.finish.bloom.knee, undefined);
     for (const values of Object.values(room.scene)) assert.equal(values.environment, 0);
   }
   for (const room of Object.values(WUWA.environments)) {
     assert.equal(room.finish.tone, "filmic");
+    assert.equal(room.finish.smoothEdges, true);
     assert.ok(room.finish.bloom.knee > 0 && room.finish.bloom.knee <= room.finish.bloom.threshold);
     for (const values of Object.values(room.scene)) assert.ok(values.environment > 0);
   }
