@@ -39,7 +39,7 @@
   "devDependencies": {
     "@tonewright/scena": "https://github.com/tonewright/scena/releases/download/v0.1.0/tonewright-scena-0.1.0.tgz",
     "esbuild": "0.28.2",
-    "playwright-core": "1.61.1",
+    "playwright-core": "1.66.1",
     "typescript": "7.1.2"
   }
 }
