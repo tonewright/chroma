@@ -5,12 +5,13 @@ Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Build locally
 
-Use Node.js 22.18 or later, Git, npm and Chrome with WebGL 2 on Windows or Linux.
+Use Node.js 22.18 or later, Git and npm on Windows or Linux.
 Run commands from the repository root. The lockfile pins Scena to a Git commit.
 A source installation builds the package with TypeScript. No sibling repository is required.
 
 ```sh
 npm ci
+npx playwright-core install --with-deps chromium-headless-shell
 npm run build
 ```
 
@@ -28,8 +29,11 @@ npm pack --dry-run
 
 The first command compiles the library, the example and the browser fixture, then
 checks material selection, project boundaries and documentation. The second runs
-an offline WebGL scene in Chrome with SwiftShader. It checks the response of the
-pixels rather than requiring identical GPU arithmetic across drivers.
+an offline WebGL scene using Playwright's pinned Chromium and SwiftShader. Repeated
+draws must match byte for byte within a run. For a strict hardware check, install
+the full browser with `npx playwright-core install chromium` and run
+`npm run browser -- --gpu` (X11 on Linux). Both modes report the browser and renderer
+in a single JSON record. Compare results within each backend.
 
 Use `npm run example` to draw the material samples. Inspect the result and explain
 any intentional image change. A release review also needs a native viewer on each

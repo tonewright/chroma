@@ -1,3 +1,4 @@
+import { ChromaError } from "../error.js";
 import type { Vec3 } from "@tonewright/scena";
 
 /** Directions in the posed mesh's coordinates. Supply both perpendicular axes for a face distance map. */
@@ -10,7 +11,7 @@ export type HeadAxes = {
 
 function unit(axis: Vec3): Vec3 {
   const size = Math.hypot(...axis);
-  if (axis.length !== 3 || !Number.isFinite(size) || size === 0) throw new RangeError("Invalid head axes.");
+  if (axis.length !== 3 || !Number.isFinite(size) || size === 0) throw new ChromaError("INVALID_AXES");
   return [axis[0] / size, axis[1] / size, axis[2] / size];
 }
 
@@ -18,7 +19,8 @@ export function headValues(head: HeadAxes) {
   const forward = unit(head.forward);
   const right = unit(head.right);
   const dot = forward[0] * right[0] + forward[1] * right[1] + forward[2] * right[2];
-  if (Math.abs(dot) > 0.001) throw new RangeError("Expected perpendicular head axes.");
+  const maxSkew = 0.001; // Absolute cosine tolerance for rounded pose matrices.
+  if (Math.abs(dot) > maxSkew) throw new ChromaError("SKEWED_AXES");
   return { head_forward: forward, head_right: right };
 }
 
@@ -34,7 +36,10 @@ export const faceShade = `
 // Reconstruct the threshold before comparing it to the light angle. A single
 // bilinear lookup can still return discrete 8-bit steps on a magnified cheek.
 float face_threshold(vec2 uv, float centre) {
-  vec2 radius = min(7.0 / vec2(textureSize(face_distance, 0)), vec2(0.008));
+  // Limit the footprint in both texels and UV space to preserve narrow features on small maps.
+  const float max_texels = 7.0;
+  const float max_uv = 0.008;
+  vec2 radius = min(max_texels / vec2(textureSize(face_distance, 0)), vec2(max_uv));
   vec2 a = radius * vec2(1.0, 0.375);
   vec2 b = radius * vec2(-0.375, 1.0);
   vec2 c = (a + b) * 0.40;

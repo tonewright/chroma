@@ -34,10 +34,11 @@ appearance. It includes no game assets or recordings.
 
 ## Get started
 
-Use Node.js 22.18 or later and Git. From a checkout, run the example with Chrome installed.
+Use Node.js 22.18 or later and Git. The example uses the Chromium build pinned by Playwright.
 
 ```sh
 npm ci
+npx playwright-core install --with-deps chromium-headless-shell
 npm test
 npm run browser
 npm run example

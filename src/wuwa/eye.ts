@@ -12,7 +12,9 @@ vec3 shade(Surface s, Light l) {
   float centre = 1.0 - detail.g;
   vec2 offset = s.uv - vec2(0.5);
   float radius = length(offset);
-  float width = max(fwidth(radius), 0.012);
+  // Radii use the full iris UV span. Keep a minimum feather even in close-ups.
+  const float pupil_feather = 0.012;
+  float width = max(fwidth(radius), pupil_feather);
   // Recess the pupil below the corneal reflection. The green channel
   // alone also includes the inner iris, so confine absorption radially.
   float pupil = (1.0 - smoothstep(0.065 - width, 0.135 + width, radius)) * centre;
@@ -49,11 +51,13 @@ vec3 shade(Surface s, Light l) {
   vec2 spot = offset - vec2(0.21, -0.052) * l.key.xy;
   float radius2 = dot(spot, spot);
   vec2 du = dFdx(spot), dv = dFdy(spot);
+  // A uniform pixel has variance 1/12 along each axis.
   float variance = (dot(du, du) + dot(dv, dv)) / 12.0;
   // Convolve a small round reflection with the pixel footprint.
-  const float size2 = 0.0012;
-  float footprint = size2 + 0.693147 * variance;
-  float glint = exp2(-radius2 / footprint) * (size2 / footprint);
+  const float half_light_radius2 = 0.0012; // Squared UV radius at half intensity.
+  const float ln2 = 0.693147;
+  float footprint = half_light_radius2 + ln2 * variance;
+  float glint = exp2(-radius2 / footprint) * (half_light_radius2 / footprint);
   float sheen = detail.r * (0.12 + grazing) * ring + 0.04 * detail.b;
   // An occluded key removes the moving glint. The painted reflection
   // still sees the sky, including beneath the fringe.

@@ -1,18 +1,29 @@
-import { orbit, toLinear, Viewer, type Material } from "@tonewright/scena";
+import { layer, layered, orbit, toLinear, Viewer, type Draw, type Material } from "@tonewright/scena";
 import { classicBody, WUWA, wornBy, type Lighting, type SkinResponse } from "../dist/index.js";
 
 async function draw() {
   const canvas = document.querySelector("canvas")!;
-  const viewer = new Viewer(canvas, { shadings: WUWA.shadings, scale: 1 });
+  const tint = layer({
+    name: "tint", scene: { gain: "float" },
+    shade: "vec3 shade(Surface s, Light l, vec3 under) { return scene.gain * under; }",
+  });
+  const lamp = layered(WUWA.emissive, tint);
+  const viewer = new Viewer(canvas, { shadings: [...WUWA.shadings, lamp], scale: 1 });
   try {
-    viewer.mesh("panel", {
+    const panel = {
       positions: new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]),
       normals: new Int8Array([-120,-41,0,0, 120,-41,0,0, 120,-41,0,0, -120,-41,0,0]),
       tangents: new Int8Array([41,-120,0,127, 41,120,0,127, 41,120,0,127, 41,-120,0,127]),
       indices: new Uint32Array([0,1,2, 0,2,3]),
       uvs: new Float32Array([0,0, 1,0, 1,1, 0,1]),
       space: { up: "+z", facing: "-y", winding: "ccw", hand: "right" },
-    });
+    } as const;
+    viewer.mesh("panel", panel);
+    // Exact powers of two keep the world coordinates identical across placements.
+    const units = 128;
+    viewer.mesh("large", { ...panel, positions: panel.positions.map(x => x * units) });
+    const k = 1 / units;
+    const scaled = { mesh: "large", place: new Float32Array([k,0,0,0, 0,k,0,0, 0,0,k,0, 0,0,0,1]) };
     // A synthetic classic skin with a gently tilted tangent-space normal.
     const texture = (id: string, rgba: number[], srgb = false) =>
       viewer.texture(id, { format: "rgba8", width: 1, height: 1, srgb, data: new Uint8Array(rgba) });
@@ -38,9 +49,9 @@ async function draw() {
       return look.material({ values, textures, base: "colour" });
     }
 
-    async function render(room: Lighting, material: Material, show?: "unlit") {
+    async function render(room: Lighting, material: Material, show?: "unlit", target: Pick<Draw, "mesh" | "place"> = { mesh: "panel" }) {
       const { light, scene, finish } = room;
-      const draw = { camera, light, scene, finish, show, draws: [{ mesh: "panel", material }] };
+      const draw = { camera, light, scene, finish, show, draws: [{ ...target, material }] };
       if (!viewer.draw(draw)) throw Error("Incomplete material or frame");
       const frame = await viewer.capture();
       if (!frame || frame.width !== 192 || frame.height !== 192) throw Error("Unexpected image size");
@@ -211,9 +222,12 @@ async function draw() {
       const satin = fabric("flat", "cloth");
       const plain = await render(studio, body("cloth", undefined, "flat", 3));
       const dry = await render(studio, satin);
+      const tinted = { ...studio, scene: { ...studio.scene, tint: tint.lit({ gain: 1 }) } };
+      const colour = [0.2, 0.7, 2] as const;
+      const layeredLamp = await render(tinted, lamp.material({ colour }));
       const lit = await render(studio, fabric("flat", "cloth", true));
       const veil = await render(studio, fabric("flat", "cloth", false, true));
-      const source = WUWA.emissive.material({ colour: [0.2, 0.7, 2] });
+      const source = WUWA.emissive.material({ colour });
       const emitter = (level: number, strength = 0) => WUWA.emissive.material({
         colour: [level, level, level], values: { core: [0, 0, strength] },
       });
@@ -227,6 +241,8 @@ async function draw() {
         unlitCore: changes(await render(studio, emitter(0.5), "unlit"), await render(studio, emitter(0.5, 2), "unlit")),
         reflected: (await render(dark, fabric("metal", "cloth")))[centre + 2]
           - (await render(dark, body("cloth", undefined, "metal", 3)))[centre + 2],
+        layered: changes(layeredLamp, await render(studio, source)),
+        scaled: changes(dry, await render(studio, satin, undefined, scaled)),
         satin: changes(plain, dry),
         trim: changes(await render(studio, body("cloth", undefined, "metal", 3)),
           await render(studio, fabric("metal", "cloth"))),
@@ -327,6 +343,7 @@ async function draw() {
         return peak / 4 % 192;
       };
       return {
+        scaled: changes(hair, await render(room, material("Hair", "dark"), undefined, scaled)),
         pale: rgb(await render(WUWA.environments.daylight, material("Hair", "green", "ice")), centre),
         ribbon: rgb(await render(key(0), material("Hair", "green", "azure")), centre),
         irisDepth: [centre, highV].map(i => rgb(violet, i)[2]),

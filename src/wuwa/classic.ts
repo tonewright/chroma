@@ -23,8 +23,10 @@ const vec3 KEY_TINT = vec3(0.27, 0.18, 0.16);
 
 float skin_day(float edge, float width, float footprint, float weight) {
   // The room sets the cel band. Never make its transition narrower than the pixel footprint.
-  float core = max(footprint, sqrt(0.52 * width * width + 0.145 * 0.145));
-  float broad = sqrt(width * width + 0.48 * 0.48);
+  const float core_width = 0.145; // Minimum half-width in N dot L.
+  const float scatter_width = 0.48;
+  float core = max(footprint, sqrt(0.52 * width * width + core_width * core_width));
+  float broad = sqrt(width * width + scatter_width * scatter_width);
   return mix(smoothstep(-core, core, edge), smoothstep(-broad, broad, edge), mix(0.20, 0.58, weight));
 }
 

@@ -31,13 +31,15 @@ vec3 shade(Surface s, Light l) {
 
   vec3 along = cross(s.normal, s.tangent.xyz);
   float length2 = dot(along, along);
-  vec3 strand = along * inversesqrt(max(length2, 1e-8)) * (s.tangent.w < 0.0 ? -1.0 : 1.0);
+  vec3 strand = along * inversesqrt(max(length2, 1e-10)) * (s.tangent.w < 0.0 ? -1.0 : 1.0);
   vec3 h = l.key + s.toward;
   float span = dot(h, h);
   vec3 halfway = h * inversesqrt(max(span, 1e-8));
   float first = strand_band(normalize(strand + s.normal * 0.19), halfway, 72.0);
   float second = strand_band(normalize(strand - s.normal * 0.30), halfway, 24.0);
-  float confidence = smoothstep(0.0, 0.001, length2);
+  // Fade when the tangent approaches the normal, independent of placement scale.
+  float sin2 = length2 / max(dot(s.tangent.xyz, s.tangent.xyz), 1e-10);
+  float confidence = smoothstep(0.0, 0.001, sin2);
   float valid = confidence * smoothstep(0.0, 0.01, span);
   // Approximate a longer path through the dye by filtering twice.
   // Normalise by the strongest channel so pale locks retain their value.

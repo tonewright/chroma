@@ -79,11 +79,12 @@ const INDOOR: Room = {
   backdrop: [0.065, 0.03, 0.021],
 };
 
-/** Bind each room to every registered shading once, before the first frame. */
+/** Bind each room to shadings that read the rig, before the first frame. */
 export function rooms(shadings: readonly Shading[]) {
+  const lit = shadings.filter(look => Object.keys(look.scene).length > 0);
   function bind(room: Room, rig: Rig): Lighting {
     const { finish } = room;
-    const scene = Object.fromEntries(shadings.map(look => [look.name, look.lit(rig)]));
+    const scene = Object.fromEntries(lit.map(look => [look.name, look.lit(rig)]));
     const bloom = finish.bloom && { ...finish.bloom, halo: 0 };
     return { ...room, scene, finish: { ...finish, bloom } };
   }

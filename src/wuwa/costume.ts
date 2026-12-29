@@ -1,3 +1,4 @@
+import { ChromaError } from "../error.js";
 import { shading, type Vec3 } from "@tonewright/scena";
 
 /** A soft local light in posed mesh space. Radius uses scene units and colour is linear RGB. */
@@ -8,10 +9,9 @@ export type Spill = {
 };
 
 export function spillValues({ centre, radius, colour }: Spill) {
-  if (centre.length !== 3 || !centre.every(Number.isFinite) || !Number.isFinite(radius) || radius <= 0 ||
-      colour.length !== 3 || !colour.every(x => Number.isFinite(x) && x >= 0)) {
-    throw new RangeError("Expected finite spill coordinates, a positive radius and nonnegative light.");
-  }
+  if (centre.length !== 3 || !centre.every(Number.isFinite)) throw new ChromaError("INVALID_SPILL_CENTRE");
+  if (!Number.isFinite(radius) || radius <= 0) throw new ChromaError("INVALID_SPILL_RADIUS");
+  if (colour.length !== 3 || !colour.every(x => Number.isFinite(x) && x >= 0)) throw new ChromaError("INVALID_SPILL_COLOUR");
   return { source_ball: [...centre, radius], spill: colour };
 }
 
@@ -52,8 +52,10 @@ vec3 fabric_light(Surface s, Light l, float day, float skin, vec3 base, float op
 
   // The grazing lobe follows the weave. The broader sky return survives
   // missing tangents and keeps folded fabric legible in shade.
-  float across = dot(s.tangent.xyz, reflected);
-  float weave = dot(s.tangent.xyz, s.tangent.xyz) > 1e-8 ? exp2(-9.0 * across * across) : 0.0;
+  vec3 tangent = s.tangent.xyz - s.normal * dot(s.normal, s.tangent.xyz);
+  float length2 = dot(tangent, tangent);
+  float across = dot(tangent, reflected) * inversesqrt(max(length2, 1e-10));
+  float weave = length2 > 1e-10 ? exp2(-9.0 * across * across) : 0.0;
   vec3 thread = mix(s.colour, sqrt(max(s.colour, vec3(0.0))), 0.24);
   vec3 satin = thread * (l.sky * (0.16 + grazing * 0.52)
              + l.key_colour * day * (0.12 + 0.44 * grazing) * weave);
@@ -82,12 +84,14 @@ vec3 local_spill(Surface s) {
   float d2 = dot(unit_delta, unit_delta);
   // A finite source wraps around shallow folds. Use the unperturbed
   // normal to avoid sparkle and keep the response finite at its centre.
-  float incident = dot(facts.form_normal, unit_delta) * inversesqrt(d2 + 0.12);
+  const float source_radius_squared = 0.12; // In units of the receiver cutoff squared.
+  float incident = dot(facts.form_normal, unit_delta) * inversesqrt(d2 + source_radius_squared);
   float wrap = smoothstep(-0.85, 0.35, incident);
   // A broad shoulder carries reflected light out from the direct pool.
   // Both lobes have zero slope at the receiver's cutoff.
   float pool = max(0.0, 1.0 - d2);
   float diffuse = 1.0 - smoothstep(0.0, 1.0, d2);
-  return material.spill * s.colour * (0.32 * diffuse + 0.68 * pool * pool * wrap);
+  const float diffuse_share = 0.32;
+  return material.spill * s.colour * (diffuse_share * diffuse + (1.0 - diffuse_share) * pool * pool * wrap);
 }
 `;

@@ -1,22 +1,19 @@
 import { build } from "esbuild";
-import { chromium } from "playwright-core";
+import { run } from "../tools/browser.mjs";
 import assert from "node:assert/strict";
 
-const { outputFiles } = await build({
-  entryPoints: ["tests/render.ts"], bundle: true, write: false, format: "iife",
-});
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-try {
-  const page = await browser.newPage({ offline: true });
-  const errors = [];
-  page.on("pageerror", e => errors.push(e.message));
+await run("WEBGL_CHECK", async page => {
+  const { outputFiles } = await build({
+    entryPoints: ["tests/render.ts"], bundle: true, write: false, format: "iife",
+  });
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: outputFiles[0].text });
   const result = await page.evaluate(() => window.result);
-  console.log(result);
-  assert.deepEqual(errors, []);
   assert.equal(result.glError, 0);
   const { portrait, face, fringe, costumes } = result;
+  assert.equal(costumes.layered, 0, "A neutral scene layer must preserve emission");
+  assert.equal(costumes.scaled, 0, "Placement scale must preserve the weave");
+  assert.equal(portrait.scaled, 0, "Placement scale must preserve strand highlights");
   assert.ok(costumes.satin && costumes.trim, "Fabric must respond on both textile and trim");
   assert.ok(costumes.core > 5, "Emissive cores should add light independently of the key");
   assert.ok(costumes.reflected > 5, "Polished trim should reflect sky light even with the key off");
@@ -117,11 +114,17 @@ try {
       highlights.push({ interior, spill });
     }
     const first = await shot(room);
-    function changed(next) {
-      let count = 0;
-      for (let i = 0; i < first.length; i++) if (first[i] !== next[i]) count++;
-      return count;
+    function difference(left, right) {
+      let count = 0, peak = 0;
+      for (let i = 0; i < left.length; i++) {
+        const delta = Math.abs(left[i] - right[i]);
+        if (delta) count++;
+        peak = Math.max(peak, delta);
+      }
+      return { count, peak };
     }
+    const changed = next => difference(first, next).count;
+    const repeat = difference(first, await shot(room));
     function withValues(values) {
       const scene = Object.fromEntries(Object.entries(room.scene).map(([k, v]) => [k, { ...v, ...values }]));
       return { ...room, scene };
@@ -131,13 +134,12 @@ try {
     const noReach = await shot(withValues({ contact_reach: 0 }));
     const noContact = await shot(withValues({ contact_strength: 0 }));
     const contact = changed(noContact);
-    const isolated = noReach.every((v, i) => noContact[i] === v);
+    const isolated = difference(noReach, noContact);
     const turned = changed(await shot(room, -0.15));
     const key = { ...room.light.key, to: [-0.65, 0.4, 0.53] };
     const relit = changed(await shot(room, 0, { ...room.light, key }));
-    return { highlights, exterior, control, rim, band, isolated, contact, turned, relit, replay: changed(await shot(room)) };
+    return { highlights, exterior, control, rim, band, isolated, contact, turned, relit, repeat, replay: difference(first, await shot(room)) };
   });
-  console.log(effects);
   for (const effect of ["rim", "band", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
   for (const { interior, spill } of effects.highlights) {
     assert.ok(interior > 0, "Bright material must bloom");
@@ -145,9 +147,9 @@ try {
   }
   assert.ok(effects.control > 0, "The bright fixture must be able to produce an outer halo");
   assert.equal(effects.exterior, 0, "Bloom must leave the empty background transparent");
-  assert.ok(effects.isolated, "Disabling contacts must preserve ambient occlusion");
-  assert.equal(effects.replay, 0, "Restoring the original light and camera must restore the frame");
-  assert.deepEqual(errors, []);
-} finally {
-  await browser.close();
-}
+  const checks = { repeat: "Repeated draw", isolated: "Contact isolation", replay: "Restored scene" };
+  for (const [name, label] of Object.entries(checks)) {
+    const { count, peak } = effects[name];
+    assert.equal(count, 0, `${label} differs in ${count} channel(s), peak delta ${peak}.`);
+  }
+});

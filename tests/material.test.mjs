@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classicBody, GALLERY, wornBy, WUWA } from "../dist/index.js";
+import { ChromaError, classicBody, GALLERY, wornBy, WUWA } from "../dist/index.js";
 
 const surface = {
   hasTangents: true, diffuse: "fabric",
@@ -33,7 +33,9 @@ test("mapped materials, round faces and hair keep distinct bindings", () => {
   assert.equal(wornBy({ kind: "Hair", family: 0 }, {}).values.family, 2);
   assert.deepEqual(wornBy({ kind: "Eye", sphere: [1, 2, 3, 4] }, {}).values.ball, [1, 2, 3, 1]);
   for (const preset of [...WUWA.lighting, ...Object.values(WUWA.environments)]) {
-    for (const look of WUWA.shadings) assert.ok(preset.scene[look.name]);
+    for (const look of WUWA.shadings) {
+      assert.deepEqual(Object.keys(preset.scene[look.name] ?? {}).sort(), Object.keys(look.scene).sort());
+    }
   }
 });
 
@@ -154,4 +156,15 @@ test("fabric and local spill require classic body draws and preserve explicit ze
   for (const patch of [{ radius: 0 }, { radius: Infinity }, { centre: [1, 2] }, { colour: [-1, 0, 0] }]) {
     assert.throws(() => wornBy({ ...part, spill: { ...spill, ...patch } }, {}), RangeError);
   }
+});
+
+test("invalid inputs carry a stable code and serialize without material data", () => {
+  assert.throws(() => wornBy({ kind: "Eye", sphere: [0, NaN, 0, 1] }, { eyeDetail: "private" }), error => {
+    assert.ok(error instanceof ChromaError && error instanceof RangeError);
+    assert.deepEqual(JSON.parse(JSON.stringify(error)), {
+      level: "error", source: "chroma", code: "INVALID_CENTRE", message: "Supply a finite face centre.",
+    });
+    return true;
+  });
+  assert.throws(() => wornBy({ kind: "Hair", fringe: true }, {}), { code: "INVALID_FRINGE" });
 });

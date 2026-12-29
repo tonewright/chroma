@@ -1,5 +1,14 @@
 # How Chroma draws a part
 
+## Handling invalid input
+
+`wornBy` rejects invalid material combinations and measurements with `ChromaError`,
+a `RangeError` with a stable `code`. Catch it when binding materials. For example,
+`MISSING_MASK` means the skin response needs a light map. A host that needs a log
+can serialize the error once to get `level`, `source`, `code` and `message`. Chroma
+does no logging while selecting or drawing materials. `classicBody` still returns
+`undefined` when the available evidence cannot identify a classic material.
+
 ## Boundaries
 
 The host decodes a mesh and its textures, selects a profile and uploads the resources.

@@ -1,3 +1,4 @@
+import { ChromaError } from "../error.js";
 import type { Material, Shading, Values, Vec3 } from "@tonewright/scena";
 import type { Lighting } from "../lighting.js";
 import { headValues, type HeadAxes } from "./face.js";
@@ -14,7 +15,7 @@ export type Part = {
   readonly sheet?: number;
   /** The component uses a region map, even while the texture is unavailable. */
   readonly mapped?: boolean;
-  /** Face centre and radius in mesh space. */
+  /** Face centre and radius in mesh space. Only the centre sets the radial direction. */
   readonly sphere?: readonly [number, number, number, number];
   /** Identify the front hair draw for screen shadows and iris visibility. Requires head axes. */
   readonly fringe?: boolean;
@@ -70,10 +71,8 @@ export type Wearing = {
 function response(input: SkinResponse): Values {
   const valid = (colour: Vec3) => colour.length === 3 && colour.every(v => Number.isFinite(v) && v >= 0);
   const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
-  if (!valid(input.scattering) || !valid(input.skinScattering) || !fraction(input.least) ||
-      !(input.source === "mask" || fraction(input.source))) {
-    throw new RangeError("Invalid skin response.");
-  }
+  if (!valid(input.scattering) || !valid(input.skinScattering)) throw new ChromaError("INVALID_SCATTERING");
+  if (!fraction(input.least) || !(input.source === "mask" || fraction(input.source))) throw new ChromaError("INVALID_SKIN_WEIGHT");
   return {
     scattering: input.scattering, skin_scattering: input.skinScattering,
     skin_control: [1, input.least, input.source === "mask" ? -1 : input.source],
@@ -85,22 +84,23 @@ const shadings: readonly Shading[] = [body, body3, face, eye, hair, emissive];
 const LIGHT_3 = 1;
 const HAIR = 2;
 
-/** Choose a shading and its bindings. Throws for incompatible classic inputs, invalid light data, axes or fringe bindings. */
+/** Choose a shading and its bindings. Throws a ChromaError for incompatible classic inputs, invalid light data, axes or fringe bindings. */
 export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   if (group.fringe && (group.kind !== "Hair" || !group.head)) {
-    throw new Error("Front hair requires a Hair draw and posed head axes.");
+    throw new ChromaError("INVALID_FRINGE");
   }
   // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
   const since3 = family === LIGHT_3 || group.mapped === true;
   if ((group.response || group.fabric || group.spill) &&
       (group.kind !== "Body" || family !== 0 || since3)) {
-    throw new Error("Skin, fabric and spill inputs require a classic body.");
+    throw new ChromaError("INCOMPATIBLE_PART");
   }
   const textures = { normal: sheets.bump, light: sheets.light, room };
   const values = { sheet: sheets.bump ? (group.sheet ?? 0) : 0, since3: since3 ? 1 : 0, family };
   if (group.kind === "Face" || group.kind === "Eye") {
     const [x, y, z] = group.sphere ?? [0, 0, 0];
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) throw new ChromaError("INVALID_CENTRE");
     const ball = [x, y, z, group.sphere ? 1 : 0] as const;
     if (group.kind === "Eye" && sheets.eyeDetail) {
       return { look: eye, screen: "detail", textures: { ...textures, eye_detail: sheets.eyeDetail }, values: { ...values, ball } };
@@ -118,7 +118,7 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   }
   if (group.kind === "Hair" || (group.kind === null && family === HAIR)) return { look: hair, textures, values };
   if (!since3) {
-    if (group.response?.source === "mask" && !sheets.light) throw new Error("Missing skin mask.");
+    if (group.response?.source === "mask" && !sheets.light) throw new ChromaError("MISSING_MASK");
     return {
       look: body, textures,
       ...(group.fabric === "sheer" ? { coverage: "blend" as const } : {}),
