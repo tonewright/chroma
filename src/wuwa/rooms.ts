@@ -14,16 +14,19 @@ const STUDIO = {
 } as const;
 
 const STUDIO_RIG: Rig = {
-  shadow: [0.7, 0.76, 0.96], shadow_warm: [1, 0.62, 0.58], bounce_warm: [0.78, 0.52, 0.48], rim_colour: [1, 0.88, 0.76], rim_strength: 0.14, back_strength: 1.1,
+  rim_width: 5, contact_reach: 18, contact_strength: 0.72,
+  shadow: [0.7, 0.76, 0.96], shadow_warm: [1, 0.62, 0.58], bounce_warm: [0.78, 0.52, 0.48], rim_colour: [1, 1.05, 1.25], rim_strength: 0.14, back_strength: 1.1,
   round: 0.75, terminator: 0.25, softness: 0.055, deep: -0.25, deep_softness: 0.3, deep_depth: 0.3,
 };
 
 const GALLERY_RIG: Rig = {
-  shadow: [0.82, 0.8, 0.94], shadow_warm: [0.98, 0.8, 0.82], bounce_warm: [0.86, 0.66, 0.7], rim_colour: [1, 0.82, 0.86], rim_strength: 0.2, back_strength: 1.35,
+  rim_width: 7, contact_reach: 22, contact_strength: 0.8,
+  shadow: [0.82, 0.8, 0.94], shadow_warm: [0.98, 0.8, 0.82], bounce_warm: [0.86, 0.66, 0.7], rim_colour: [0.78, 1.18, 1.42], rim_strength: 0.2, back_strength: 1.35,
   round: 0.75, terminator: 0.12, softness: 0.42, deep: -0.35, deep_softness: 0.55, deep_depth: 0.1,
 };
 
 const NEUTRAL_RIG: Rig = {
+  rim_width: 3, contact_reach: 12, contact_strength: 0.52,
   shadow: [0.78, 0.8, 0.88], shadow_warm: [0.9, 0.78, 0.76], bounce_warm: [0.7, 0.66, 0.66], rim_colour: [0.92, 0.94, 1], rim_strength: 0.1, back_strength: 0.8,
   round: 0.75, terminator: 0.2, softness: 0.25, deep: -0.3, deep_softness: 0.4, deep_depth: 0.18,
 };

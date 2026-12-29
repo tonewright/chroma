@@ -1,7 +1,6 @@
 /** Extra surface inputs and lighting for a classic body. All colours are linear. */
 export const classic = {
-  facts: { form: "float", ramp: "float" },
-  beforeNormalMap: "facts.form = dot(s.normal, l.key);",
+  facts: { ramp: "float" },
   afterNormalMap: `
   if (has_light && material.family == 0) facts.ramp = clamp(lit.g, 0.0, 1.0);
   if (material.skin_control.x > 0.0) {
@@ -43,11 +42,11 @@ vec3 skin_shine(Surface s, Light l, float along) {
 
 vec3 shade(Surface s, Light l) {
   float ndl = dot(s.normal, l.key);
-  float visibility = mix(1.0, reaches(ndl), SHADOW_DEPTH);
+  float visibility = visibility_at(l, ndl);
   bool masked = (has_light && material.family == 0) || material.skin_control.x > 0.0;
   float skin = masked ? facts.skin * (1.0 - facts.metal) : 0.0;
   // Keep the band stable under fine normal detail while the highlights follow it.
-  float diffuse = mix(ndl, facts.form, FORM_WEIGHT * skin);
+  float diffuse = mix(ndl, dot(facts.form_normal, l.key), FORM_WEIGHT * skin);
   float edge = diffuse - scene.terminator;
   float width = max(max(scene.softness, 0.5 * fwidth(diffuse)), 1e-5);
   float ramp = smoothstep(-width, width, edge);

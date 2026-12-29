@@ -17,9 +17,9 @@
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-![A folded coral loop under Gallery, Studio and Neutral lighting](docs/images/rooms.png)
+![An original blue-haired portrait with amber eyes, coloured outlines and shadows under the fringe](docs/images/rooms.png)
 
-*The same [procedural mesh](examples/rooms.ts) in Gallery, Studio and Neutral, from left to right.*
+*The [Gallery example](examples/rooms.ts) uses Scena's generated portrait with Chroma's face, hair and body materials.*
 
 Chroma is a TypeScript library for [Scena](https://github.com/tonewright/scena).
 It chooses how each part of a character responds to light. You give it texture IDs
@@ -42,7 +42,9 @@ npm run example
 
 The example writes `docs/images/rooms.png`. It runs offline after installation.
 For your application, pin Chroma to a Git revision and resolve its
-`@tonewright/scena` peer to the same 0.1.x instance that creates the viewer.
+`@tonewright/scena` peer to the same instance that creates the viewer.
+Use [Scena cefedc8](https://github.com/tonewright/scena/tree/cefedc8364d624a549fbb199a84b5c7f01cdb39a)
+or a compatible revision with silhouette and contact shadow queries. Earlier 0.1.x revisions lack these functions.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
 
 ## Choose a material
@@ -59,11 +61,13 @@ const material = body.look.material({
   textures: body.textures,
   values: body.values,
 });
-const studio = WUWA.lighting.find(room => room.name === "Studio");
+const studio = WUWA.lighting[1];
+const outline = { ...WUWA.outline, colour: [0.023, 0.012, 0.055] as const };
 ```
 
 Register `WUWA.shadings` with the viewer. Pass the material on the draw and the room's
-`light`, `scene` and `finish` on the frame. The [example](examples/rooms.ts) draws all three rooms.
+`light`, `scene` and `finish` on the frame. Set `outline` on the frame to use the profile's filtered
+strokes. Its base colour is linear RGB. Choose Gallery, Studio or Neutral from `WUWA.lighting`.
 
 When a fit has maps but lacks part metadata, use the conservative classic body selector.
 

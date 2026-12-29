@@ -21,13 +21,35 @@ ramp texture. The green channel's exact transfer function remains unverified.
 The shadow edge receives a warm scattering term. A cooler fill preserves shape farther
 into shadow. The mapped normal controls a broad sheen and a narrower highlight. Shadow
 visibility and occlusion attenuate highlights. A zero skin mask leaves the ordinary
-material response in place. The changes add no render pass or texture lookup.
+material response in place. The analytic skin ramp needs no extra texture.
 
 A host may supply `SkinResponse` to `wornBy` for a known classic body. Its two RGB
 colours are linear. `source` selects mask red or a constant fraction. `least` blends
 that fraction toward one. Both fractions are in the closed interval from zero to one.
 Explicit zero is valid. Invalid values, missing requested masks and incompatible families
 are rejected. The default response is an estimate.
+
+## Screen effects
+
+All four shadings use the smooth mesh normal to orient the rim. A depth drop toward
+the projected normal strengthens it on the back light's side. The key shadow uses
+the stronger of the shadow map and a short ray toward the key. This avoids applying
+the same shadow twice. Ambient occlusion also attenuates the rim and bounce.
+
+| Room | Rim width (CSS px) | Contact reach (CSS px) | Contact strength |
+| --- | ---: | ---: | ---: |
+| Gallery | 7 | 22 | 0.80 |
+| Studio | 5 | 18 | 0.72 |
+| Neutral | 3 | 12 | 0.52 |
+
+`WUWA.outline` uses vertex green for taper and requests a soft inner line. The outer
+stroke mixes the frame colour with a pigment derived from base colour and skin fraction.
+The profile preserves the authored mesh and coverage. It cannot round a polygonal silhouette.
+
+Scena reuses visible depth. At the pinned revision each shaded pixel can read up to
+12 depth samples for rim coverage and 12 for contacts. The outline uses a material
+program in the existing outline pass. Hidden surfaces and off-screen occluders are absent
+from the depth queries. Thin intersections can still shimmer or show bands at grazing angles.
 
 ## Comparing builds
 
@@ -41,7 +63,8 @@ are rejected. The default response is an estimate.
    across platforms separately from measuring a change within one platform.
 
 The synthetic test checks identical inputs through the fit and part selectors, a zero
-skin mask, green-channel sensitivity, explicit overrides, normal detail and unlit output.
+skin mask, green-channel sensitivity, explicit overrides, normal detail and unlit output. The portrait test disables each screen effect separately,
+changes the camera and key light, then checks that restoring the scene restores every byte.
 It cannot measure resemblance to a game.
 
 ## Game validation

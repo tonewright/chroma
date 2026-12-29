@@ -6,4 +6,5 @@
 | [Material selection](docs/DESIGN.md#material-selection) | Use explicit part metadata when available. Gate a fit by its tangent and map evidence. |
 | [Lighting](docs/DESIGN.md#lighting) | Bind the complete set of room parameters once for each registered shading. |
 | [Classic skin](docs/ACCURACY.md#classic-skin) | Use an analytic transition without requiring a per-character ramp texture. |
+| [Screen effects](docs/ACCURACY.md#screen-effects) | Use Scena's depth queries and filtered outlines. Keep palettes, ranges and albedo tints in the profile. |
 | [Verification](docs/ACCURACY.md#comparing-builds) | Separate synthetic rendering checks, cross-platform comparisons and matched game validation. |

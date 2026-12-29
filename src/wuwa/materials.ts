@@ -1,11 +1,9 @@
 import { shading } from "@tonewright/scena";
+import { edges, stroke } from "./edges.js";
 import { classic } from "./classic.js";
 
 // What the lit pass is tuned by, the same for every part.
 const TUNED = `
-const float RIM_EDGE = 6.0;
-const float RIM_ALBEDO = 0.8;
-const float BACK_EDGE = 2.6;
 const float LIT_FALL = 0.675;
 const float HAIR_PAINTED = 0.35;
 const float HAIR_TIGHT = 42.0;
@@ -27,11 +25,11 @@ const float MATCAP_GRAZE = 1.5;
 `;
 
 // Every part's normal, and what its sheets say of it, then what one kind of part does after.
-const surface = (facts: string, beforeNormalMap = "") => `${TUNED}
+const surface = (facts: string) => `${TUNED}
 vec4 packed;
 
 void surface(inout Surface s, Light l) {
-  ${beforeNormalMap}
+  facts.form_normal = s.normal;
   // Without tangents the game's own channels of it are left unread too.
   bool bumped = has_normal && dot(s.tangent.xyz, s.tangent.xyz) > 1e-8;
   packed = bumped ? texture(normal, s.uv) : vec4(0.5, 0.5, 0.0, 1.0);
@@ -57,7 +55,7 @@ void surface(inout Surface s, Light l) {
 ${facts}
 }`;
 
-const TOON = `
+const TOON = `${edges}
 float terminated(float ndl) {
   return smoothstep(scene.terminator - scene.softness, scene.terminator + scene.softness, ndl) * mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0));
 }
@@ -79,11 +77,9 @@ vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
   vec3 bounce = mix(l.fill_colour, scene.bounce_warm, skin) * 0.22 * max(dot(s.normal, l.fill), 0.0);
   vec3 lit = s.colour * (mix(dark, ambient + l.key_colour * 0.82, day) + bounce);
 
-  float turned = 1.0 - max(dot(s.normal, s.toward), 0.0);
-  lit += mix(scene.rim_colour, scene.rim_colour * s.colour, RIM_ALBEDO) * (pow(turned, RIM_EDGE) * scene.rim_strength * (1.0 - day * 0.75));
-  lit += l.back_colour * s.colour * (max(dot(s.normal, l.back), 0.0) * pow(turned, BACK_EDGE) * scene.back_strength);
-
-  lit += s.colour * scatter * (SUBSURFACE_STRENGTH * skin);
+  float open = 1.0 - min(0.68, closed() * scene.contact_strength);
+  lit = lit * open + edge_light(s, l, day, open * open);
+  lit += s.colour * scatter * (SUBSURFACE_STRENGTH * skin * open);
   if (has_room) lit += texture(room, s.normal.xy * 0.5 + 0.5).rgb * s.colour * (MATCAP_STRENGTH * mix(1.0, MATCAP_GRAZE, 1.0 - abs(dot(s.normal, s.toward))));
   return lit;
 }
@@ -111,13 +107,15 @@ vec3 smooth_shine(Surface s, Light l, float day) {
 const plainly = `${TOON}
 vec3 shade(Surface s, Light l) {
   float ndl = dot(s.normal, l.key);
-  float day = terminated(ndl) * mix(1.0, reaches(ndl), SHADOW_DEPTH);
+  float day = terminated(ndl) * visibility_at(l, ndl);
   return toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin)) + smooth_shine(s, l, day);
 }`;
 
 const shared = {
-  facts: { skin: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
+  outline: stroke,
+  facts: { form_normal: "vec3", skin: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
   scene: {
+    rim_width: "float", contact_reach: "float", contact_strength: "float",
     shadow: "vec3", shadow_warm: "vec3", bounce_warm: "vec3", rim_colour: "vec3", rim_strength: "float", back_strength: "float",
     round: "float", terminator: "float", softness: "float", deep: "float", deep_softness: "float", deep_depth: "float",
   },
@@ -137,7 +135,7 @@ export const body = shading({
   ...shared, name: "wuwa.body", textures,
   values: { ...values, scattering: "vec3", skin_scattering: "vec3", skin_control: "vec3" },
   facts: { ...shared.facts, ...classic.facts },
-  surface: surface(MASKED + classic.afterNormalMap, classic.beforeNormalMap),
+  surface: surface(MASKED + classic.afterNormalMap),
   shade: `${TOON}\n${classic.shade}`,
 });
 
@@ -172,7 +170,7 @@ export const face = shading({
 vec3 shade(Surface s, Light l) {
   vec3 way = material.ball.w > 0.0 ? normalize(mix(s.normal, normalize(s.eye - to_eye(material.ball.xyz)), scene.round)) : s.normal;
   float ndl = dot(way, l.key);
-  float day = terminated(ndl) * mix(1.0, reaches(ndl), SHADOW_DEPTH);
+  float day = terminated(ndl) * visibility_at(l, ndl);
   return toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin)) + smooth_shine(s, l, day);
 }`,
 });
@@ -180,7 +178,8 @@ vec3 shade(Surface s, Light l) {
 /** Hair: two bands along the strand, and the strip its light map paints. */
 export const hair = shading({
   ...shared, name: "wuwa.hair", textures, values, until: "wuwa.body",
-  surface: surface("  facts.hair = 1.0;"),
+  facts: { ...shared.facts, painted: "float" },
+  surface: surface("  facts.hair = 1.0; facts.painted = lit.g;"),
   shade: `${TOON}
 float band(vec3 along, vec3 half_way) {
   float d = dot(along, half_way);
@@ -189,7 +188,7 @@ float band(vec3 along, vec3 half_way) {
 
 vec3 shade(Surface s, Light l) {
   float ndl = dot(s.normal, l.key);
-  float day = terminated(ndl) * mix(1.0, reaches(ndl), SHADOW_DEPTH);
+  float day = terminated(ndl) * visibility_at(l, ndl);
   vec3 lit = toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin));
   if (facts.responds < 0.5 || dot(s.tangent.xyz, s.tangent.xyz) < 1e-8) return lit + smooth_shine(s, l, day);
   vec3 strand = normalize(s.tangent.xyz);
@@ -197,7 +196,7 @@ vec3 shade(Surface s, Light l) {
   vec3 high = highlight(s, l, facts.skin, facts.metal);
   float first = pow(band(normalize(strand + s.normal * HAIR_SHIFT), half_way), HAIR_TIGHT);
   float second = pow(band(normalize(strand - s.normal * HAIR_SHIFT), half_way), HAIR_SECOND);
-  float painted = has_light ? texture(light, s.uv).g : 0.0;
+  float painted = facts.painted;
   return lit + ((high * first + high * s.colour * second * 0.6) * facts.zone * HAIR_STRENGTH + high * painted * HAIR_PAINTED) * day * opened();
 }`,
 });

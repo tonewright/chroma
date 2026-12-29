@@ -25,6 +25,38 @@ try {
   assert.equal(result.override, 0, "A constant zero skin fraction must override the mask");
   assert.ok(result.normalDetail > 0, "Highlights must respond to the normal map");
   assert.equal(result.unlitDifferences, 0, "Texture inspection must ignore the mask");
+  const portrait = await build({ entryPoints: ["examples/rooms.ts"], bundle: true, write: false });
+  await page.setContent('<style>canvas{width:360px;height:192px}</style><body></body>');
+  await page.addScriptTag({ content: portrait.outputFiles[0].text });
+  const effects = await page.evaluate(async () => {
+    const { draw, capture, rooms } = await window.preview;
+    const room = rooms[1];
+    const shot = async (preset, angle = 0, light = preset.light) => {
+      draw(preset, angle, light);
+      const frame = await capture();
+      return frame.data;
+    };
+    const first = await shot(room);
+    function changed(next) {
+      let count = 0;
+      for (let i = 0; i < first.length; i++) if (first[i] !== next[i]) count++;
+      return count;
+    }
+    function withValues(values) {
+      const scene = Object.fromEntries(Object.entries(room.scene).map(([k, v]) => [k, { ...v, ...values }]));
+      return { ...room, scene };
+    }
+    const rim = changed(await shot(withValues({ rim_width: 0 })));
+    const contact = changed(await shot(withValues({ contact_reach: 0 })));
+    const turned = changed(await shot(room, -0.15));
+    const key = { ...room.light.key, to: [-0.65, 0.4, 0.53] };
+    const relit = changed(await shot(room, 0, { ...room.light, key }));
+    return { rim, contact, turned, relit, replay: changed(await shot(room)) };
+  });
+  console.log(effects);
+  for (const effect of ["rim", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
+  assert.equal(effects.replay, 0, "Restoring the original light and camera must restore the frame");
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }

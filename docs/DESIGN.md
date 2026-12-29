@@ -46,6 +46,8 @@ can draw its sRGB backdrop behind the canvas. A captured transparent frame exclu
 that backdrop.
 
 Lighting is evaluated in linear space. Scena supplies the light directions, shadow
-visibility and occlusion. Reusing these inputs avoids a second shadow pass or a private
-framebuffer. A future effect that needs depth or neighbouring pixels belongs in a
-general Scena operation, with game-specific tuning in Chroma.
+visibility and occlusion. The [edge response](../src/wuwa/edges.ts)
+uses Scena's visible depth through two shading functions. Scena also filters inner
+strokes. A host chooses the frame's base line colour, and Chroma tints the outer
+line per surface. An application can omit the outline for inspection. See
+[screen effects](ACCURACY.md#screen-effects).
