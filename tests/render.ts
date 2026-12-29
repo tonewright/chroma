@@ -21,9 +21,10 @@ async function draw() {
       const { look, textures, values } = wornBy({ kind: "Body", response }, { light: "mask" });
       const { light, scene, finish } = room;
       const material = look.material({ values, textures, colour: [0.45,0.3,0.2] });
-      viewer.draw({ camera, light, scene, finish, draws: [{ mesh: "panel", material }] });
+      const draw = { camera, light, scene, finish, draws: [{ mesh: "panel", material }] };
+      if (!viewer.draw(draw)) throw Error("Incomplete material or frame");
       const frame = await viewer.capture();
-      if (!frame) throw Error("No image");
+      if (!frame || frame.width !== 192 || frame.height !== 192) throw Error("Unexpected image size");
       return frame.data;
     }
     const colours = [];
