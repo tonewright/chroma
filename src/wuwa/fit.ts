@@ -21,7 +21,6 @@ export function classicBody(maps: SurfaceMaps): Material | undefined {
   return look.material({ base: diffuse, textures, values });
 }
 
-
 function constantByte(value: number | null): boolean {
   return value !== null && Number.isInteger(value) && value >= 0 && value <= 255;
 }

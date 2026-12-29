@@ -77,7 +77,7 @@ vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
   vec3 bounce = mix(l.fill_colour, scene.bounce_warm, skin) * 0.22 * max(dot(s.normal, l.fill), 0.0);
   vec3 lit = s.colour * (mix(dark, ambient + l.key_colour * 0.82, day) + bounce);
 
-  float open = 1.0 - min(0.68, closed() * scene.contact_strength);
+  float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
   lit = lit * open + edge_light(s, l, day, open * open);
   lit += s.colour * scatter * (SUBSURFACE_STRENGTH * skin * open);
   if (has_room) lit += texture(room, s.normal.xy * 0.5 + 0.5).rgb * s.colour * (MATCAP_STRENGTH * mix(1.0, MATCAP_GRAZE, 1.0 - abs(dot(s.normal, s.toward))));
@@ -115,7 +115,7 @@ const shared = {
   outline: stroke,
   facts: { form_normal: "vec3", skin: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
   scene: {
-    rim_width: "float", contact_reach: "float", contact_strength: "float",
+    rim_width: "float", contact_reach: "float", contact_strength: "float", diffuse_occlusion: "float",
     shadow: "vec3", shadow_warm: "vec3", bounce_warm: "vec3", rim_colour: "vec3", rim_strength: "float", back_strength: "float",
     round: "float", terminator: "float", softness: "float", deep: "float", deep_softness: "float", deep_depth: "float",
   },

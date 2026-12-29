@@ -98,7 +98,7 @@ export const WUWA: {
   readonly body: Shading;
   readonly shadings: readonly Shading[];
   readonly wornBy: typeof wornBy;
-  /** Frame outline settings. Supply the host line colour alongside these. */
+  /** Width in CSS pixels before vertex taper. The host supplies the base line colour in linear RGB. */
   readonly outline: { readonly taper: typeof TAPER; readonly inside: "soft"; readonly width: number };
   readonly taper: typeof TAPER;
   readonly lighting: readonly [Lighting, Lighting, Lighting];
@@ -106,7 +106,7 @@ export const WUWA: {
   body,
   shadings,
   wornBy,
-  outline: { taper: TAPER, inside: "soft", width: 1.15 },
+  outline: { taper: TAPER, inside: "soft", width: 0.55 },
   taper: TAPER,
   lighting: rooms(shadings),
 };

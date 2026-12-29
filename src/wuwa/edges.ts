@@ -3,7 +3,10 @@ export const edges = `
 vec3 edge_light(Surface s, Light l, float day, float open) {
   vec3 n = facts.form_normal;
   float grazing = 1.0 - clamp(dot(n, s.toward), 0.0, 1.0);
-  float exposed = grazing > 0.03 ? silhouette(n, scene.rim_width) : 0.0;
+  float exposed = 0.0;
+  if (scene.rim_strength > 0.0 && grazing > 0.02) {
+    exposed = silhouette(n, scene.rim_width) * smoothstep(0.02, 0.06, grazing);
+  }
   float facing = smoothstep(-0.15, 0.55, dot(n.xy, l.back.xy));
   float band = smoothstep(0.0, 0.9, exposed) * (0.25 + 0.75 * facing);
   vec3 tint = scene.rim_colour * mix(vec3(1.0), s.colour, 0.38);
@@ -14,7 +17,7 @@ vec3 edge_light(Surface s, Light l, float day, float open) {
 
 float visibility_at(Light l, float ndl) {
   float shade = 1.0 - reaches(ndl);
-  float contact = contact_shadow(l.key, scene.contact_reach);
+  float contact = scene.contact_strength > 0.0 ? contact_shadow(l.key, scene.contact_reach) : 0.0;
   return 1.0 - max(shade * SHADOW_DEPTH, contact * scene.contact_strength);
 }
 `;

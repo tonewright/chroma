@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classicBody, wornBy, WUWA } from "../dist/index.js";
+import { classicBody, GALLERY, wornBy, WUWA } from "../dist/index.js";
 
 const surface = {
   hasTangents: true, diffuse: "fabric",
@@ -49,4 +49,16 @@ test("per-draw scattering accepts explicit zero, refuses incomplete or incompati
   }
   assert.throws(() => wornBy({ ...part, mapped: true }, {}), /classic/);
   assert.throws(() => wornBy({ ...part, kind: "Face" }, {}), /classic/);
+});
+
+test("the character preview opens in its own Gallery and keeps a fine tapered stroke", () => {
+  const [gallery, studio, neutral] = WUWA.lighting;
+  assert.deepEqual([gallery.name, studio.name, neutral.name], ["Gallery", "Studio", "Neutral"]);
+  assert.ok(gallery.light.back.to[1] < 0);
+  assert.ok(gallery.light.back.colour[2] > gallery.light.back.colour[0]);
+  assert.ok(gallery.finish.bloom.strength < GALLERY.finish.bloom.strength);
+  assert.equal(gallery.finish.floor, 0);
+  assert.equal(WUWA.outline.width, 0.55);
+  assert.equal(WUWA.outline.taper, WUWA.taper);
+  assert.equal(WUWA.outline.inside, "soft");
 });

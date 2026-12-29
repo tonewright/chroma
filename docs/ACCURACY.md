@@ -42,12 +42,21 @@ the same shadow twice. Ambient occlusion also attenuates the rim and bounce.
 | Studio | 5 | 18 | 0.72 |
 | Neutral | 3 | 12 | 0.52 |
 
-`WUWA.outline` uses vertex green for taper and requests a soft inner line. The outer
+Gallery uses a warm key above the camera and a cool backlight below it. The profile
+reduces bloom and omits the floor reflection. Other profiles can still use the
+general Gallery room. Contact strength controls only the short shadow ray.
+`diffuse_occlusion` attenuates the surface and its rim. Specular occlusion has its
+own response. Both remain active when contact strength is zero.
+
+`WUWA.outline` requests a 0.55 CSS pixel stroke with vertex green for taper and a
+soft inner line. Scena applies a minimum of one drawing-buffer pixel before taper. The outer
 stroke mixes the frame colour with a pigment derived from base colour and skin fraction.
 The profile preserves the authored mesh and coverage. It cannot round a polygonal silhouette.
 
 Scena reuses visible depth. At the pinned revision each shaded pixel can read up to
-12 depth samples for rim coverage and 12 for contacts. The outline uses a material
+12 depth samples for rim coverage and 12 for contacts. With non-casting draws,
+each candidate contact can also read a caster mask. A non-caster contributes to
+the silhouette and cannot cast a contact shadow. The outline uses a material
 program in the existing outline pass. Hidden surfaces and off-screen occluders are absent
 from the depth queries. Thin intersections can still shimmer or show bands at grazing angles.
 

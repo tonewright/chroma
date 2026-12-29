@@ -9,4 +9,6 @@
 - The package entry point and the Gallery, Studio and Neutral room names are unchanged.
 - Character materials use directional edge light, short contact shadows and local outline
   colours. `WUWA.outline` supplies the profile's width, taper and inner stroke mode.
+- The character Gallery now uses a warm key, cool backlight and lighter bloom.
+  Profile outlines request 0.55 CSS pixels. Contact and ambient strengths are independent.
 - The example renders skin and cloth samples in Gallery. Scena must provide both screen queries.

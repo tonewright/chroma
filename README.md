@@ -19,7 +19,7 @@
 
 ![A Cadenza Body hand with warm skin, soft finger shadows and a cool rim along the wrist](docs/images/hand.png)
 
-*Cadenza Body in Scena. Chroma's Gallery preset uses a custom light rig, reduced bloom and a fine outline here.*
+*Cadenza Body in Scena. Chroma's Gallery preset pairs warm skin lighting with a cool rim and a fine outline.*
 
 Chroma is a TypeScript library for [Scena](https://github.com/tonewright/scena).
 It chooses how each part of a character responds to light. You give it texture IDs
@@ -44,7 +44,7 @@ The [example](examples/rooms.ts) renders skin and cloth samples to `local/rooms.
 It runs offline after installation and needs no character files.
 For your application, pin Chroma to a Git revision and resolve its
 `@tonewright/scena` peer to the same instance that creates the viewer.
-Use [Scena 5e115ac](https://github.com/tonewright/scena/tree/5e115ac20bf45b75d803ee9edfa46a109052a7ee)
+Use [Scena 6c0a80e](https://github.com/tonewright/scena/tree/6c0a80e09c35ef844977e540a830a654506b90eb)
 or a compatible revision with silhouette and contact shadow queries. Earlier 0.1.x revisions lack these functions.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
 

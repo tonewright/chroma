@@ -17,6 +17,26 @@ Changli's Foundation 01 F5 fit is the first private review case. Repeat the chec
 a second compatible fit and a physical GPU on each platform before generalising the result.
 Public tests use procedural surfaces and textures.
 
+### Portrait reference checks
+
+Use a [stylised character renderer](https://github.com/ZaneAtega/Three-js-Anime-Shader#shader-features)
+as a visual reference. Record the revision, camera, head transform, light direction,
+texture roles and colour settings with each comparison. Test a fixed head with a
+moving key light separately from a moving head with a fixed key.
+
+1. Establish exposure, tone curve and bloom on the same input colours. Compare linear
+   values before grading and displayed pixels after grading.
+2. Check the face shadow boundary on both cheeks, the nose and the chin. Use a face
+   distance map and head axes when available. Keep the rounded fallback for missing data.
+3. Check iris depth and highlights through the fringe, then hair bands and shadows
+   under headwear. Inspect each contribution before combining them.
+4. Check line continuity, width and taper at several distances and render scales.
+   Compare adjacent frames for flickering highlights, crawling lines and shadow steps.
+
+Chroma owns material inputs and the response to light. Scena owns reusable drawing
+passes and their resources. The host supplies the mesh, maps and transforms. A body
+fit alone cannot exercise face, eye or hair shading.
+
 ## M2c.3 · Optional game validation
 
 [Match a reference frame](docs/ACCURACY.md#game-validation) when a host can supply the

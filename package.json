@@ -39,7 +39,7 @@
     }
   },
   "devDependencies": {
-    "@tonewright/scena": "git+https://github.com/tonewright/scena.git#5e115ac20bf45b75d803ee9edfa46a109052a7ee",
+    "@tonewright/scena": "git+https://github.com/tonewright/scena.git#6c0a80e09c35ef844977e540a830a654506b90eb",
     "esbuild": "0.25.12",
     "playwright-core": "1.61.0",
     "typescript": "5.9.3"

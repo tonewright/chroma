@@ -46,15 +46,20 @@ try {
       const scene = Object.fromEntries(Object.entries(room.scene).map(([k, v]) => [k, { ...v, ...values }]));
       return { ...room, scene };
     }
-    const rim = changed(await shot(withValues({ rim_width: 0 })));
-    const contact = changed(await shot(withValues({ contact_reach: 0 })));
+    const rim = changed(await shot(withValues({ rim_strength: 0 })));
+    const band = changed(await shot(withValues({ rim_width: 0 })));
+    const noReach = await shot(withValues({ contact_reach: 0 }));
+    const noContact = await shot(withValues({ contact_strength: 0 }));
+    const contact = changed(noContact);
+    const isolated = noReach.every((v, i) => noContact[i] === v);
     const turned = changed(await shot(room, -0.15));
     const key = { ...room.light.key, to: [-0.65, 0.4, 0.53] };
     const relit = changed(await shot(room, 0, { ...room.light, key }));
-    return { rim, contact, turned, relit, replay: changed(await shot(room)) };
+    return { rim, band, isolated, contact, turned, relit, replay: changed(await shot(room)) };
   });
   console.log(effects);
-  for (const effect of ["rim", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
+  for (const effect of ["rim", "band", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
+  assert.ok(effects.isolated, "Disabling contacts must preserve ambient occlusion");
   assert.equal(effects.replay, 0, "Restoring the original light and camera must restore the frame");
   assert.deepEqual(errors, []);
 } finally {
