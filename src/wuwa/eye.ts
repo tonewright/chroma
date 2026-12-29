@@ -10,10 +10,17 @@ vec3 shade(Surface s, Light l) {
 
   vec3 detail = texture(eye_detail, s.uv).rgb;
   float centre = 1.0 - detail.g;
-  float lower = smoothstep(0.46, 0.84, s.uv.y);
+  float lower = smoothstep(0.45, 0.79, s.uv.y);
   vec3 fill = mix(l.ground, l.sky, 0.72);
-  colour *= 0.77 + 0.38 * centre;
-  colour += s.colour * (fill + l.key_colour * day) * (0.28 + lower * 0.88);
+  colour *= 0.62 + 0.46 * centre;
+  colour += s.colour * (fill + l.key_colour * day) * (0.22 + lower * 0.74);
+
+  // The lower iris catches sky even when the lid blocks the key. Tint
+  // this return with the iris pigment so the dark pupil stays legible.
+  float arc = lower * detail.r * smoothstep(0.0, 0.38, centre);
+  vec3 pigment = s.colour * s.colour;
+  vec3 sky = l.sky + l.fill_colour * 0.38;
+  colour += pigment * (sky + vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722)))) * (1.65 * arc);
 
   // Shift only the key reflection. Keep painted accents and the pupil on the authored UVs.
   float facing = smoothstep(-0.15, 0.85, ndl);
@@ -23,10 +30,10 @@ vec3 shade(Surface s, Light l) {
   float radius = length(spot);
   float aa = max(fwidth(radius), 0.006);
   float glint = 1.0 - smoothstep(0.042 - aa, 0.042 + aa, radius);
-  float sheen = detail.r * (0.4 + grazing) + 0.068 * detail.b;
+  float sheen = detail.r * (0.18 + grazing) + 0.04 * detail.b;
   // An occluded key removes the moving glint. The painted reflection
   // still sees the sky, including beneath the fringe.
-  vec3 reflected = (fill + direct) * sheen + direct * (3.4 * glint);
-  reflected += l.sky * detail.b * 0.32;
+  vec3 reflected = (fill + direct) * sheen * mix(vec3(1.0), s.colour, lower) + direct * (4.1 * glint);
+  reflected += l.sky * detail.b * (0.66 - 0.48 * lower);
   return colour + reflected * mix(0.58, 1.0, opened());
 }`;

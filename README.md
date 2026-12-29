@@ -17,9 +17,12 @@
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-![A Cadenza Body hand with warm skin, soft finger shadows and a cool rim along the wrist](docs/images/hand.png)
+[![A Cadenza Body hand with warm skin, soft finger shadows and a cool rim along the wrist](docs/images/hand.png)](docs/images/daylight.mp4)
 
-*Cadenza Body in Scena. Chroma's Gallery preset pairs warm skin lighting with a cool rim and a fine outline.*
+*Cadenza Body in Scena with Chroma's Gallery lighting.*
+
+[Watch the Daylight sweep (6 seconds, MP4)](docs/images/daylight.mp4) to see
+contact shadows move between the fingers as the light turns.
 
 Chroma is a TypeScript library for [Scena](https://github.com/tonewright/scena).
 It chooses how each part of a character responds to light. You give it texture IDs
@@ -45,8 +48,8 @@ The [example](examples/rooms.ts) renders the same skin and cloth samples to
 It runs offline after installation and needs no character files.
 For your application, pin Chroma to a Git revision and resolve its
 `@tonewright/scena` peer to the same instance that creates the viewer.
-Use [Scena 62e618b](https://github.com/tonewright/scena/tree/62e618b3db3716cddc23d890025bfc3177943944)
-or a compatible revision with foreground and hidden detail queries. Earlier
+Use [Scena e5c4469](https://github.com/tonewright/scena/tree/e5c44694e64f33cc9b5ce8f421ac786a824a82f1)
+or a compatible revision with filtered detail visibility. Earlier
 0.1.x revisions can fail to compile the portrait shadings.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
 
@@ -112,8 +115,10 @@ const iris = eye.look.material({
 
 Mark only the front hair draw as `fringe`. Update its axes with the face.
 Forward the returned `screen` role on both draws. Scena uses these roles to
-isolate the fringe shadow and find partially covered irises. Other hair
-needs neither axes nor a role.
+isolate the fringe shadow and find partially covered irises. Keep opaque
+locks solid unless the source uses alpha for coverage. For the lower iris
+reflection, the first UV set should run downward from the upper lid.
+Other hair needs neither axes nor a role.
 
 When a fit has maps but lacks part metadata, use the conservative classic body selector.
 

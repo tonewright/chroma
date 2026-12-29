@@ -5,7 +5,8 @@ export const hairSurface = `
   if (dot(material.head_forward, material.head_forward) > 0.0) {
     vec3 forward = normalize(to_eye_direction(material.head_forward));
     float face_on = smoothstep(0.38, 0.84, dot(forward, s.toward));
-    s.opacity *= 1.0 - 0.52 * face_on * detail_behind(18.0);
+    float exposure = detail_behind(18.0);
+    s.opacity *= 1.0 - 0.60 * face_on * exposure;
   }`;
 
 /** Two shifted strand lobes plus the sharp accents painted in the highlight sheet. */

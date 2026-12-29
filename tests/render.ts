@@ -145,6 +145,16 @@ async function draw() {
         const i = 4 * (96 * 192 + x);
         variation = Math.max(variation, Math.abs(flat[i] - flat[i + 8 * 4]));
       }
+      const cool: Lighting = {
+        ...side, light: { ...side.light, ground: [0, 0, 0] },
+      };
+      const neutral: Lighting = {
+        ...side, light: { ...side.light, ground: [0.35, 0.35, 0.35] },
+      };
+      const withoutBounce = await render(cool, face("cloth"));
+      const withBounce = await render(neutral, face("cloth"));
+      const returnLight = (i: number) => withBounce[i] - withoutBounce[i];
+      const chin = 4 * (127 * 192 + 96);
       const middle = face("middle");
       // Alternate one code either side of the threshold. Compare to the
       // constant map along a row to isolate banding from the lighting gradient.
@@ -161,6 +171,7 @@ async function draw() {
       }
       const at = async (z: number) => (await render(beam(1, 0, z), middle))[4 * (96 * 192 + 96)];
       return {
+        bounce: [returnLight(chin), returnLight(chin + 2)],
         rimRight: delta(await render(beam(1, 0, -0.75), shaded)),
         rimLeft: delta(await render(beam(-1, 0, -0.75), shaded)),
         noseRight: delta(await render(side, detail)),
@@ -240,6 +251,12 @@ async function draw() {
       });
       const hair = await render(room, material("Hair", "dark"));
       const eye = await render(room, material("Eye", "dark"));
+      // This panel has V increasing upward. An iris puts high V below the pupil.
+      const highV = 4 * (63 * 192 + 96);
+      const lowV = 4 * (129 * 192 + 96);
+      const plainIris = await render(shade, material("Eye", "dark"));
+      const brightIris = await render(shade, material("Eye", "red"));
+      const lift = (i: number) => brightIris[i] - plainIris[i];
       const sample = async (x: number) => {
         const frame = await render(key(x), material("Eye", "dark"));
         let peak = 0;
@@ -250,6 +267,7 @@ async function draw() {
         return peak / 4 % 192;
       };
       return {
+        underLight: [lift(highV), lift(lowV)],
         eyeSky: await skyResponse("Eye", "blue"),
         wrap: [await transmission(sideLight(-0.75)), await transmission(sideLight(0.75))],
         backlit: (await transmission(rear)) - (await transmission(shade)),

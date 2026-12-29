@@ -24,10 +24,13 @@ try {
   for (const effect of ["accent", "strand", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
   for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, control);
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
+  const [lower, upper] = portrait.underLight;
+  assert.ok(lower > upper + 5, "Sky light through a mapped iris should favour the lower arc");
   assert.ok(portrait.eyeSky > 5 && portrait.hairSky > 5, "Sky reflections should remain with the key off");
   const [away, toward] = portrait.wrap;
   assert.ok(toward > away + 10, "Transmission must favour the side facing the rear key");
   assert.ok(portrait.backlit > 5, "Mapped locks should pick up light from behind");
+  assert.ok(face.bounce[0] > face.bounce[1] && face.bounce[1] > 0, "Ground light should add a warm return in shade");
   assert.ok(face.rimRight > 5 && face.rimLeft < -5, "A low key behind the face must pick out the lit side of a raised feature");
   assert.ok(face.noseRight > 5 && face.noseLeft < -5, "The secondary threshold must follow the side of the key");
   assert.ok(face.ripple <= 4, "One-code steps must not turn into visible bands on the cheek");

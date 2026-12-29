@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Balance partial iris visibility under moving front hair, tint the lower
+  iris with its pigment and return warm ground light to the shaded jaw.
 - Light mapped hair across the fibres under a rear key and follow the
   shaded ridge of a mapped face with `faceContour`. Daylight and Indoor
   request interior edge smoothing from Scena 62e618b.

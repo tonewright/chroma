@@ -97,9 +97,9 @@ float fringe_shadow(Light l) {
 vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   vec3 ambient = mix(l.ground, l.sky, 0.60 + 0.22 * dot(form, l.up));
   vec3 bounce = ambient * mix(scene.shadow, scene.shadow_warm, facts.skin);
-  vec3 fill = l.fill_colour * vec3(0.51, 0.34, 0.42);
+  vec3 fill = l.fill_colour * vec3(0.56, 0.42, 0.40);
   fill *= 1.0 + 0.24 * dot(form, l.fill);
-  vec3 direct = l.key_colour * vec3(1.62, 1.22, 1.46);
+  vec3 direct = l.key_colour * vec3(1.63, 1.24, 1.39);
   direct *= 0.90 + 0.10 * dot(form, l.key);
   float open = 1.0 - closed() * scene.diffuse_occlusion * 0.24;
   float facing = clamp(dot(form, s.toward), 0.0, 1.0);
@@ -107,8 +107,11 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   // Shape the centre and jaw with the fitted surface. Keep the angular map
   // in charge of the light boundary even on a sharply modelled nose.
   float curve = material.ball.w > 0.0 ? facing * facing : 0.0;
-  fill += l.sky * vec3(0.44, 0.19, 0.24) * curve;
-  direct *= 1.0 + 0.41 * curve;
+  // A warm return from below separates the jaw from the cooler sky fill.
+  float down = clamp(0.5 - 0.5 * dot(form, l.up), 0.0, 1.0);
+  fill += l.sky * vec3(0.44, 0.22, 0.21) * curve;
+  fill += l.ground * scene.bounce_warm * (0.84 * down * down * facts.skin);
+  direct *= 1.0 + 0.46 * curve;
   vec3 warmth = vec3(0.12, 0.034, 0.018) * l.key_colour * facts.skin * edge;
   vec3 base = s.colour * (bounce + fill + direct * day + warmth);
   return base * open + edge_light(s, l, day, open * open) + room_light(s);

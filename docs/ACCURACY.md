@@ -80,7 +80,8 @@ boundary at full weight. Layering them can produce a second shadow on the
 nose or lips. With a fitted sphere, a broad view-dependent term lifts the
 centre of the face in direct and indirect light. Without a fitted sphere,
 the shader skips that term to avoid accentuating individual polygons.
-The face retains 80% of the usual cast shadow strength and a lighter ambient
+Ground light adds a warm return on downward-facing skin. The face
+retains 80% of the usual cast shadow strength and a lighter ambient
 occlusion response. These are preview estimates. Compare candidate gradients
 under light from both sides before choosing a channel in the host.
 
@@ -91,8 +92,10 @@ at (0.5, 0.5) on the first UV set, with V increasing downward. Red paints a broa
 reflection, green darkens the rim and blue marks small fixed reflections.
 The fixed reflections receive sky light even under the fringe. A separate
 filtered highlight follows the camera-space key across the iris.
-The fitted sphere controls the light response. This estimates depth with a
-brighter lower iris and a darker rim. It does not refract the base texture.
+The fitted sphere controls the light response. A second use of red
+places a tinted arc below the pupil. The arc follows the iris pigment,
+receives sky and fill light and fades toward the rim. It estimates depth
+without refracting the base texture.
 Without the sheet the eye retains its rounded lighting. A mapped eye uses one
 extra texture sample. Both paths use the existing surface pass.
 
@@ -127,8 +130,9 @@ warm diffuse response. The eye stays in the ordinary depth test.
 
 Scena records the nearest surface behind the foreground. An intervening
 ordinary surface blocks the iris. Near exposed eye pixels, Chroma reduces
-front hair coverage by up to 52%, fading toward profile. The exposure estimate
-samples a radius of 18 CSS pixels and can include another nearby detail.
+front hair coverage by up to 60%, fading toward profile. Scena checks
+the underlying detail at the pixel and samples visible detail in three
+rings within 18 CSS pixels. Another visible detail can contribute.
 Completely hidden areas away from a visible detail retain their coverage.
 Multisample coverage can leave a fine pattern on small displays. Inspection
 and picking retain the original coverage. The mask tracks the current pose
