@@ -1,97 +1,66 @@
 # How Chroma draws a part
 
-## Handling invalid input
-
-`wornBy` rejects invalid material combinations and measurements with `ChromaError`,
-a `RangeError` with a stable `code`. Catch it when binding materials. For example,
-`MISSING_MASK` means the skin response needs a light map. A host that needs a log
-can serialize the error once to get `level`, `source`, `code` and `message`. Chroma
-does no logging while selecting or drawing materials. `classicBody` still returns
-`undefined` when the available evidence cannot identify a classic material.
-
 ## Boundaries
 
-The host decodes a mesh and its textures, selects a profile and uploads the resources.
-Chroma maps part facts to a material and named lighting values. Scena creates the WebGL
-programs and draws the frame. The host can keep its own camera, selection and UI.
+| Component | Responsibility |
+| --- | --- |
+| Host | Decode assets, identify parts and texture channels, upload resources and supply the camera and pose. |
+| Chroma | Select a shading, bind the textures and values it needs, and provide lighting presets. |
+| Scena | Manage GPU resources and draw the frame, including shadows, coverage, outlines and final colour. |
 
-| Input | Interpretation | Owner |
-| --- | --- | --- |
-| Source assets, payloads, UVs and tangent availability | Decode and validate before upload | Host |
-| Texture IDs, channel facts, part kind and region tables | Select a shading and bind its inputs | Chroma |
-| Camera, light, mesh and material descriptions | Render shadows, surfaces, coverage, outlines and final colour | Scena |
-
-Chroma has no application imports and creates no GPU objects in its library code.
 Chroma uses the [Scena 0.1.0 shading interface](https://github.com/tonewright/scena/blob/v0.1.0/docs/SHADINGS.md).
-Scena is a required peer. The host and Chroma must share one renderer instance.
+The host and Chroma must share one instance of the Scena module. Texture IDs belong to the viewer
+that registered them.
 
 ## Material selection
 
-The [public entry point](../src/index.ts) exposes the Wuthering Waves profile and rooms.
-The game-specific code lives in [src/wuwa](../src/wuwa).
+Call [`WUWA.wornBy(part, sheets)`](../src/wuwa/profile.ts) with the part description and
+uploaded texture IDs. Pass the base colour and all returned bindings to the selected shading
+as in the [viewer example](../README.md#choose-a-material).
 
-- [profile.ts](../src/wuwa/profile.ts) selects a shading. An explicit hair role takes
-  precedence over a guess based on a light map. Mapped bodies use the region recipe,
-  even while a table is missing.
-- [face.ts](../src/wuwa/face.ts) validates the head axes and evaluates the face shadow
-  threshold. Faces and eyes share a rounded fallback. Only a face binds the distance map.
-- [eye.ts](../src/wuwa/eye.ts) shades an eye with an explicit iris texture.
-  [hair.ts](../src/wuwa/hair.ts) interprets the hair sheet and the tangent frame.
-  Both share the surface and lighting functions in the material recipes.
-- [costume.ts](../src/wuwa/costume.ts) defines classic fabric highlights, trim,
-  emissive surfaces and bounded light spill. The host supplies any effect geometry,
-  its pose and the emitter position relative to each receiving mesh.
-- [fit.ts](../src/wuwa/fit.ts) accepts a more limited input. It requires a tangent
-  frame, three named textures, zero light-map blue and constant normal-map blue and alpha.
-  This predicts a compatible layout. It cannot identify a shader permutation.
-- [materials.ts](../src/wuwa/materials.ts) declares the Scena recipes and common lighting
-  operations. [classic.ts](../src/wuwa/classic.ts) supplies only the classic body's extra
-  surface facts and response. No character name or local texture enters the shader.
+| Part | Selection |
+| --- | --- |
+| `Body` | Defaults to classic. Use `family: 1` or `mapped: true` for a region map, even while the texture is loading. |
+| `Face` | Uses [painted shadows](ACCURACY.md#face-shadows) when both `head` and `faceDistance` are present. |
+| `Eye` | Uses `eyeDetail` for iris shading and the `"detail"` screen role. Otherwise it shares the rounded face shading. |
+| `Hair` | Always uses the hair family. `fringe: true` requires `head` and sets the `"foreground"` [screen role](ACCURACY.md#fringe-and-eye-visibility). |
+| `null` | Family 2 selects hair. Other families follow the body selection rules. |
 
-The host identifies a front hair draw and supplies posed axes. Chroma selects
-the screen roles, strand lighting, fringe shadow and reveal amount. Scena owns
-the depth queries, cached detail mask and multisample coverage. Pass through
-the [screen roles](ACCURACY.md#fringe-and-eye-visibility) on the material.
-
-A host supplies the base map and coverage policy. Use sRGB for base colour and linear
-sampling for normal, mask and region data. Texture IDs refer to the current viewer.
-A second application can supply different IDs for the same roles.
+Only an explicit classic `Body` accepts `response`, `fabric` or `spill`.
+Use [`classicBody`](../src/wuwa/fit.ts) when you lack part metadata. It requires tangents,
+diffuse, normal and light textures, constant normal blue and alpha, and zero light-map blue.
+It returns a ready material or `undefined`. A compatible channel layout alone cannot identify the original shader.
 
 ## Region maps
 
-For a mapped body, pass `regions` and a linear ID texture as `areas`. The [region decoder](../src/wuwa/regions.ts)
-validates the inputs before binding them. Without a layout or texture, default body lighting remains active.
+Pass `regions` on the part and the linear ID texture as `sheets.areas`. Setting `regions` alone
+does not select the mapped family. Without the layout or the texture, the region tables have no effect.
 
-- Choose an RGBA channel from 0 to 3. Multiply its normalised value by a nonnegative scale and truncate.
-  The scale must fit a signed 32-bit integer after conversion to a GPU float. A byte mask selects the primary ID.
-- A shift of 0 to 31 selects the upper ID. Use it when positive and the selected light map channel
-  reaches 0.5. Set the shift or secondary channel to -1 to disable it.
-- `skin` holds ordered lower and upper limits and the minimum fraction in [0, 1].
-  `specular` holds up to five finite, nonnegative strengths. The shader caps them at one.
-  Unspecified slots contribute zero. A null table leaves the original response intact.
+1. Select an RGBA channel (0–3) with `decode.channel`. Multiply its normalised value by
+   `decode.scale` and truncate. The scale must be nonnegative and below 2³¹ at GPU float precision.
+   Apply the byte mask `decode.mask` to get the primary ID.
+2. To select a second ID, shift the unmasked integer right by `decode.shift` (0–31).
+   Use the result if it is positive and light-map channel `second` reaches 0.5.
+   Set either `shift` or `second` to −1 to disable this step.
+3. Set `skin` to the ordered lower and upper limits and the minimum skin fraction in [0, 1].
+   Set `specular` to at most five finite, nonnegative strengths. The shader caps them at one.
+   Missing slots contribute zero. A `null` table preserves the default response.
 
-Invalid inputs throw `INVALID_REGION_DECODE`, `INVALID_REGION_SKIN` or `INVALID_REGION_SPECULAR`.
+The [decoder](../src/wuwa/regions.ts) checks these values when binding a mapped body.
 
 ## Lighting
 
-[Rooms](../src/lighting.ts) describe the light, finish and background. The
-[profile bindings](../src/wuwa/rooms.ts) associate every room with the parameters
-each shading reads. Build these tables once. The host passes a room by reference and
-can draw its sRGB backdrop behind the canvas. A captured transparent frame excludes
-that backdrop.
+Each [preset](../src/wuwa/rooms.ts) binds its light parameters to all participating shadings.
+Reuse the preset across frames. Keeping [the inspection rooms](ACCURACY.md#screen-effects)
+in a fixed order preserves saved selections when new environments are added.
 
-The three inspection rooms have stable positions in `WUWA.lighting`. Named
-environments live separately so hosts can opt in without changing picker entries or
-saved room indices. Both use the same binding function. Their beams follow the
-camera. In Daylight and Indoor the sky and ground follow world up, so rolling
-the camera cannot swap light from above and below. Chroma sets the light
-response, exposure, balance, tone curve and bloom. Scena applies the finish to
-the complete frame. Applying them in individual materials would leave outlines and
-reflections inconsistent.
+Scena applies the finish to the entire frame so outlines and reflections receive the same grading.
+Use [`backdropCss(room)`](../src/lighting.ts) for the page behind the canvas.
+The CSS background stays out of transparent captures.
 
-Lighting is evaluated in linear space. Scena supplies the light directions, shadow
-visibility and occlusion. The [edge response](../src/wuwa/edges.ts)
-uses Scena's visible depth through two shading functions. Scena also filters inner
-strokes. A host chooses the frame's base line colour, and Chroma tints the outer
-line per surface. An application can omit the outline for inspection. See
-[screen effects](ACCURACY.md#screen-effects).
+## Handling invalid input
+
+Catch [`ChromaError`](../src/error.ts) when binding a material. It extends `RangeError`.
+Use `code` for recovery. For example, `MISSING_MASK` means `response.source` requests a
+mask but no light map was supplied. JSON serialisation includes `level`, `source`, `code`
+and `message`. Chroma leaves logging to the host.

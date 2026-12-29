@@ -21,13 +21,13 @@ lighting and a separate butterfly effect. It illustrates the materials a host
 can combine. The published examples use generated geometry and masks.
 
 The [classic skin example](docs/ACCURACY.md#classic-skin) shows the Cadenza Body
-hand from Foundation 01 F5 with Illustrated skin. The Daylight animation and
+hand with Illustrated skin. The Daylight animation and
 Gallery still appear with permission.
 
 ## Rendering references
 
 - [Three.js Anime Shader](https://github.com/ZaneAtega/Three-js-Anime-Shader)
-  illustrates stylised skin scattering, lighting palettes and highlights in a browser.
+  informed the skin, rim lighting, outlines, face and hair shading.
 - [UE5 WuWa Shader](https://github.com/GachaWhisperer/ue5-wuwa-shader)
   documents the separation of character material families and rendering passes.
 - [WuWa lighting reconstruction](https://github.com/hou36692-bot/mingchao-lighting-reconstruction/blob/main/docs/architecture.md)
