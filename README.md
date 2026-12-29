@@ -17,12 +17,17 @@
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hand.png">
-  <img src="docs/images/daylight.webp" alt="Soft contact shadows between the fingers of a Cadenza Body hand">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/shorekeeper.png">
+    <img src="docs/images/shorekeeper.webp" width="512" alt="Shorekeeper in a blue hood, with a luminous butterfly and highlights in her hair and eyes">
+  </picture>
+</p>
 
-*Scena renders the Cadenza Body hand with Chroma. Watch the shadows between the fingers as the light turns.*
+<p align="center">
+  <em>Shorekeeper from Wuthering Waves, rendered in Scena with Chroma's Daylight preset.</em><br>
+  <a href="NOTICES.md#documentation-artwork">Unofficial fan artwork · Character © Kuro Games</a>
+</p>
 
 Chroma is a TypeScript library of character materials and lighting for
 [Scena](https://github.com/tonewright/scena). It lets a viewer render a face with painted
@@ -210,4 +215,4 @@ and [security reporting](SECURITY.md). The [changelog](CHANGELOG.md) records vis
 
 ## Licence
 
-[GPL-3.0-or-later](LICENSE). See [Notices](NOTICES.md) for material origins and references.
+Chroma's code is [GPL-3.0-or-later](LICENSE). See [Notices](NOTICES.md) for artwork and references.
