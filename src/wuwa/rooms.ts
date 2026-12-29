@@ -1,5 +1,5 @@
-import type { Shading, Values } from "@tonewright/scena";
-import { GALLERY, NEUTRAL, studio, type Lighting } from "../lighting.js";
+import type { Shading } from "@tonewright/scena";
+import { GALLERY, NEUTRAL, studio, type Lighting, type Room } from "../lighting.js";
 import type { body } from "./materials.js";
 
 type Rig = Parameters<typeof body.lit>[0];
@@ -14,7 +14,7 @@ const CHARACTER_GALLERY = {
     sky: [0.29, 0.34, 0.49],
     ground: [0.12, 0.08, 0.19],
   },
-  finish: { bloom: { threshold: 0.98, strength: 0.39, halo: 1.35 }, floor: 0 },
+  finish: { bloom: { threshold: 0.98, strength: 0.39 }, floor: 0 },
 } as const;
 
 /** The studio the look is tuned in, its beams in the eye's space. */
@@ -49,11 +49,11 @@ const NEUTRAL_RIG: Rig = {
 
 /** Bind each room to every registered shading once, before the first frame. */
 export function rooms(shadings: readonly Shading[]): readonly [Lighting, Lighting, Lighting] {
-  const scene = (rig: Rig): Readonly<Record<string, Values>> =>
-    Object.fromEntries(shadings.map(look => [look.name, look.lit(rig)]));
-  return [
-    { ...CHARACTER_GALLERY, scene: scene(GALLERY_RIG) },
-    { ...studio(STUDIO), scene: scene(STUDIO_RIG) },
-    { ...NEUTRAL, scene: scene(NEUTRAL_RIG) },
-  ];
+  function bind(room: Room, rig: Rig): Lighting {
+    const { finish } = room;
+    const scene = Object.fromEntries(shadings.map(look => [look.name, look.lit(rig)]));
+    const bloom = finish.bloom && { ...finish.bloom, halo: 0 };
+    return { ...room, scene, finish: { ...finish, bloom } };
+  }
+  return [bind(CHARACTER_GALLERY, GALLERY_RIG), bind(studio(STUDIO), STUDIO_RIG), bind(NEUTRAL, NEUTRAL_RIG)];
 }

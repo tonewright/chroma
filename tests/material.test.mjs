@@ -58,6 +58,8 @@ test("the character preview opens in its own Gallery and keeps a fine tapered st
   assert.ok(gallery.light.back.colour[2] > gallery.light.back.colour[0]);
   assert.ok(gallery.finish.bloom.strength < GALLERY.finish.bloom.strength);
   assert.equal(gallery.finish.floor, 0);
+  for (const room of WUWA.lighting) assert.equal(room.finish.bloom.halo, 0);
+  assert.ok(GALLERY.finish.bloom.halo > 0);
   assert.equal(WUWA.outline.width, 0.55);
   assert.equal(WUWA.outline.taper, WUWA.taper);
   assert.equal(WUWA.outline.inside, "soft");

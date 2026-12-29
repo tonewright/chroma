@@ -36,6 +36,16 @@ try {
       const frame = await capture();
       return frame.data;
     };
+    const gallery = rooms[0];
+    const bare = await shot({ ...gallery, finish: {} });
+    async function spill(halo) {
+      const frame = await shot({ ...gallery, finish: { bloom: { ...gallery.finish.bloom, threshold: 0.1, halo } } });
+      let count = 0;
+      for (let i = 3; i < bare.length; i += 4) if (!bare[i] && frame[i]) count++;
+      return count;
+    }
+    const exterior = await spill(gallery.finish.bloom.halo);
+    const control = await spill(1);
     const first = await shot(room);
     function changed(next) {
       let count = 0;
@@ -55,10 +65,12 @@ try {
     const turned = changed(await shot(room, -0.15));
     const key = { ...room.light.key, to: [-0.65, 0.4, 0.53] };
     const relit = changed(await shot(room, 0, { ...room.light, key }));
-    return { rim, band, isolated, contact, turned, relit, replay: changed(await shot(room)) };
+    return { exterior, control, rim, band, isolated, contact, turned, relit, replay: changed(await shot(room)) };
   });
   console.log(effects);
   for (const effect of ["rim", "band", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
+  assert.ok(effects.control > 0, "The bright fixture must be able to produce an outer halo");
+  assert.equal(effects.exterior, 0, "Bloom must leave the empty background transparent");
   assert.ok(effects.isolated, "Disabling contacts must preserve ambient occlusion");
   assert.equal(effects.replay, 0, "Restoring the original light and camera must restore the frame");
   assert.deepEqual(errors, []);

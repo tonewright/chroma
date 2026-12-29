@@ -44,7 +44,9 @@ the same shadow twice. Ambient occlusion also attenuates the rim and bounce.
 
 Gallery uses a warm key above the camera and a cool backlight below it. The profile
 reduces bloom and omits the floor reflection. Other profiles can still use the
-general Gallery room. Contact strength controls only the short shadow ray.
+general Gallery room. In all three character rooms, bright surfaces bloom inside
+the silhouette. The exterior halo is disabled to keep the contour legible against
+different backgrounds. This is a preview choice. Contact strength controls only the short shadow ray.
 `diffuse_occlusion` attenuates the surface and its rim. Specular occlusion has its
 own response. Both remain active when contact strength is zero.
 

@@ -69,6 +69,7 @@ const outline = { ...WUWA.outline, colour: [0.023, 0.012, 0.055] as const };
 Register `WUWA.shadings` with the viewer. Pass the material on the draw and the room's
 `light`, `scene` and `finish` on the frame. Set `outline` on the frame to use the profile's filtered
 strokes. Its base colour is linear RGB. Choose Gallery, Studio or Neutral from `WUWA.lighting`.
+Gallery is the default. All three keep the rim light on the surface and omit the outer glow.
 
 When a fit has maps but lacks part metadata, use the conservative classic body selector.
 
