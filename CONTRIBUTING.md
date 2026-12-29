@@ -31,7 +31,7 @@ npm run example
 | `npm test` | Selection, imports and links. Installs the packed libraries in an empty project, checks for a shared Scena instance and compiles the README examples. |
 | `npm run browser` | WebGL 2 rendering in Chromium with SwiftShader. |
 | `npm run bench:check` | Replay stability on a [generated character](bench/README.md). |
-| `npm run example` | Writes `rooms.png`, `daylight.png` and `indoor.png` to `local/` for visual review. |
+| `npm run example` | Writes `daylight.png`, `indoor.png` and `neutral.png` to `local/` for visual review. |
 
 For hardware tests, install full Chromium with `npx playwright-core install chromium`.
 Run `npm run browser -- --gpu` and `npm run bench`. Linux requires X11. Record the

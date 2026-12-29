@@ -147,9 +147,9 @@ export const WUWA: {
   /** Width in CSS pixels before vertex taper. The host supplies the base line colour in linear RGB. */
   readonly outline: { readonly taper: typeof TAPER; readonly inside: "soft"; readonly perspective: true; readonly width: number };
   readonly taper: typeof TAPER;
-  /** Gallery, Studio and Neutral in picker order. */
+  /** Picker order, default first. Daylight, Indoor, Neutral. */
   readonly lighting: readonly [Lighting, Lighting, Lighting];
-  /** Optional scenes with camera-relative beams and sky and ground aligned to world up. */
+  /** Named references to the two filmic presets in lighting. */
   readonly environments: { readonly daylight: Lighting; readonly indoor: Lighting };
 } = {
   body,

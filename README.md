@@ -44,15 +44,15 @@ Use Node.js 22.18 or later, Git and a bundler such as [Vite](https://vite.dev).
 Install both browser packages from their GitHub tags.
 
 ```sh
-npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.1.0"
+npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.1.1"
 ```
 
 Chroma and your application must share one Scena module. If you already use Scena 0.1.0,
-run `npm install "github:tonewright/chroma#v0.1.0"`. Commit your lockfile to keep both revisions fixed.
+run `npm install "github:tonewright/chroma#v0.1.1"`. Commit your lockfile to keep both revisions fixed.
 
 npm builds the packages during installation. If your project disables install scripts,
 use the prebuilt archives from [Scena](https://github.com/tonewright/scena/releases/tag/v0.1.0)
-and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.1.0).
+and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.1.1).
 
 To try Chroma without a model, [set up a checkout](CONTRIBUTING.md#build-locally)
 and run `npm run example`. The [example](examples/rooms.ts) renders generated skin and cloth.
@@ -175,8 +175,9 @@ material available for that case.
 
 ## Choose lighting
 
-Use `WUWA.lighting` for Gallery, Studio and Neutral, in that order. For a high outdoor
-key or warm side light, select `WUWA.environments.daylight` or `WUWA.environments.indoor`.
+Use `WUWA.lighting` directly for a picker. The first entry, **Daylight**, is the default.
+Choose **Indoor** for warm side lighting or **Neutral** for even lighting during inspection.
+If you used 0.1.0, remove any code that appends `WUWA.environments`. Its two entries are already in the list.
 Switch `light`, `scene` and `finish` together. See [scene lighting](docs/ACCURACY.md#scene-lighting).
 
 For filtered outlines, set `outline: { ...WUWA.outline, colour: [0.023, 0.012, 0.055] }`

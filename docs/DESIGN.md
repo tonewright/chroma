@@ -51,8 +51,8 @@ The [decoder](../src/wuwa/regions.ts) checks these values when binding a mapped 
 ## Lighting
 
 Each [preset](../src/wuwa/rooms.ts) binds its light parameters to all participating shadings.
-Reuse the preset across frames. Keeping [the inspection rooms](ACCURACY.md#screen-effects)
-in a fixed order preserves saved selections when new environments are added.
+Reuse the preset across frames. Build the picker from `WUWA.lighting` and use the first entry
+for the initial view and reset. Store selections by name so a change of order preserves them.
 
 Scena applies the finish to the entire frame so outlines and reflections receive the same grading.
 Use [`backdropCss(room)`](../src/lighting.ts) for the page behind the canvas.
