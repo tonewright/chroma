@@ -121,6 +121,11 @@ async function draw() {
         format: "rgba8", width: 4, height: 1, srgb: false,
         data: new Uint8Array([0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]),
       });
+      viewer.texture("accent", {
+        format: "rgba8", width: 2, height: 1, srgb: false,
+        data: new Uint8Array([48, 0, 255, 255, 48, 0, 48, 255]),
+      });
+      const accent = face("accent", head, "blue");
       const shaded = face("relief", head, "blue");
       const detail = face("nose", head, "blue");
       texture("excluded", [255, 0, 0, 0]);
@@ -172,6 +177,9 @@ async function draw() {
       const at = async (z: number) => (await render(beam(1, 0, z), middle))[4 * (96 * 192 + 96)];
       return {
         bounce: [returnLight(chin), returnLight(chin + 2)],
+        cheekRight: delta(await render(side, accent)),
+        cheekLeft: delta(await render(beam(-1, 0, 0), accent)),
+        cheekRear: changes(await render(beam(1, 0, -2), accent), await render(beam(1, 0, -2), face("accent"))),
         rimRight: delta(await render(beam(1, 0, -0.75), shaded)),
         rimLeft: delta(await render(beam(-1, 0, -0.75), shaded)),
         noseRight: delta(await render(side, detail)),
@@ -210,6 +218,8 @@ async function draw() {
       };
       const centre = 4 * (96 * 192 + 96);
       return {
+        reflected: (await render(dark, fabric("metal", "cloth")))[centre + 2]
+          - (await render(dark, body("cloth", undefined, "metal", 3)))[centre + 2],
         satin: changes(plain, dry),
         trim: changes(await render(studio, body("cloth", undefined, "metal", 3)),
           await render(studio, fabric("metal", "cloth"))),
@@ -255,6 +265,7 @@ async function draw() {
       texture("red", [255, 0, 0, 255]);
       texture("green", [0, 255, 0, 255]);
       texture("blue", [0, 0, 255, 255]);
+      texture("ice", [167, 216, 249, 255], true);
       texture("azure", [94, 165, 230, 255], true);
       texture("violet", [83, 54, 158, 255], true);
       const material = (kind: "Hair" | "Eye", map: string, base = "colour") => {
@@ -306,6 +317,7 @@ async function draw() {
         return peak / 4 % 192;
       };
       return {
+        pale: rgb(await render(WUWA.environments.daylight, material("Hair", "green", "ice")), centre),
         ribbon: rgb(await render(key(0), material("Hair", "green", "azure")), centre),
         irisArc: rgb(await render(shade, material("Eye", "red", "violet")), highV),
         underLight: [lift(highV), lift(lowV)],

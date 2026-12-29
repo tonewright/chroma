@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Pick out a shadow-side cheek accent on blue contour maps under side
+  lighting. Retain pigment on bright strands and strengthen the reflected
+  strip across polished trim.
+
 - Add optional satin and sheer fabric, metal trim and local light spill to
   classic bodies. Pass the returned `coverage` to Scena for sheer materials.
   Use `WUWA.emissive` for self-lit geometry. Adjust the reflected sky band on

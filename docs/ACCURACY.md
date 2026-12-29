@@ -49,7 +49,9 @@ lobe. A verified skin mask suppresses fabric on skin. Set bit zero of
 `sheet` when blue in the linear normal map describes metal and bit one when
 alpha describes roughness. Without metal evidence the draw stays textile.
 A soft strip in the reflected sky follows polished trim. Its width increases
-with roughness and the projected variation of the normal.
+with roughness and the projected variation of the normal. A broader
+reflection beneath it keeps a bend visible as the strip moves across it.
+Both receive sky light when the direct key is off.
 
 Use `fabric: "sheer"` to add backlighting and request `coverage: "blend"`.
 The base texture supplies opacity. Scena resolves partial coverage with
@@ -106,8 +108,11 @@ Set `faceContour: "blue"` only when blue carries a second gradient for
 small features such as a nose shadow. The shader samples both centre
 texels and mirrors the gradient with the key. It darkens low values on
 the lit plane and uses the opposite gradient for a narrow ridge of light
-on the shaded plane. Both effects fade as the key approaches the centre
-line. Leave the field out for red-only maps or an unknown layout. The
+on the shaded plane. A peak in blue above the primary red gradient can
+admit light on the shadowed cheek under a side key. This accent follows
+the painted shape and fades before the key reaches the back of the head.
+All three effects fade as the key approaches the centre line. Leave
+the field out for red-only maps or an unknown layout. The
 gradient interpretation is a preview estimate.
 
 The secondary gradient casts a partial shadow, preserving some direct
@@ -149,7 +154,10 @@ filter derived from the strongest channel of the base texture. A second
 application estimates a longer path through the fibres. Sky light that
 reaches shaded locks depends on the overlap between the light colour
 and the hair pigment. Ambient occlusion attenuates this return more
-gently than it attenuates surface glints.
+gently than it attenuates surface glints. On bright locks facing the
+key, the upper band filters the sky through the pigment a second time.
+The reflected colour follows the sky and fades out of the surface tint
+as the sky darkens.
 
 A rear key adds a tinted band across the fibres and a narrower band at
 grazing angles. Both favour the side facing the key and respond to cast

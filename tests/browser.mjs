@@ -18,6 +18,7 @@ try {
   assert.equal(result.glError, 0);
   const { portrait, face, fringe, costumes } = result;
   assert.ok(costumes.satin && costumes.trim, "Fabric must respond on both textile and trim");
+  assert.ok(costumes.reflected > 5, "Polished trim should reflect sky light even with the key off");
   assert.ok(costumes.local > 5 && costumes.remote === 0, "Spill must stop at its radius");
   assert.ok(costumes.alpha > 0 && costumes.alpha < 255, "Sheer fabric should preserve partial coverage");
   for (const control of ["skin", "emitter", "inspection"]) assert.equal(costumes[control], 0, control);
@@ -30,6 +31,8 @@ try {
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
   const [red, green, blue] = portrait.ribbon;
   assert.ok(blue > red + 65 && green > red + 30, "A broad highlight should preserve blue hair pigment");
+  const [coolRed, coolGreen, coolBlue] = portrait.pale;
+  assert.ok(coolGreen > coolRed + 12 && coolBlue > coolGreen, "Sky light should preserve pale cyan under the key");
   const [irisRed, , irisBlue] = portrait.irisArc;
   assert.ok(irisBlue > 170 && irisBlue > irisRed + 60, "A shaded iris should retain a bright, coloured lower arc");
   const [lower, upper] = portrait.underLight;
@@ -39,6 +42,8 @@ try {
   assert.ok(toward > away + 10, "Transmission must favour the side facing the rear key");
   assert.ok(portrait.backlit > 5, "Mapped locks should pick up light from behind");
   assert.ok(face.bounce[0] > face.bounce[1] && face.bounce[1] > 0, "Ground light should add a warm return in shade");
+  assert.ok(face.cheekRight < -5 && face.cheekLeft > 5, "A cheek accent should follow the shadow side");
+  assert.equal(face.cheekRear, 0, "A rear key should leave the cheek in shade");
   assert.ok(face.rimRight > 5 && face.rimLeft < -5, "A low key behind the face must pick out the lit side of a raised feature");
   assert.ok(face.noseRight > 5 && face.noseLeft < -5, "The secondary threshold must follow the side of the key");
   const depth = face.noseRight / face.right;

@@ -80,7 +80,15 @@ float face_day(Surface s, Light l, out float weight) {
   float ridgeWidth = max(0.016, 0.65 * fwidth(ridge));
   float glint = 1.0 - smoothstep(0.014 - ridgeWidth, 0.014 + ridgeWidth, ridge);
   float rear = smoothstep(0.36, 0.60, angle) * (1.0 - smoothstep(0.72, 0.90, angle));
-  return mix(0.72 * rear * strength * glint, 1.0 - 0.96 * strength * relief, day);
+  // A peak above the primary threshold on the shaded cheek admits a
+  // second patch of direct light. Mirror both fields with the key. Fade
+  // the patch as the key moves behind the head, independently of the ridge.
+  float excess = detail - mix(back.r, front.r, side);
+  float feather = max(0.04, fwidth(excess));
+  float cheek = smoothstep(0.32 - feather, 0.32 + feather, excess);
+  cheek *= smoothstep(0.17, 0.40, angle) * (1.0 - smoothstep(0.50, 0.68, angle));
+  float accent = strength * max(0.72 * rear * glint, 0.78 * cheek);
+  return mix(accent, 1.0 - 0.96 * strength * relief, day);
 }
 
 // Project the foreground silhouette toward the key. Spread the samples

@@ -85,7 +85,18 @@ vec3 shade(Surface s, Light l) {
   // transmitted colour than it does at the root of a shaded strand.
   float band = clamp(day * (sweep * valid + facts.painted), 0.0, 1.0);
   lit *= mix(vec3(1.0), clamp(1.7 * l.sky, 0.5, 1.3), band);
+  // Two passes through the fibre favour wavelengths shared by the sky
+  // and the dye. Keep this broad return off the dark roots and backlight.
+  float sky_peak = max(l.sky.r, max(l.sky.g, l.sky.b));
+  vec3 skylight = l.sky / max(0.001, sky_peak);
+  vec3 transmission = dye * skylight;
+  float crown = skyward * smoothstep(0.10, 0.70, peak) * day;
   scattered += admitted * (skyward + 0.5) * band;
+  float sky_weight = smoothstep(0.0, 0.48, sky_peak);
+  vec3 tint_weight = mix(vec3(1.0), transmission, sky_weight * min(crown * 1.45, 0.88));
+  shine *= tint_weight;
+  lit *= tint_weight;
+  scattered += admitted * transmission * (4.8 * crown);
   lit *= mix(vec3(1.0), filter_colour, energy * 0.78);
   float open = opened();
   return lit + scattered * sqrt(open) + (shine * day + sky * skyward + through) * open;

@@ -36,8 +36,12 @@ vec3 fabric_light(Surface s, Light l, float day, float skin) {
   float strip = (1.0 - smoothstep(0.0, span, abs(offset))) * width / span;
   float metal = smoothstep(0.22, 0.82, facts.metal);
   vec3 environment = mix(l.ground, l.sky, sky * sky);
+  // Carry the softbox around curved trim as the camera moves. Keep a
+  // broad shoulder under the bright strip for subpixel changes in slope.
+  float shoulder = exp2(-3.0 * offset * offset);
   vec3 polished = mix(vec3(0.82), s.colour, 0.52)
-                * (environment * 0.54 + l.sky * strip * 5.2 + l.key_colour * day * 0.26);
+                * (environment * 0.58 + l.sky * (strip * 13.0 + shoulder * 0.88)
+                   + l.key_colour * day * 0.36);
 
   // The grazing lobe follows the weave. The broader sky return survives
   // missing tangents and keeps folded fabric legible in shade.
