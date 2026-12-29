@@ -1,13 +1,12 @@
 # Contributing to Chroma
 
-Start with the [engineering guide](CLAUDE.md) and [decision index](DECISIONS.md).
+Read the [design guide](docs/DESIGN.md) for material and renderer responsibilities.
 Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Build locally
 
-Use Node.js 22.18 or later, Git and npm on Windows or Linux.
-Run commands from the repository root. The lockfile pins the Scena 0.1.0 release archive and its checksum.
-A source installation builds the package with TypeScript. No sibling repository is required.
+Use Node.js 22.18 or later, Git and npm on Windows or Linux. Run these commands from
+the repository root. The lockfile pins the Scena 0.1.0 archive and its checksum.
 
 ```sh
 npm ci
@@ -15,9 +14,8 @@ npx playwright-core install --with-deps chromium-headless-shell
 npm run build
 ```
 
-The host must resolve `@tonewright/scena` at runtime. Use the same module instance for
-the application and for Chroma, including when a bundler supplies it from source.
-The [installation guide](README.md#get-started) installs both packages from GitHub tags. Registry publishing is disabled.
+For application setup, follow the [installation guide](README.md#get-started).
+The application and Chroma must resolve the same Scena module.
 
 ## Check a change
 
@@ -28,37 +26,31 @@ npm run bench:check
 npm run example
 ```
 
-The tests check material selection, module boundaries and local links. They also install the
-packed library and Scena in an empty project, verify that both resolve one renderer and compile
-the README examples against the installed declarations.
+| Command | What it checks |
+| --- | --- |
+| `npm test` | Selection, imports and links. Installs the packed libraries in an empty project, checks for a shared Scena instance and compiles the README examples. |
+| `npm run browser` | WebGL 2 rendering in Chromium with SwiftShader. |
+| `npm run bench:check` | Replay stability on a [generated character](bench/README.md). |
+| `npm run example` | Writes `rooms.png`, `daylight.png` and `indoor.png` to `local/` for visual review. |
 
-`npm run browser` checks WebGL 2 with Chromium and SwiftShader. To test hardware, install
-the full browser with `npx playwright-core install chromium` and run `npm run browser -- --gpu`
-(X11 on Linux). Both modes report the browser and renderer in one JSON record.
-Compare results within each backend. When changing Playwright, repeat the hardware and
-software checks on both platforms. A successful software run alone can hide a browser
-that cannot create the hardware context.
-
-The [layered character benchmark](bench/README.md) checks playback on SwiftShader
-with `npm run bench:check`. Run `npm run bench` with full Chromium for GPU timings.
-
-Inspect `local/rooms.png`, `local/daylight.png` and `local/indoor.png` from the example. Explain
-any intentional image change. A release review also needs a native viewer on each
-platform. Report the webview and graphics backend used. See [Comparing builds](docs/ACCURACY.md#comparing-builds).
+For hardware tests, install full Chromium with `npx playwright-core install chromium`.
+Run `npm run browser -- --gpu` and `npm run bench`. Linux requires X11. Record the
+renderer and browser. When upgrading Playwright, test both hardware and software on
+Windows and Linux. A release review also needs a native viewer on each platform.
 
 ## Send a change
 
-Describe the problem, the smallest reproduction and how to verify the result.
-Use procedural fixtures. Include source for new illustrations and document their
-rights in [Notices](NOTICES.md). Leave game assets, extracted code, private captures,
-local file paths and credentials out of commits, reports and screenshots.
-Review the [security policy](SECURITY.md) before reporting a sensitive problem.
+Use a topic branch and a present-tense Conventional Commit subject of at most 72 characters.
+Describe the problem, reproduction and checks. Update the examples and [changelog](CHANGELOG.md)
+for changes to the public API or rendering.
 
-Changes to `main` and `release/*` require a pull request with one approval, resolved
-conversations and passing Windows and Ubuntu checks. New commits dismiss stale approvals.
-Use a feature branch to push revisions during review.
+- For new materials, document channels, colour spaces and missing-input behaviour.
+- For rendering changes, [compare builds](docs/ACCURACY.md#comparing-builds) on the same scene.
+  Include an unaffected material, the device, timings and any extra passes or texture reads.
+- Use generated fixtures. Keep game assets, private captures, machine paths and credentials
+  out of submissions. Document illustration sources and permissions in [Notices](NOTICES.md).
+  See [Security](SECURITY.md) for private reports.
 
-For a new material, document what it reads, its colour spaces and the fallback
-when an input is absent. Include a neighbouring material that must remain unchanged.
-For a rendering change, report the cost in passes and texture reads along with
-any timings and the device used. Contributions use the repository's [licence](LICENSE).
+Pull requests to `main` and `release/*` require one approval, resolved conversations and passing
+Windows and Ubuntu checks. New commits dismiss stale approvals.
+Contributions use the repository’s [licence](LICENSE).

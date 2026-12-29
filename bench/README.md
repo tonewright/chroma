@@ -1,8 +1,7 @@
 # Layered character benchmark
 
-Run from the [development checkout](../CONTRIBUTING.md). The benchmark builds a synthetic
-character in memory. It uses Scena's public viewer and Chroma's compiled materials. No
-external models, network requests or application integrations are needed.
+After [setup](../CONTRIBUTING.md#build-locally), run the benchmark from the repository root.
+It generates the entire scene in memory.
 
 | Command | Renderer | What it checks |
 | --- | --- | --- |
@@ -23,18 +22,17 @@ detail, hair highlights, skin, satin and trim. An emissive ornament lights the c
 
 | Case | What changes |
 | --- | --- |
-| `plain` | Scena's plain shading with the same geometry, camera, Daylight light and finish |
+| `plain` | Scena's plain shading with the same geometry, camera, lighting and finish as Daylight |
 | `unmarked` | Chroma Daylight with foreground and detail tags removed |
 | `daylight` | Full materials with fringe, eye detail and screen-space shadows |
 | `indoor` | Same layered materials in Indoor lighting |
 
-The two controls measure different work. Compare Daylight with unmarked to estimate the
-cost of layer tags. Comparing Daylight with plain includes the material and texture changes.
+Compare `daylight` with `unmarked` to isolate the cost of screen roles. Comparing
+`daylight` with `plain` also includes material and texture changes.
 
-Before timing, the runner checks that the character draws and that each control, including
-removing only the eye tags, changes pixels. It restores Daylight after the controls and
-after each timed round. Every byte must match the reference captured on that backend.
-This checks replay stability within a run. Lighting accuracy needs separate visual review.
+The runner checks that each control changes pixels, including a separate check with
+only the eye roles removed. It restores Daylight after the controls and each timed
+round. Every byte must match the initial capture on that backend.
 
 ## Measurements
 
@@ -43,15 +41,12 @@ rotates the case order. Each case measures 48 frames apiece at rest, in orbit, w
 and under a moving key light. Each motion gets a priming draw outside the queries.
 Captures and pixel comparisons happen outside the timed batches.
 
-Run both modes to distinguish queue pressure from the cost of drawing an interactive frame.
-The interactive mode keeps the same scene, motions, timers and byte comparisons. It waits
-for a browser animation callback **before** each query. It records the 47 intervals between
-callback timestamps per batch in `refreshMs`. These can include missed refreshes. They
-do not establish when the display presented the image. Report both modes separately.
+Burst mode measures throughput. Interactive mode waits for an animation callback
+before each query and records the 47 intervals per batch in `refreshMs`. These
+intervals can include missed refreshes. Neither mode measures presentation time.
 
 A successful burst run replaces `local/bench/character-<platform>.json`. Interactive runs
 write `local/bench/character-<platform>-interactive.json`. Keep a copy before switching revisions.
-The report includes renderer, browser, workload size, per-frame GPU
-milliseconds, median and nearest-rank p95 by case and motion. Each batch also includes
-mean page submission time per frame. Submission can include driver backpressure. Neither
-measurement includes presentation or establishes an interactive frame rate.
+Each report includes the browser, renderer, workload size, GPU time per frame and
+median and nearest-rank p95 by case and motion. Each batch reports mean submission
+time per frame, including any wait for the driver. Compare the modes separately.
