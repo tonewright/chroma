@@ -1,6 +1,5 @@
 import { chromium } from "playwright-core";
-
-const MAX_MESSAGE = 160;
+import { diagnostic } from "./diagnostics.mjs";
 
 /** Use the same pinned browser and backend for the fixtures and example. */
 export async function run(code, draw, viewport) {
@@ -23,7 +22,8 @@ export async function run(code, draw, viewport) {
       renderer = await page.evaluate(() => {
         const gl = document.createElement("canvas").getContext("webgl2");
         const info = gl?.getExtension("WEBGL_debug_renderer_info");
-        if (!info) throw Error("WebGL 2 renderer unavailable.");
+        if (!gl) throw Error("WebGL 2 context unavailable.");
+        if (!info) throw Error("WebGL renderer identification unavailable.");
         return gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
       });
       if (hardware && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) {
@@ -37,11 +37,7 @@ export async function run(code, draw, viewport) {
     }
     console.log(JSON.stringify({ level: "info", source: "chroma", code, message: "Render complete.", version, renderer, ...report }));
   } catch (error) {
-    const line = error instanceof Error ? error.message.trim().split(/[\r\n]/, 1)[0] : "Render failed.";
-    const message = line.startsWith("browserType.launch:")
-      ? "Cannot launch Chromium. Run npx playwright-core install chromium."
-      : line.slice(0, MAX_MESSAGE);
-    console.error(JSON.stringify({ level: "error", source: "chroma", code: code + "_FAILED", message, version, renderer }));
+    console.error(JSON.stringify({ level: "error", source: "chroma", ...diagnostic(code, error, hardware), version, renderer }));
     process.exitCode = 1;
   }
 }
