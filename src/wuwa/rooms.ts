@@ -1,0 +1,40 @@
+import type { Shading, Values } from "@tonewright/scena";
+import { GALLERY, NEUTRAL, studio, type Lighting } from "../lighting.js";
+import type { body } from "./materials.js";
+
+type Rig = Parameters<typeof body.lit>[0];
+
+/** The studio the look is tuned in, its beams in the eye's space. */
+const STUDIO = {
+  key: { to: [0.6, 0.5, 0.62], colour: [1, 0.96, 0.9] },
+  fill: { to: [-0.5, -0.2, 0.3], colour: [0.52, 0.6, 0.78] },
+  back: { to: [-0.45, 0.35, -0.82], colour: [1, 0.83, 0.66] },
+  sky: [0.3, 0.33, 0.4],
+  ground: [0.17, 0.15, 0.14],
+} as const;
+
+const STUDIO_RIG: Rig = {
+  shadow: [0.7, 0.76, 0.96], shadow_warm: [1, 0.62, 0.58], bounce_warm: [0.78, 0.52, 0.48], rim_colour: [1, 0.88, 0.76], rim_strength: 0.14, back_strength: 1.1,
+  round: 0.75, terminator: 0.25, softness: 0.055, deep: -0.25, deep_softness: 0.3, deep_depth: 0.3,
+};
+
+const GALLERY_RIG: Rig = {
+  shadow: [0.82, 0.8, 0.94], shadow_warm: [0.98, 0.8, 0.82], bounce_warm: [0.86, 0.66, 0.7], rim_colour: [1, 0.82, 0.86], rim_strength: 0.2, back_strength: 1.35,
+  round: 0.75, terminator: 0.12, softness: 0.42, deep: -0.35, deep_softness: 0.55, deep_depth: 0.1,
+};
+
+const NEUTRAL_RIG: Rig = {
+  shadow: [0.78, 0.8, 0.88], shadow_warm: [0.9, 0.78, 0.76], bounce_warm: [0.7, 0.66, 0.66], rim_colour: [0.92, 0.94, 1], rim_strength: 0.1, back_strength: 0.8,
+  round: 0.75, terminator: 0.2, softness: 0.25, deep: -0.3, deep_softness: 0.4, deep_depth: 0.18,
+};
+
+/** Bind each room to every registered shading once, before the first frame. */
+export function rooms(shadings: readonly Shading[]): readonly [Lighting, Lighting, Lighting] {
+  const scene = (rig: Rig): Readonly<Record<string, Values>> =>
+    Object.fromEntries(shadings.map(look => [look.name, look.lit(rig)]));
+  return [
+    { ...GALLERY, scene: scene(GALLERY_RIG) },
+    { ...studio(STUDIO), scene: scene(STUDIO_RIG) },
+    { ...NEUTRAL, scene: scene(NEUTRAL_RIG) },
+  ];
+}

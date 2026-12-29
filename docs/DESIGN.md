@@ -1,0 +1,51 @@
+# How Chroma draws a part
+
+## Boundaries
+
+The host decodes a mesh and its textures, selects a profile and uploads the resources.
+Chroma maps part facts to a material and named lighting values. Scena creates the WebGL
+programs and draws the frame. The host can keep its own camera, selection and UI.
+
+| Input | Interpretation | Owner |
+| --- | --- | --- |
+| Source assets, payloads, UVs and tangent availability | Decode and validate before upload | Host |
+| Texture IDs, channel facts, part kind and region tables | Select a shading and bind its inputs | Chroma |
+| Camera, light, mesh and material descriptions | Render shadows, surfaces, coverage, outlines and final colour | Scena |
+
+Chroma has no application imports and creates no GPU objects in its library code.
+Use Scena's [shading interface](https://github.com/tonewright/scena/blob/main/docs/SHADINGS.md).
+A shared instance keeps the host and the library on the same renderer contract.
+The optional peer declaration lets a bundler provide that instance through an alias.
+A runtime still needs Scena.
+
+## Material selection
+
+The [public entry point](../src/index.ts) exposes the Wuthering Waves profile and rooms.
+The game-specific code lives in [src/wuwa](../src/wuwa).
+
+- [profile.ts](../src/wuwa/profile.ts) selects a shading. An explicit hair role takes
+  precedence over a guess based on a light map. A face or eye uses its fitted sphere
+  when available. Mapped bodies use the region recipe, even while a table is missing.
+- [fit.ts](../src/wuwa/fit.ts) accepts a more limited input. It requires a tangent
+  frame, three named textures, zero light-map blue and constant normal-map blue and alpha.
+  This predicts a compatible layout. It cannot identify a shader permutation.
+- [materials.ts](../src/wuwa/materials.ts) declares the Scena recipes and common lighting
+  operations. [classic.ts](../src/wuwa/classic.ts) supplies only the classic body's extra
+  surface facts and response. No character name or local texture enters the shader.
+
+A host supplies the base map and coverage policy. Use sRGB for base colour and linear
+sampling for normal, mask and region data. Texture IDs refer to the current viewer.
+A second application can supply different IDs for the same roles.
+
+## Lighting
+
+[Rooms](../src/lighting.ts) describe the light, finish and background. The
+[profile bindings](../src/wuwa/rooms.ts) associate every room with the parameters
+each shading reads. Build these tables once. The host passes a room by reference and
+can draw its sRGB backdrop behind the canvas. A captured transparent frame excludes
+that backdrop.
+
+Lighting is evaluated in linear space. Scena supplies the light directions, shadow
+visibility and occlusion. Reusing these inputs avoids a second shadow pass or a private
+framebuffer. A future effect that needs depth or neighbouring pixels belongs in a
+general Scena operation, with game-specific tuning in Chroma.

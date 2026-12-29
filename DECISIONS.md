@@ -1,0 +1,9 @@
+# Design decisions
+
+| Subject | Decision |
+| --- | --- |
+| [Ownership](docs/DESIGN.md#boundaries) | Keep character rules in Chroma. Consume Scena through the host's public renderer instance. |
+| [Material selection](docs/DESIGN.md#material-selection) | Use explicit part metadata when available. Gate a fit by its tangent and map evidence. |
+| [Lighting](docs/DESIGN.md#lighting) | Bind the complete set of room parameters once for each registered shading. |
+| [Classic skin](docs/ACCURACY.md#classic-skin) | Use an analytic transition without requiring a per-character ramp texture. |
+| [Verification](docs/ACCURACY.md#comparing-builds) | Separate synthetic rendering checks, cross-platform comparisons and matched game validation. |

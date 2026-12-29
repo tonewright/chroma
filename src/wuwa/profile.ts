@@ -1,13 +1,18 @@
-import { shading, type Shading, type Values, type Vec3 } from "@tonewright/scena";
-import { GALLERY, NEUTRAL, studio, type Lighting } from "./lighting.js";
-import * as look from "./wuwa.js";
+import type { Shading, Values, Vec3 } from "@tonewright/scena";
+import type { Lighting } from "../lighting.js";
+import { rooms } from "./rooms.js";
+import { body, body3, face, hair, TAPER } from "./materials.js";
 
 /** Only draw properties used to select the material belong here. */
 export type Part = {
   readonly kind: "Body" | "Face" | "Eye" | "Hair" | null;
+  /** Light-map family. Zero is classic, one is region-based and two is a hair strip. */
   readonly family?: number;
+  /** Varying normal-map channels. Bit zero denotes blue and bit one denotes alpha. */
   readonly sheet?: number;
+  /** The component uses a region map, even while the texture is unavailable. */
   readonly mapped?: boolean;
+  /** Face centre and radius in mesh space. */
   readonly sphere?: readonly [number, number, number, number];
   readonly regions?: {
     readonly decode: { channel: number; scale: number; mask: number; shift: number };
@@ -22,12 +27,16 @@ export type Part = {
 export type SkinResponse = {
   readonly scattering: Vec3;
   readonly skinScattering: Vec3;
+  /** Blend the source fraction toward one by this amount in [0, 1]. */
   readonly least: number;
+  /** Use mask red or a constant skin fraction in [0, 1]. */
   readonly source: "mask" | number;
 };
 
+/** IDs of textures the host has uploaded, indexed by purpose. */
 export type Sheets = { readonly bump?: string; readonly light?: string; readonly areas?: string };
 
+/** Supply these bindings and the base texture to the selected shading. */
 export type Wearing = {
   readonly look: Shading;
   readonly textures: Readonly<Record<string, string | undefined>>;
@@ -47,31 +56,14 @@ function response(input: SkinResponse): Values {
   };
 }
 
-const [body, body3, face, hair] = [shading(look.body), shading(look.body3), shading(look.face), shading(look.hair)];
 const shadings: readonly Shading[] = [body, body3, face, hair];
-
-type Rig = Parameters<typeof body.lit>[0];
-
-const sceneOf = (rig: Rig): Readonly<Record<string, Values>> => Object.fromEntries(shadings.map((one) => [one.name, one.lit(rig)]));
-
-const GALLERY_RIG: Rig = {
-  shadow: [0.82, 0.8, 0.94], shadow_warm: [0.98, 0.8, 0.82], bounce_warm: [0.86, 0.66, 0.7], rim_colour: [1, 0.82, 0.86], rim_strength: 0.2, back_strength: 1.35,
-  round: 0.75, terminator: 0.12, softness: 0.42, deep: -0.35, deep_softness: 0.55, deep_depth: 0.1,
-};
-
-const NEUTRAL_RIG: Rig = {
-  shadow: [0.78, 0.8, 0.88], shadow_warm: [0.9, 0.78, 0.76], bounce_warm: [0.7, 0.66, 0.66], rim_colour: [0.92, 0.94, 1], rim_strength: 0.1, back_strength: 0.8,
-  round: 0.75, terminator: 0.2, softness: 0.25, deep: -0.3, deep_softness: 0.4, deep_depth: 0.18,
-};
 
 const LIGHT_3 = 1;
 const HAIR = 2;
 
-const ROUND: ReadonlySet<Part["kind"]> = new Set<Part["kind"]>(["Face", "Eye"]);
-
-/** Choose a shading and its bindings from the supplied part and map roles. */
+/** Choose a shading and its bindings. Throws for incompatible or invalid skin overrides. */
 export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
-  // Hair's light slot is a highlight strip whose blue does not say its family: read from blue, hair came out matte.
+  // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
   const since3 = family === LIGHT_3 || group.mapped === true;
   if (group.response && (group.kind !== "Body" || family !== 0 || since3)) {
@@ -79,7 +71,7 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   }
   const textures = { normal: sheets.bump, light: sheets.light, room };
   const values = { sheet: sheets.bump ? (group.sheet ?? 0) : 0, since3: since3 ? 1 : 0, family };
-  if (group.kind && ROUND.has(group.kind)) {
+  if (group.kind === "Face" || group.kind === "Eye") {
     const [x, y, z] = group.sphere ?? [0, 0, 0];
     return { look: face, textures, values: { ...values, ball: [x, y, z, group.sphere ? 1 : 0] } };
   }
@@ -106,16 +98,12 @@ export const WUWA: {
   readonly body: Shading;
   readonly shadings: readonly Shading[];
   readonly wornBy: typeof wornBy;
-  readonly taper: typeof look.TAPER;
+  readonly taper: typeof TAPER;
   readonly lighting: readonly [Lighting, Lighting, Lighting];
 } = {
   body,
   shadings,
   wornBy,
-  taper: look.TAPER,
-  lighting: [
-    { ...GALLERY, scene: sceneOf(GALLERY_RIG) },
-    { ...studio(look.STUDIO), scene: sceneOf(look.RIG) },
-    { ...NEUTRAL, scene: sceneOf(NEUTRAL_RIG) },
-  ],
+  taper: TAPER,
+  lighting: rooms(shadings),
 };

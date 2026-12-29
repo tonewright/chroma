@@ -1,3 +1,3 @@
-export { WUWA, wornBy, type Part, type Sheets, type SkinResponse, type Wearing } from "./profile.js";
+export { WUWA, wornBy, type Part, type Sheets, type SkinResponse, type Wearing } from "./wuwa/profile.js";
 export { GALLERY, NEUTRAL, studio, backdropCss, type Room, type Lighting } from "./lighting.js";
-export { classicBody, type SurfaceMaps } from "./fit.js";
+export { classicBody, type SurfaceMaps } from "./wuwa/fit.js";

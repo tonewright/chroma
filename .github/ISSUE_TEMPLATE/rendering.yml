@@ -1,0 +1,22 @@
+name: Rendering problem
+description: A surface looks wrong or differs between platforms
+body:
+  - type: textarea
+    id: result
+    attributes:
+      label: What changed and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Chroma revision, OS, webview and GPU
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include the room and material roles. Use a procedural example and omit game assets, dumps and private captures.
+    validations:
+      required: true

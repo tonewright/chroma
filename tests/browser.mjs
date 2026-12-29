@@ -12,14 +12,19 @@ try {
   page.on("pageerror", e => errors.push(e.message));
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: outputFiles[0].text });
-  const { count, colours, changed, glError, identical } = await page.evaluate(() => window.result);
-  console.log({ count, colours, changed, glError });
+  const result = await page.evaluate(() => window.result);
+  console.log(result);
   assert.deepEqual(errors, []);
-  assert.equal(glError, 0);
-  assert.ok(identical, "Fit and part selection must agree on every RGBA byte");
-  assert.ok(count > 1000);
-  assert.equal(new Set(colours).size, 3);
-  assert.ok(changed > 0, "scattering inputs must affect the shadow boundary");
+  assert.equal(result.glError, 0);
+  assert.ok(result.count > 1000, "The preview must cover part of the panel");
+  assert.equal(new Set(result.colours).size, 3);
+  assert.equal(result.fitDifferences, 0, "Fit and part selection must agree on every RGBA byte");
+  assert.ok(result.scattering > 0, "Scattering must change the transition");
+  assert.ok(result.greenOnSkin > 0, "The ramp weight must affect skin");
+  assert.equal(result.greenOnCloth, 0, "Skin ramp weight must leave cloth alone");
+  assert.equal(result.override, 0, "A constant zero skin fraction must override the mask");
+  assert.ok(result.normalDetail > 0, "Highlights must respond to the normal map");
+  assert.equal(result.unlitDifferences, 0, "Texture inspection must ignore the mask");
 } finally {
   await browser.close();
 }

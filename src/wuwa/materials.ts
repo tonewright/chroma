@@ -1,4 +1,5 @@
-// Wuthering Waves' look, as Scena takes one: what each kind of part reads, and its GLSL. Data, so it imports nothing.
+import { shading } from "@tonewright/scena";
+import { classic } from "./classic.js";
 
 // What the lit pass is tuned by, the same for every part.
 const TUNED = `
@@ -26,10 +27,11 @@ const float MATCAP_GRAZE = 1.5;
 `;
 
 // Every part's normal, and what its sheets say of it, then what one kind of part does after.
-const surface = (facts: string) => `${TUNED}
+const surface = (facts: string, beforeNormalMap = "") => `${TUNED}
 vec4 packed;
 
 void surface(inout Surface s, Light l) {
+  ${beforeNormalMap}
   // Without tangents the game's own channels of it are left unread too.
   bool bumped = has_normal && dot(s.tangent.xyz, s.tangent.xyz) > 1e-8;
   packed = bumped ? texture(normal, s.uv) : vec4(0.5, 0.5, 0.0, 1.0);
@@ -53,25 +55,6 @@ void surface(inout Surface s, Light l) {
     facts.responds = 1.0;
   }
 ${facts}
-}`;
-
-// Classic skin uses the mask on the shadow boundary. Filtering the boundary
-// over one fragment keeps a tight cel edge stable when the camera recedes.
-const CLASSIC = `
-vec3 body_light(Surface s, Light l, float ndl, float visibility) {
-  float width = max(scene.softness, 0.5 * fwidth(ndl));
-  float signed_distance = ndl - scene.terminator;
-  float ramp = smoothstep(-width, width, signed_distance);
-  float day = ramp * mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0)) * visibility;
-  float skin = facts.skin;
-  vec3 scatter = material.skin_control.x > 0.0
-      ? mix(material.scattering, material.skin_scattering, skin)
-      : mix(SUBSURFACE, SKIN_SUBSURFACE, skin);
-  // A soft warm edge on the shadow side, narrowing on the lit side.
-  float shoulder = 1.0 - smoothstep(0.0, max(0.32, width), abs(signed_distance));
-  float transmission = shoulder * (1.0 - 0.65 * ramp) * visibility;
-  vec3 light = toon(s, l, ndl, day, skin, scatter * transmission);
-  return light + smooth_shine(s, l, day);
 }`;
 
 const TOON = `
@@ -109,11 +92,19 @@ vec3 highlight(Surface s, Light l, float skin, float metal) {
   return l.key_colour * mix(pow(max(s.colour, vec3(1e-4)), vec3(0.5 * skin)), s.colour, metal);
 }
 
-vec3 smooth_shine(Surface s, Light l, float day) {
-  float along = max(dot(s.normal, normalize(l.key + s.toward)), 0.0);
-  if (facts.responds < 0.5) return l.key_colour * pow(along, SHEEN_TIGHT) * facts.skin * SHEEN_STRENGTH * facts.shine * day * opened();
+float highlight_angle(Surface s, Light l) {
+  vec3 h = l.key + s.toward;
+  return clamp(dot(s.normal, h) * inversesqrt(max(dot(h, h), 1e-8)), 0.0, 1.0);
+}
+
+vec3 surface_shine(Surface s, Light l, float along) {
+  if (facts.responds < 0.5) return l.key_colour * pow(along, SHEEN_TIGHT) * facts.skin * SHEEN_STRENGTH;
   float tight = mix(mix(mix(96.0, 8.0, clamp(facts.rough, 0.0, 1.0)), 150.0, facts.metal * 0.6), SKIN_TIGHT, facts.skin);
-  return highlight(s, l, facts.skin, facts.metal) * pow(along, tight) * facts.zone * mix(SPECULAR, SKIN_SPEC, facts.skin) * facts.shine * day * opened();
+  return highlight(s, l, facts.skin, facts.metal) * pow(along, tight) * facts.zone * mix(SPECULAR, SKIN_SPEC, facts.skin);
+}
+
+vec3 smooth_shine(Surface s, Light l, float day) {
+  return surface_shine(s, l, highlight_angle(s, l)) * facts.shine * day * opened();
 }
 `;
 
@@ -141,26 +132,17 @@ const values = { sheet: "int", since3: "int", family: "int" } as const;
 
 const MASKED = "  if (has_light && material.family == 0) facts.skin = clamp(lit.r, 0.0, 1.0);";
 
-/** A body before 3.0, and a part nothing names. */
-export const body = {
+/** Classic body shading and the fallback for an unclassified part. */
+export const body = shading({
   ...shared, name: "wuwa.body", textures,
   values: { ...values, scattering: "vec3", skin_scattering: "vec3", skin_control: "vec3" },
-  surface: surface(`${MASKED}
-  if (material.skin_control.x > 0.0) {
-    float signal = material.skin_control.z < 0.0 ? lit.r : material.skin_control.z;
-    facts.skin = mix(signal, 1.0, material.skin_control.y);
-  }
-  if (material.since3 == 0 && (material.sheet & 1) != 0) facts.metal = bumped ? packed.b : 0.0;`),
-  shade: `${TOON}
-${CLASSIC}
-vec3 shade(Surface s, Light l) {
-  float ndl = dot(s.normal, l.key);
-  return body_light(s, l, ndl, mix(1.0, reaches(ndl), SHADOW_DEPTH));
-}`,
-} as const;
+  facts: { ...shared.facts, ...classic.facts },
+  surface: surface(MASKED + classic.afterNormalMap, classic.beforeNormalMap),
+  shade: `${TOON}\n${classic.shade}`,
+});
 
-/** A body of 3.0: an ID map of regions, each skin or not and as shiny as its game shader has it. */
-export const body3 = {
+/** Region IDs select the skin fraction and highlight strength for mapped bodies. */
+export const body3 = shading({
   ...shared, name: "wuwa.body3", textures: [...textures, "areas"], until: "wuwa.body",
   values: { ...values, channel: "int", scale: "float", mask: "int", shift: "int", second: "int", skin: "vec3", specular: "float[5]", tables: "ivec2" },
   surface: `
@@ -180,10 +162,10 @@ ${surface(`${MASKED}
   }
   if (has_light && material.family == 1) facts.metal = clamp(lit.g * 1.11, 0.0, 1.0);`)}`,
   shade: plainly,
-} as const;
+});
 
 /** A face or an eye, its terminator drawn as if on the ball it was fitted: `ball` is its centre in the mesh's numbers, and 1, or zeros. */
-export const face = {
+export const face = shading({
   ...shared, name: "wuwa.face", textures, values: { ...values, ball: "vec4" }, until: "wuwa.body",
   surface: surface(MASKED),
   shade: `${TOON}
@@ -193,10 +175,10 @@ vec3 shade(Surface s, Light l) {
   float day = terminated(ndl) * mix(1.0, reaches(ndl), SHADOW_DEPTH);
   return toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin)) + smooth_shine(s, l, day);
 }`,
-} as const;
+});
 
 /** Hair: two bands along the strand, and the strip its light map paints. */
-export const hair = {
+export const hair = shading({
   ...shared, name: "wuwa.hair", textures, values, until: "wuwa.body",
   surface: surface("  facts.hair = 1.0;"),
   shade: `${TOON}
@@ -218,25 +200,7 @@ vec3 shade(Surface s, Light l) {
   float painted = has_light ? texture(light, s.uv).g : 0.0;
   return lit + ((high * first + high * s.colour * second * 0.6) * facts.zone * HAIR_STRENGTH + high * painted * HAIR_PAINTED) * day * opened();
 }`,
-} as const;
+});
 
-/** Every look of the game, each named for the kind of part that wears it. */
-export const LOOKS = [body, body3, face, hair] as const;
-
-/** The channel of the vertices' colour the game's outline is as wide as, its green. */
+/** Vertex green controls outline width. */
 export const TAPER = 1;
-
-/** The studio the look is tuned in, its beams in the eye's space. */
-export const STUDIO = {
-  key: { to: [0.6, 0.5, 0.62], colour: [1, 0.96, 0.9] },
-  fill: { to: [-0.5, -0.2, 0.3], colour: [0.52, 0.6, 0.78] },
-  back: { to: [-0.45, 0.35, -0.82], colour: [1, 0.83, 0.66] },
-  sky: [0.3, 0.33, 0.4],
-  ground: [0.17, 0.15, 0.14],
-} as const;
-
-/** What each of the looks takes for a whole frame in that studio. */
-export const RIG = {
-  shadow: [0.7, 0.76, 0.96], shadow_warm: [1, 0.62, 0.58], bounce_warm: [0.78, 0.52, 0.48], rim_colour: [1, 0.88, 0.76], rim_strength: 0.14, back_strength: 1.1,
-  round: 0.75, terminator: 0.25, softness: 0.055, deep: -0.25, deep_softness: 0.3, deep_depth: 0.3,
-} as const;

@@ -6,7 +6,7 @@
   "description": "Character materials and lighting for Tonewright previews",
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/tonewright/chroma.git"
+    "url": "git+https://github.com/tonewright/chroma.git"
   },
   "type": "module",
   "sideEffects": false,
@@ -27,6 +27,7 @@
     "build": "tsc",
     "prepare": "npm run build",
     "test": "npm run build && tsc -p tsconfig.tests.json && node --test tests/*.test.mjs",
+    "example": "npm run build && node examples/screenshot.mjs",
     "browser": "npm run build && node tests/browser.mjs"
   },
   "peerDependencies": {

@@ -1,0 +1,14 @@
+name: Request a private contact
+description: Ask how to contact a maintainer without disclosing details
+title: Request for a private contact
+body:
+  - type: markdown
+    attributes:
+      value: This request is visible to readers of the repository. Leave private details out.
+  - type: checkboxes
+    id: request
+    attributes:
+      label: Request
+      options:
+        - label: Please provide a private way to contact a maintainer.
+          required: true

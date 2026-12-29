@@ -17,6 +17,8 @@ test("a classic fit and a part with known roles produce the same Scena material"
   for (const patch of [
     { hasTangents: false }, { diffuse: undefined }, { normal: undefined }, { light: undefined },
     { normal: { ...surface.normal, alpha: null } }, { normal: { ...surface.normal, blue: null } },
+    { normal: { ...surface.normal, alpha: -1 } }, { normal: { ...surface.normal, blue: 256 } },
+    { normal: { ...surface.normal, alpha: 0.5 } }, { normal: { ...surface.normal, blue: NaN } },
     { light: { ...surface.light, blue: 126 } }, { light: { ...surface.light, blue: null } },
   ]) assert.equal(classicBody({ ...surface, ...patch }), undefined);
 });

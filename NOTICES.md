@@ -1,6 +1,19 @@
 # Notices
 
-The Wuthering Waves recipes, part selection and lighting originated in Tonewright's
-Overtone and Timbre sources, under GPL-3.0-or-later. Chroma uses Scena as a host
-dependency. The game and character names identify supported inputs. No game shaders,
-capture data, textures, models or third-party shader implementations are distributed here.
+Chroma is distributed under [GPL-3.0-or-later](LICENSE). Its original character
+recipes, part selection and lighting came from Tonewright's Overtone and Timbre
+sources under the same licence. [Scena](https://github.com/tonewright/scena)
+is supplied by the host. The example uses a procedural mesh and a generated mask.
+
+## Rendering references
+
+- [Three.js Anime Shader](https://github.com/ZaneAtega/Three-js-Anime-Shader)
+  illustrates stylised skin scattering, lighting palettes and highlights in a browser.
+- [UE5 WuWa Shader](https://github.com/GachaWhisperer/ue5-wuwa-shader)
+  documents the separation of character material families and rendering passes.
+- [WuWa lighting reconstruction](https://github.com/hou36692-bot/mingchao-lighting-reconstruction/blob/main/docs/architecture.md)
+  describes comparing lighting stages and checking the limits of a reconstruction.
+
+These projects informed the design. Chroma includes no source code from them.
+Wuthering Waves and character names identify supported inputs. This independent
+project includes no game shaders, character assets or game recordings.
