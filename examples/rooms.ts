@@ -51,7 +51,7 @@ async function preview() {
   }
   window.addEventListener("pagehide", () => viewer.dispose(), { once: true });
   draw(WUWA.lighting[0]);
-  return { draw, rooms: WUWA.lighting, capture: () => viewer.capture() };
+  return { draw, rooms: WUWA.lighting, environments: WUWA.environments, capture: () => viewer.capture() };
 }
 
 Object.assign(window, { preview: preview() });

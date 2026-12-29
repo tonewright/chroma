@@ -47,13 +47,51 @@ const NEUTRAL_RIG: Rig = {
   round: 0.75, terminator: 0.2, softness: 0.25, deep: -0.3, deep_softness: 0.4, deep_depth: 0.18,
 };
 
+const DAYLIGHT: Room = {
+  name: "Daylight",
+  light: {
+    key: { to: [-0.56, 0.79, 0.39], colour: [1.32, 1.22, 1.09] },
+    fill: { to: [0.7, 0.13, 0.45], colour: [0.46, 0.62, 0.93] },
+    back: { to: [0.43, 0.48, -0.76], colour: [0.84, 1.12, 1.58] },
+    sky: [0.36, 0.48, 0.68],
+    ground: [0.25, 0.21, 0.2],
+  },
+  finish: { exposure: 0.18, balance: [0.99, 1, 1.04], bloom: { threshold: 1.25, strength: 0.22 } },
+  backdrop: [0.052, 0.089, 0.147],
+};
+
+const INDOOR: Room = {
+  name: "Indoor",
+  light: {
+    key: { to: [0.78, 0.37, 0.5], colour: [1.19, 0.91, 0.71] },
+    fill: { to: [-0.8, 0.23, 0.44], colour: [0.53, 0.61, 0.76] },
+    back: { to: [-0.65, 0.4, -0.66], colour: [0.53, 0.75, 1.22] },
+    sky: [0.24, 0.25, 0.37],
+    ground: [0.2, 0.13, 0.12],
+  },
+  finish: { exposure: -0.24, balance: [1.04, 1, 0.96], bloom: { threshold: 0.91, strength: 0.26 } },
+  backdrop: [0.065, 0.03, 0.021],
+};
+
 /** Bind each room to every registered shading once, before the first frame. */
-export function rooms(shadings: readonly Shading[]): readonly [Lighting, Lighting, Lighting] {
+export function rooms(shadings: readonly Shading[]) {
   function bind(room: Room, rig: Rig): Lighting {
     const { finish } = room;
     const scene = Object.fromEntries(shadings.map(look => [look.name, look.lit(rig)]));
     const bloom = finish.bloom && { ...finish.bloom, halo: 0 };
     return { ...room, scene, finish: { ...finish, bloom } };
   }
-  return [bind(CHARACTER_GALLERY, GALLERY_RIG), bind(studio(STUDIO), STUDIO_RIG), bind(NEUTRAL, NEUTRAL_RIG)];
+  return {
+    lighting: [bind(CHARACTER_GALLERY, GALLERY_RIG), bind(studio(STUDIO), STUDIO_RIG), bind(NEUTRAL, NEUTRAL_RIG)],
+    environments: {
+      daylight: bind(DAYLIGHT, {
+        ...GALLERY_RIG, shadow: [0.64, 0.77, 1], shadow_warm: [0.93, 0.82, 0.88],
+        rim_colour: [0.84, 1.05, 1.32], rim_strength: 0.16, softness: 0.24,
+      }),
+      indoor: bind(INDOOR, {
+        ...GALLERY_RIG, shadow: [0.67, 0.68, 0.86], shadow_warm: [0.91, 0.68, 0.65],
+        rim_colour: [0.72, 0.97, 1.46], rim_strength: 0.12, softness: 0.48,
+      }),
+    },
+  } as const;
 }

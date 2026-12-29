@@ -25,6 +25,12 @@ try {
   assert.equal(result.override, 0, "A constant zero skin fraction must override the mask");
   assert.ok(result.normalDetail > 0, "Highlights must respond to the normal map");
   assert.equal(result.unlitDifferences, 0, "Texture inspection must ignore the mask");
+  assert.equal(result.scenes.length, 2);
+  for (const scene of result.scenes) {
+    assert.ok(scene.skin > 0 && scene.cloth > 0, "Scene grading must affect both skin and cloth");
+    assert.equal(scene.unlit, 0, "Scene grading must leave inspection colours alone");
+    assert.equal(scene.replay, 0, "Restoring scene lighting must reproduce every byte");
+  }
   const example = await build({ entryPoints: ["examples/rooms.ts"], bundle: true, write: false });
   await page.setContent('<style>canvas{width:360px;height:192px}</style><body></body>');
   await page.addScriptTag({ content: example.outputFiles[0].text });

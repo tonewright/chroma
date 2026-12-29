@@ -101,12 +101,15 @@ export const WUWA: {
   /** Width in CSS pixels before vertex taper. The host supplies the base line colour in linear RGB. */
   readonly outline: { readonly taper: typeof TAPER; readonly inside: "soft"; readonly width: number };
   readonly taper: typeof TAPER;
+  /** Gallery, Studio and Neutral in picker order. */
   readonly lighting: readonly [Lighting, Lighting, Lighting];
+  /** Optional camera-relative lighting for outdoor and indoor scenes. */
+  readonly environments: { readonly daylight: Lighting; readonly indoor: Lighting };
 } = {
   body,
   shadings,
   wornBy,
   outline: { taper: TAPER, inside: "soft", width: 0.55 },
   taper: TAPER,
-  lighting: rooms(shadings),
+  ...rooms(shadings),
 };

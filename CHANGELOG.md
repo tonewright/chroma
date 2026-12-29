@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Daylight and Indoor to `WUWA.environments`. Each pairs camera-relative lights
+  with exposure and colour balance. The three inspection rooms retain their order.
 - Classic skin uses a mask-weighted shadow ramp, warm transition, reflected fill
   and two highlight widths. The mesh normal stabilises the light boundary while
   the normal map retains fine highlights.

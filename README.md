@@ -40,12 +40,14 @@ npm run browser
 npm run example
 ```
 
-The [example](examples/rooms.ts) renders skin and cloth samples to `local/rooms.png`.
+The [example](examples/rooms.ts) renders the same skin and cloth samples to
+`local/rooms.png`, `local/daylight.png` and `local/indoor.png`.
 It runs offline after installation and needs no character files.
 For your application, pin Chroma to a Git revision and resolve its
 `@tonewright/scena` peer to the same instance that creates the viewer.
-Use [Scena 6c0a80e](https://github.com/tonewright/scena/tree/6c0a80e09c35ef844977e540a830a654506b90eb)
-or a compatible revision with silhouette and contact shadow queries. Earlier 0.1.x revisions lack these functions.
+Use [Scena f4184ed](https://github.com/tonewright/scena/tree/f4184edb418a244274ee4d5fe161e9b11b8b2c71)
+or a compatible revision with silhouette and contact shadow queries, exposure and
+RGB balance. Earlier 0.1.x revisions can silently ignore the colour adjustments.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
 
 ## Choose a material
@@ -70,6 +72,10 @@ Register `WUWA.shadings` with the viewer. Pass the material on the draw and the 
 `light`, `scene` and `finish` on the frame. Set `outline` on the frame to use the profile's filtered
 strokes. Its base colour is linear RGB. Choose Gallery, Studio or Neutral from `WUWA.lighting`.
 Gallery is the default. All three keep the rim light on the surface and omit the outer glow.
+
+For a high outdoor key or warm side light, use `WUWA.environments.daylight` or
+`WUWA.environments.indoor`. Each has the same `Lighting` shape as an inspection room.
+Keep the light, material parameters and finish together when switching environments.
 
 When a fit has maps but lacks part metadata, use the conservative classic body selector.
 

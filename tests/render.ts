@@ -54,8 +54,20 @@ async function draw() {
     const muted = await render(studio, body("mask", zero));
     const cloth = await render(studio, body("cloth"));
     const unlit = await render(studio, body(), "unlit");
+    const scenes = [];
+    for (const room of Object.values(WUWA.environments)) {
+      const first = await render(room, body());
+      const { bloom } = room.finish;
+      const plain = { ...room, finish: { bloom } };
+      scenes.push({
+        skin: changes(first, await render(plain, body())),
+        cloth: changes(await render(room, body("cloth")), await render(plain, body("cloth"))),
+        unlit: changes(unlit, await render(room, body(), "unlit")),
+        replay: changes(first, await render(room, body())),
+      });
+    }
     return {
-      colours,
+      scenes, colours,
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(studio, fit)),
       scattering: changes(part, muted),

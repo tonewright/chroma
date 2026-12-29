@@ -45,6 +45,13 @@ each shading reads. Build these tables once. The host passes a room by reference
 can draw its sRGB backdrop behind the canvas. A captured transparent frame excludes
 that backdrop.
 
+The three inspection rooms have stable positions in `WUWA.lighting`. Named
+environments live separately so hosts can opt in without changing picker entries or
+saved room indices. Both use the same binding function. Their beams follow the
+camera. Chroma selects the exposure and balance, and Scena applies them to the
+complete frame. Applying them in individual materials would leave outlines and
+reflections inconsistent.
+
 Lighting is evaluated in linear space. Scena supplies the light directions, shadow
 visibility and occlusion. The [edge response](../src/wuwa/edges.ts)
 uses Scena's visible depth through two shading functions. Scena also filters inner

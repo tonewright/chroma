@@ -32,7 +32,7 @@ test("mapped materials, round faces and hair keep distinct bindings", () => {
   assert.equal(mapped.values.since3, 1);
   assert.equal(wornBy({ kind: "Hair", family: 0 }, {}).values.family, 2);
   assert.deepEqual(wornBy({ kind: "Eye", sphere: [1, 2, 3, 4] }, {}).values.ball, [1, 2, 3, 1]);
-  for (const preset of WUWA.lighting) {
+  for (const preset of [...WUWA.lighting, ...Object.values(WUWA.environments)]) {
     for (const look of WUWA.shadings) assert.ok(preset.scene[look.name]);
   }
 });
@@ -63,4 +63,15 @@ test("the character preview opens in its own Gallery and keeps a fine tapered st
   assert.equal(WUWA.outline.width, 0.55);
   assert.equal(WUWA.outline.taper, WUWA.taper);
   assert.equal(WUWA.outline.inside, "soft");
+});
+
+test("scene lighting leaves the inspection rooms in their original order", () => {
+  assert.equal(WUWA.lighting.length, 3);
+  const { daylight, indoor } = WUWA.environments;
+  assert.ok(daylight.finish.exposure > indoor.finish.exposure);
+  assert.notDeepEqual(daylight.light.key.to, indoor.light.key.to);
+  for (const room of [daylight, indoor]) {
+    assert.equal(room.finish.bloom.halo, 0);
+    assert.equal(room.finish.balance.length, 3);
+  }
 });

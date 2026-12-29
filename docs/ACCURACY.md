@@ -62,6 +62,19 @@ the silhouette and cannot cast a contact shadow. The outline uses a material
 program in the existing outline pass. Hidden surfaces and off-screen occluders are absent
 from the depth queries. Thin intersections can still shimmer or show bands at grazing angles.
 
+## Scene lighting
+
+Daylight uses a high key from the left with cool sky light. Indoor uses a lower
+warm key from the right and a cooler fill. These are preview estimates. Both
+use Scena's default tone curve and restrict bloom to the surface. The CSS
+background stays outside the colour adjustments.
+
+To isolate grading, keep the same light, scene parameters and bloom settings.
+Omit `finish.exposure` and `finish.balance` for the control. One stop doubles
+linear light. RGB balance scales the channels independently before bloom and
+tone mapping. The WebGL test compares both settings on skin and cloth, checks
+unlit pixels and restores the original frame byte for byte.
+
 ## Comparing builds
 
 1. Hold geometry, pose, skin, map levels, camera, lights, resolution and exposure fixed.
