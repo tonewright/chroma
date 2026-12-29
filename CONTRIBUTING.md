@@ -55,8 +55,9 @@ assets, extracted code, private captures, local file paths and credentials out o
 commits, reports and screenshots. Review the [security policy](SECURITY.md) before
 reporting a sensitive problem.
 
-Every pull request into `main` needs one approval, resolved conversations and passing Windows
-and Ubuntu checks. New commits dismiss stale approvals.
+Changes to `main` and `release/*` require a pull request with one approval, resolved
+conversations and passing Windows and Ubuntu checks. New commits dismiss stale approvals.
+Use a feature branch to push revisions during review.
 
 For a new material, document what it reads, its colour spaces and the fallback
 when an input is absent. Include a neighbouring material that must remain unchanged.
