@@ -24,6 +24,7 @@ The package is consumed from Git. Publishing to a package registry is disabled.
 ```sh
 npm test
 npm run browser
+npm run bench:check
 npm pack --dry-run
 ```
 
@@ -34,6 +35,9 @@ draws must match byte for byte within a run. For a strict hardware check, instal
 the full browser with `npx playwright-core install chromium` and run
 `npm run browser -- --gpu` (X11 on Linux). Both modes report the browser and renderer
 in a single JSON record. Compare results within each backend.
+
+The [layered character benchmark](bench/README.md) checks playback on SwiftShader
+with `npm run bench:check`. Run `npm run bench` with full Chromium for GPU timings.
 
 Use `npm run example` to draw the material samples. Inspect the result and explain
 any intentional image change. A release review also needs a native viewer on each

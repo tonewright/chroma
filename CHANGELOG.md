@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a repeatable, asset-free benchmark for layered character materials on Scena.
+
 - Keep strand and weave highlights stable when a placement changes mesh units.
 - Use emissive materials under scene-aware layers without sending undeclared room values.
 - Expose `ChromaError.code` and concise JSON diagnostics for invalid material inputs.

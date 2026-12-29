@@ -1,0 +1,49 @@
+# Layered character benchmark
+
+Run from the [development checkout](../CONTRIBUTING.md). The benchmark builds a synthetic
+character in memory. It uses Scena's public viewer and Chroma's compiled materials. No
+external models, network requests or application integrations are needed.
+
+| Command | Renderer | What it checks |
+| --- | --- | --- |
+| `npm run bench:check` | SwiftShader | Small offline replay for CI |
+| `npm run bench` | Local GPU | Full replay, GPU timestamps and page submission time |
+
+Install Chromium with `npx playwright-core install chromium` for hardware runs. Linux needs
+an X11 display. A software fallback, missing timer or interrupted GPU clock fails the run.
+Keep the machine on power, close competing GPU workloads and alternate revisions when
+comparing results. Record both Git revisions, browser version and renderer.
+
+## Workload
+
+The mesh contains 38 draw ranges, 126,198 vertices and 237,120 triangles. Two bones move
+the hair and sheer fabric. Eight generated texture sheets exercise face distance, eye
+detail, hair highlights, skin, satin and trim. An emissive ornament lights the cloth.
+
+| Case | What changes |
+| --- | --- |
+| `plain` | Scena's plain shading with the same geometry, camera, Daylight light and finish |
+| `unmarked` | Chroma Daylight with foreground and detail tags removed |
+| `daylight` | Full materials with fringe, eye detail and screen-space shadows |
+| `indoor` | Same layered materials in Indoor lighting |
+
+The two controls measure different work. Compare Daylight with unmarked to estimate the
+cost of layer tags. Comparing Daylight with plain includes the material and texture changes.
+
+Before timing, the runner checks that the character draws and that each control, including
+removing only the eye tags, changes pixels. It restores Daylight after the controls and
+after each timed round. Every byte must match the reference captured on that backend.
+This checks replay stability within a run. Lighting accuracy needs separate visual review.
+
+## Measurements
+
+The hardware run renders at 1200 × 900 with a pixel scale of 1.25. Each of four rounds
+rotates the case order. Each case measures 48 frames apiece at rest, in orbit, with a pose
+and under a moving key light. Each motion gets a priming draw outside the queries.
+Captures and pixel comparisons happen outside the timed batches.
+
+A successful GPU run replaces `local/bench/character-<platform>.json`. Keep a copy before
+switching revisions. The report includes renderer, browser, workload size, per-frame GPU
+milliseconds, median and nearest-rank p95 by case and motion. Each batch also includes
+mean page submission time per frame. Submission can include driver backpressure. Neither
+measurement includes presentation or establishes an interactive frame rate.

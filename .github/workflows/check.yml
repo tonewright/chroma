@@ -19,4 +19,5 @@ jobs:
       - run: npx playwright-core install --with-deps chromium-headless-shell
       - run: npm test
       - run: npm run browser
+      - run: npm run bench:check
       - run: npm pack --dry-run

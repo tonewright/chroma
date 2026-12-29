@@ -9,7 +9,7 @@ export async function run(code, draw, viewport) {
     ? ["--enable-gpu", "--ignore-gpu-blocklist", "--disable-software-rasterizer"]
     : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
   if (hardware && process.platform === "linux") args.push("--ozone-platform=x11", "--use-gl=angle", "--use-angle=gl");
-  let renderer, version;
+  let renderer, version, report;
   try {
     const browser = await chromium.launch({ channel: hardware ? "chromium" : undefined, args });
     try {
@@ -30,12 +30,12 @@ export async function run(code, draw, viewport) {
         throw Error("Hardware requested but a software renderer was selected.");
       }
       if (!hardware && !/swiftshader/i.test(renderer)) throw Error("Expected SwiftShader.");
-      await draw(page);
+      report = await draw(page, { version, renderer });
       if (failure) throw failure;
     } finally {
       await browser.close();
     }
-    console.log(JSON.stringify({ level: "info", source: "chroma", code, message: "Render complete.", version, renderer }));
+    console.log(JSON.stringify({ level: "info", source: "chroma", code, message: "Render complete.", version, renderer, ...report }));
   } catch (error) {
     const line = error instanceof Error ? error.message.trim().split(/[\r\n]/, 1)[0] : "Render failed.";
     const message = line.startsWith("browserType.launch:")
