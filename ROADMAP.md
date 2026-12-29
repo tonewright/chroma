@@ -8,13 +8,14 @@ recording can establish how closely one scene matches a game. It is optional for
 | Stage | Scope | How to check it |
 | --- | --- | --- |
 | 2a · Shared materials · Built | One part selector, classic fit adapter and three rooms | Compare bindings and rendered bytes for identical inputs |
-| 2b · Classic skin · In progress | Separate form and normal detail, use the mask to shape the shadow ramp, add warm scattering and skin highlights | Check the same arm, hand and knee at two distances in Gallery, Studio and Neutral. Check neutral masks and unlit views separately |
-| 2c · Screen-space effects · In review | Use directional rim light, contact shadows and filtered outlines | Inspect fixed views of the F5 fit for broken lines between fingers and shadow bands at the thumb. Vary the light and camera on the material samples and verify replay |
-| 2d · Scene lighting | Develop daylight and indoor environments with exposure and colour grading | Compare several directions and intensities. Keep inspection rooms repeatable |
-| 2e · Other surfaces | Refine faces, eyes, hair, cloth, metal and transparent layers | Compare material transitions and layered outfits in motion |
+| 2b · Classic skin · In progress | Blend the cel band with a broader transition and use separate red, green and blue scattering widths. Moving key checked on one fit. Verify a second fit next | Check the hand, elbow and knee at two distances. Compare skin with zero masks, metal and unlit views |
+| 2c · Screen-space effects · Built | Use directional rim light, contact shadows and filtered outlines | Inspect fixed views of the F5 fit for broken lines between fingers and shadow bands at the thumb. Vary the light and camera on the material samples and verify replay |
+| 2d · Scene lighting · In progress | Daylight and Indoor combine filmic highlight roll-off, filtered bloom and directional indirect light. Studio and Daylight key sweeps checked. Verify moving cameras and a second fit next | Check peak detail, contact shading and shimmer from narrow highlights. Keep inspection rooms repeatable |
+| 2e · Other surfaces · In review | Compared face shadows, fringe coverage, iris depth, strand lighting, layered fabrics and local emission on two portraits. Daylight calibration is frozen for review | Check material bindings, replay stability and host integration. Emitter placement and intensity remain estimates |
 
 Changli's Foundation 01 F5 fit is the first private review case. Repeat the checks with
-a second compatible fit and a physical GPU on each platform before generalising the result.
+a second compatible fit before generalising the result. Record the graphics backend
+for Windows and Ubuntu on WSL2. These paths can share a physical GPU.
 Public tests use procedural surfaces and textures.
 
 ### Portrait reference checks
@@ -38,8 +39,8 @@ The reference separates several effects that a single light preset cannot reprod
 | Reference behaviour | Chroma and host inputs | Scena capability |
 | --- | --- | --- |
 | [Face lighting](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/shaders/fragmentShader.glsl#L458-L477) | Head axes in the light's coordinate space, mirrored face distance map, ear mask | Existing per-draw parameters and texture bindings |
-| [Fringe and headwear shadows](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/src/helpers/depth-passes.js#L152-L220) | Identify the participating draws and how each surface responds | Selective depth passes, reused until the camera, geometry, visibility or selection changes |
-| [Eye visibility](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/src/helpers/see-through-bangs.js#L59-L85) | Eye and eyebrow masks, view angle and part roles | A masked intermediate colour target with explicit lifetime and composition order |
+| [Fringe and headwear shadows](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/src/helpers/depth-passes.js#L152-L220) | Identify the participating draws and how each surface responds | Cached foreground coverage in the relief pass |
+| [Eye visibility](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/src/helpers/see-through-bangs.js#L59-L85) | Eye and eyebrow masks, view angle and part roles | Nearest detail mask and multisample coverage. Evaluate a separate colour target if coverage proves insufficient |
 | [Hair bands](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/shaders/fragmentShader.glsl#L628-L687) | Strand coordinates, highlight masks, ramp and view direction | Existing textures and surface parameters where the texture budget permits |
 | [Line weight](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/shaders/vertexShader.glsl#L101-L126) | Per-part colour, minimum width and distance response | Screen-space expansion, taper and antialiasing |
 

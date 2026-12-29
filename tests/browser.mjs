@@ -1,35 +1,90 @@
 import { build } from "esbuild";
-import { chromium } from "playwright-core";
+import { run } from "../tools/browser.mjs";
 import assert from "node:assert/strict";
 
-const { outputFiles } = await build({
-  entryPoints: ["tests/render.ts"], bundle: true, write: false, format: "iife",
-});
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-try {
-  const page = await browser.newPage({ offline: true });
-  const errors = [];
-  page.on("pageerror", e => errors.push(e.message));
+await run("WEBGL_CHECK", async page => {
+  const { outputFiles } = await build({
+    entryPoints: ["tests/render.ts"], bundle: true, write: false, format: "iife",
+  });
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: outputFiles[0].text });
   const result = await page.evaluate(() => window.result);
-  console.log(result);
-  assert.deepEqual(errors, []);
   assert.equal(result.glError, 0);
+  const { portrait, face, fringe, costumes } = result;
+  assert.equal(costumes.layered, 0, "A neutral scene layer must preserve emission");
+  assert.equal(costumes.scaled, 0, "Placement scale must preserve the weave");
+  assert.equal(portrait.scaled, 0, "Placement scale must preserve strand highlights");
+  assert.ok(costumes.satin && costumes.trim, "Fabric must respond on both textile and trim");
+  assert.ok(costumes.core > 5, "Emissive cores should add light independently of the key");
+  assert.ok(costumes.reflected > 5, "Polished trim should reflect sky light even with the key off");
+  assert.ok(costumes.front > costumes.rear + 5, "Receiver orientation must attenuate light across a fold");
+  assert.ok(costumes.local > 5 && costumes.remote === 0, "Spill must stop at its radius");
+  assert.ok(costumes.alpha > 0 && costumes.alpha < 255, "Sheer fabric should preserve partial coverage");
+  for (const control of ["skin", "emitter", "inspection", "tips", "unlitCore"]) assert.equal(costumes[control], 0, control);
+  assert.ok(fringe.revealed > 0, "Front hair should reveal part of a marked iris");
+  assert.ok(fringe.shadow > 0, "A foreground lock should shade a mapped face");
+  assert.equal(fringe.profile, 0, "The iris must stay covered in profile");
+  assert.equal(fringe.inspection, 0, "Inspection should preserve the original coverage");
+  for (const effect of ["accent", "strand", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
+  for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, control);
+  assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
+  const [red, green, blue] = portrait.ribbon;
+  assert.ok(blue > red + 65 && green > red + 30, "A broad highlight should preserve blue hair pigment");
+  const [coolRed, coolGreen, coolBlue] = portrait.pale;
+  assert.ok(coolGreen > coolRed + 55 && coolBlue > coolGreen, "Sky light should preserve pale cyan under the key");
+  const [pupil, arc] = portrait.irisDepth;
+  assert.ok(pupil < 100 && arc > pupil + 90, "The recessed pupil must stay dark under a bright lower arc");
+  const [irisRed, , irisBlue] = portrait.irisArc;
+  assert.ok(irisBlue > 170 && irisBlue > irisRed + 60, "A shaded iris should retain a bright, coloured lower arc");
+  const [lower, upper] = portrait.underLight;
+  assert.ok(lower > upper + 5, "Sky light through a mapped iris should favour the lower arc");
+  assert.ok(portrait.eyeSky > 5 && portrait.hairSky > 5, "Sky reflections should remain with the key off");
+  const [away, toward] = portrait.wrap;
+  assert.ok(toward > away + 10, "Transmission must favour the side facing the rear key");
+  assert.ok(portrait.backlit > 5, "Mapped locks should pick up light from behind");
+  assert.ok(face.bounce[0] > face.bounce[1] && face.bounce[1] > 0, "Ground light should add a warm return in shade");
+  assert.ok(face.cheekRight < -5 && face.cheekLeft > 5, "A cheek accent should follow the shadow side");
+  assert.equal(face.cheekRear, 0, "A rear key should leave the cheek in shade");
+  assert.ok(face.rimRight > 5 && face.rimLeft < -5, "A low key behind the face must pick out the lit side of a raised feature");
+  assert.ok(face.noseRight > 5 && face.noseLeft < -5, "The secondary threshold must follow the side of the key");
+  const depth = face.noseRight / face.right;
+  assert.ok(depth > 0.6 && depth < 1, "The nose should cast a distinct, partial shadow on lit skin");
+  assert.ok(face.ripple <= 4, "One-code steps must not turn into visible bands on the cheek");
+  assert.ok(face.variation <= 2 && face.spread <= 5, "A painted face must not pick up a second geometric terminator");
+  const [dark, edge, lit] = face.crossing;
+  assert.ok(dark + 5 < edge && edge + 5 < lit, "The painted threshold must have a soft transition");
+  assert.ok(face.right > 0 && face.left < 0, "Crossing the face must exchange the lit and shaded sides");
+  assert.ok(face.head > 0, "Turning the head must move the shadow with a fixed key");
+  for (const control of ["frontal", "disabled", "overhead", "excluded", "unlit", "replay"]) assert.equal(face[control], 0, control);
   assert.ok(result.count > 1000, "The preview must cover part of the panel");
   assert.equal(new Set(result.colours).size, 3);
   assert.equal(result.fitDifferences, 0, "Fit and part selection must agree on every RGBA byte");
+  const { widths, withoutKey, metal, skinStep, clothStep } = result.profile;
+  assert.equal(withoutKey, 0, "Scattering must vanish when the key is black");
+  assert.ok(skinStep > 0 && skinStep < clothStep, "Skin must soften the cel boundary");
+  assert.equal(metal, 0, "A fully metallic texel must suppress skin scattering");
+  assert.ok(widths[0] > widths[1] && widths[1] > widths[2] && widths[2] > 0,
+    "Scattering must reach farthest in red and least in blue");
   assert.ok(result.scattering > 0, "Scattering must change the transition");
   assert.ok(result.greenOnSkin > 0, "The ramp weight must affect skin");
   assert.equal(result.greenOnCloth, 0, "Skin ramp weight must leave cloth alone");
   assert.equal(result.override, 0, "A constant zero skin fraction must override the mask");
   assert.ok(result.normalDetail > 0, "Highlights must respond to the normal map");
   assert.equal(result.unlitDifferences, 0, "Texture inspection must ignore the mask");
+  assert.equal(result.scenes.length, 2);
+  for (const scene of result.scenes) {
+    assert.ok(scene.ground > 0, "Ground light must reach the skin");
+    assert.ok(scene.fill > 0, "Indirect fill must reach the skin");
+    assert.ok(scene.tone > 0, "The filmic curve must affect displayed colours");
+    assert.ok(scene.skin > 0 && scene.cloth > 0, "Scene grading must affect both skin and cloth");
+    assert.equal(scene.unlit, 0, "Scene grading must leave inspection colours alone");
+    assert.equal(scene.replay, 0, "Restoring scene lighting must reproduce every byte");
+  }
   const example = await build({ entryPoints: ["examples/rooms.ts"], bundle: true, write: false });
   await page.setContent('<style>canvas{width:360px;height:192px}</style><body></body>');
   await page.addScriptTag({ content: example.outputFiles[0].text });
   const effects = await page.evaluate(async () => {
-    const { draw, capture, rooms } = await window.preview;
+    const { draw, capture, rooms, environments } = await window.preview;
     const room = rooms[1];
     const shot = async (preset, angle = 0, light = preset.light) => {
       draw(preset, angle, light);
@@ -46,12 +101,30 @@ try {
     }
     const exterior = await spill(gallery.finish.bloom.halo);
     const control = await spill(1);
-    const first = await shot(room);
-    function changed(next) {
-      let count = 0;
-      for (let i = 0; i < first.length; i++) if (first[i] !== next[i]) count++;
-      return count;
+    const highlights = [];
+    for (const preset of Object.values(environments)) {
+      const finish = { ...preset.finish, exposure: preset.finish.exposure + 1.25 };
+      const bright = await shot({ ...preset, finish });
+      const dry = await shot({ ...preset, finish: { ...finish, bloom: undefined } });
+      let interior = 0, spill = 0;
+      for (let i = 3; i < dry.length; i += 4) {
+        if (!dry[i] && bright[i]) spill++;
+        if (dry[i] === 255 && bright[i - 3] > dry[i - 3]) interior++;
+      }
+      highlights.push({ interior, spill });
     }
+    const first = await shot(room);
+    function difference(left, right) {
+      let count = 0, peak = 0;
+      for (let i = 0; i < left.length; i++) {
+        const delta = Math.abs(left[i] - right[i]);
+        if (delta) count++;
+        peak = Math.max(peak, delta);
+      }
+      return { count, peak };
+    }
+    const changed = next => difference(first, next).count;
+    const repeat = difference(first, await shot(room));
     function withValues(values) {
       const scene = Object.fromEntries(Object.entries(room.scene).map(([k, v]) => [k, { ...v, ...values }]));
       return { ...room, scene };
@@ -61,19 +134,22 @@ try {
     const noReach = await shot(withValues({ contact_reach: 0 }));
     const noContact = await shot(withValues({ contact_strength: 0 }));
     const contact = changed(noContact);
-    const isolated = noReach.every((v, i) => noContact[i] === v);
+    const isolated = difference(noReach, noContact);
     const turned = changed(await shot(room, -0.15));
     const key = { ...room.light.key, to: [-0.65, 0.4, 0.53] };
     const relit = changed(await shot(room, 0, { ...room.light, key }));
-    return { exterior, control, rim, band, isolated, contact, turned, relit, replay: changed(await shot(room)) };
+    return { highlights, exterior, control, rim, band, isolated, contact, turned, relit, repeat, replay: difference(first, await shot(room)) };
   });
-  console.log(effects);
   for (const effect of ["rim", "band", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
+  for (const { interior, spill } of effects.highlights) {
+    assert.ok(interior > 0, "Bright material must bloom");
+    assert.equal(spill, 0, "Scene bloom must stay inside the silhouette");
+  }
   assert.ok(effects.control > 0, "The bright fixture must be able to produce an outer halo");
   assert.equal(effects.exterior, 0, "Bloom must leave the empty background transparent");
-  assert.ok(effects.isolated, "Disabling contacts must preserve ambient occlusion");
-  assert.equal(effects.replay, 0, "Restoring the original light and camera must restore the frame");
-  assert.deepEqual(errors, []);
-} finally {
-  await browser.close();
-}
+  const checks = { repeat: "Repeated draw", isolated: "Contact isolation", replay: "Restored scene" };
+  for (const [name, label] of Object.entries(checks)) {
+    const { count, peak } = effects[name];
+    assert.equal(count, 0, `${label} differs in ${count} channel(s), peak delta ${peak}.`);
+  }
+});

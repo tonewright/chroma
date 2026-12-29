@@ -1,5 +1,14 @@
 # How Chroma draws a part
 
+## Handling invalid input
+
+`wornBy` rejects invalid material combinations and measurements with `ChromaError`,
+a `RangeError` with a stable `code`. Catch it when binding materials. For example,
+`MISSING_MASK` means the skin response needs a light map. A host that needs a log
+can serialize the error once to get `level`, `source`, `code` and `message`. Chroma
+does no logging while selecting or drawing materials. `classicBody` still returns
+`undefined` when the available evidence cannot identify a classic material.
+
 ## Boundaries
 
 The host decodes a mesh and its textures, selects a profile and uploads the resources.
@@ -24,14 +33,27 @@ The [public entry point](../src/index.ts) exposes the Wuthering Waves profile an
 The game-specific code lives in [src/wuwa](../src/wuwa).
 
 - [profile.ts](../src/wuwa/profile.ts) selects a shading. An explicit hair role takes
-  precedence over a guess based on a light map. A face or eye uses its fitted sphere
-  when available. Mapped bodies use the region recipe, even while a table is missing.
+  precedence over a guess based on a light map. Mapped bodies use the region recipe,
+  even while a table is missing.
+- [face.ts](../src/wuwa/face.ts) validates the head axes and evaluates the face shadow
+  threshold. Faces and eyes share a rounded fallback. Only a face binds the distance map.
+- [eye.ts](../src/wuwa/eye.ts) shades an eye with an explicit iris texture.
+  [hair.ts](../src/wuwa/hair.ts) interprets the hair sheet and the tangent frame.
+  Both share the surface and lighting functions in the material recipes.
+- [costume.ts](../src/wuwa/costume.ts) defines classic fabric highlights, trim,
+  emissive surfaces and bounded light spill. The host supplies any effect geometry,
+  its pose and the emitter position relative to each receiving mesh.
 - [fit.ts](../src/wuwa/fit.ts) accepts a more limited input. It requires a tangent
   frame, three named textures, zero light-map blue and constant normal-map blue and alpha.
   This predicts a compatible layout. It cannot identify a shader permutation.
 - [materials.ts](../src/wuwa/materials.ts) declares the Scena recipes and common lighting
   operations. [classic.ts](../src/wuwa/classic.ts) supplies only the classic body's extra
   surface facts and response. No character name or local texture enters the shader.
+
+The host identifies a front hair draw and supplies posed axes. Chroma selects
+the screen roles, strand lighting, fringe shadow and reveal amount. Scena owns
+the depth queries, cached detail mask and multisample coverage. Pass through
+the [screen roles](ACCURACY.md#fringe-and-eye-visibility) on the material.
 
 A host supplies the base map and coverage policy. Use sRGB for base colour and linear
 sampling for normal, mask and region data. Texture IDs refer to the current viewer.
@@ -44,6 +66,15 @@ A second application can supply different IDs for the same roles.
 each shading reads. Build these tables once. The host passes a room by reference and
 can draw its sRGB backdrop behind the canvas. A captured transparent frame excludes
 that backdrop.
+
+The three inspection rooms have stable positions in `WUWA.lighting`. Named
+environments live separately so hosts can opt in without changing picker entries or
+saved room indices. Both use the same binding function. Their beams follow the
+camera. In Daylight and Indoor the sky and ground follow world up, so rolling
+the camera cannot swap light from above and below. Chroma sets the light
+response, exposure, balance, tone curve and bloom. Scena applies the finish to
+the complete frame. Applying them in individual materials would leave outlines and
+reflections inconsistent.
 
 Lighting is evaluated in linear space. Scena supplies the light directions, shadow
 visibility and occlusion. The [edge response](../src/wuwa/edges.ts)

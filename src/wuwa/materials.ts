@@ -1,15 +1,13 @@
 import { shading } from "@tonewright/scena";
 import { edges, stroke } from "./edges.js";
+import { faceShade, rounded } from "./face.js";
+import { eyeShade } from "./eye.js";
+import { hairShade, hairSurface } from "./hair.js";
 import { classic } from "./classic.js";
 
 // What the lit pass is tuned by, the same for every part.
 const TUNED = `
 const float LIT_FALL = 0.675;
-const float HAIR_PAINTED = 0.35;
-const float HAIR_TIGHT = 42.0;
-const float HAIR_SECOND = 14.0;
-const float HAIR_SHIFT = 0.28;
-const float HAIR_STRENGTH = 0.70;
 const float SHEEN_TIGHT = 20.0;
 const float SHEEN_STRENGTH = 0.05;
 const float SKIN_TIGHT = 18.0;
@@ -49,7 +47,7 @@ void surface(inout Surface s, Light l) {
   // Below 3.0 the normal map's alpha is roughness whole; from 3.0 on it is split at 0.9.
   if (bumped && (material.sheet & 2) != 0) {
     facts.rough = material.since3 != 0 ? min(packed.a, 0.9) / 0.9 : packed.a;
-    facts.zone = max(facts.zone, 1.0 - facts.rough);
+    if (!has_light || material.family != 2) facts.zone = max(facts.zone, 1.0 - facts.rough);
     facts.responds = 1.0;
   }
 ${facts}
@@ -70,18 +68,39 @@ vec3 scatter_band(float ndl, float skin) {
   return mix(SUBSURFACE, SKIN_SUBSURFACE, skin) * glow;
 }
 
+vec3 room_light(Surface s) {
+  if (!has_room) return vec3(0.0);
+  float grazing = 1.0 - abs(dot(s.normal, s.toward));
+  vec3 sample_colour = texture(room, s.normal.xy * 0.5 + 0.5).rgb;
+  return sample_colour * s.colour * (MATCAP_STRENGTH * mix(1.0, MATCAP_GRAZE, grazing));
+}
+
 vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
-  vec3 ambient = mix(l.ground, l.sky, s.normal.y * 0.5 + 0.5);
+  vec3 form = facts.form_normal;
+  float up = scene.environment != 0 ? dot(form, l.up) : s.normal.y;
+  vec3 ambient = mix(l.ground, l.sky, up * 0.5 + 0.5);
   float deep = smoothstep(scene.deep - scene.deep_softness, scene.deep + scene.deep_softness, ndl);
   vec3 dark = ambient * mix(scene.shadow, scene.shadow_warm, skin) * mix(1.0 - scene.deep_depth, 1.0, deep);
-  vec3 bounce = mix(l.fill_colour, scene.bounce_warm, skin) * 0.22 * max(dot(s.normal, l.fill), 0.0);
+  vec3 bounce;
+  if (scene.environment != 0) {
+    // Broad fill from the open side and a warm return from the ground under the key.
+    float facing = max(0.0, dot(form, l.fill) * 0.65 + 0.35);
+    vec3 fill = l.fill_colour * mix(vec3(1.0), scene.bounce_warm, skin * 0.55);
+    float down = 0.5 - 0.5 * up;
+    vec3 ground = l.ground * l.key_colour * max(dot(l.key, l.up), 0.0);
+    bounce = fill * (0.38 * facing * facing) + ground * (0.48 * down * down);
+    ambient *= 0.65;
+    dark *= 0.82;
+    day *= 0.64 + 0.36 * clamp(ndl, 0.0, 1.0);
+  } else {
+    bounce = mix(l.fill_colour, scene.bounce_warm, skin) * 0.22 * max(dot(s.normal, l.fill), 0.0);
+  }
   vec3 lit = s.colour * (mix(dark, ambient + l.key_colour * 0.82, day) + bounce);
 
   float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
   lit = lit * open + edge_light(s, l, day, open * open);
   lit += s.colour * scatter * (SUBSURFACE_STRENGTH * skin * open);
-  if (has_room) lit += texture(room, s.normal.xy * 0.5 + 0.5).rgb * s.colour * (MATCAP_STRENGTH * mix(1.0, MATCAP_GRAZE, 1.0 - abs(dot(s.normal, s.toward))));
-  return lit;
+  return lit + room_light(s);
 }
 
 vec3 highlight(Surface s, Light l, float skin, float metal) {
@@ -115,7 +134,7 @@ const shared = {
   outline: stroke,
   facts: { form_normal: "vec3", skin: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
   scene: {
-    rim_width: "float", contact_reach: "float", contact_strength: "float", diffuse_occlusion: "float",
+    environment: "int", rim_width: "float", contact_reach: "float", contact_strength: "float", diffuse_occlusion: "float",
     shadow: "vec3", shadow_warm: "vec3", bounce_warm: "vec3", rim_colour: "vec3", rim_strength: "float", back_strength: "float",
     round: "float", terminator: "float", softness: "float", deep: "float", deep_softness: "float", deep_depth: "float",
   },
@@ -133,7 +152,8 @@ const MASKED = "  if (has_light && material.family == 0) facts.skin = clamp(lit.
 /** Classic body shading and the fallback for an unclassified part. */
 export const body = shading({
   ...shared, name: "wuwa.body", textures,
-  values: { ...values, scattering: "vec3", skin_scattering: "vec3", skin_control: "vec3" },
+  values: { ...values, scattering: "vec3", skin_scattering: "vec3", skin_control: "vec3",
+    fabric: "int", source_ball: "vec4", spill: "vec3" },
   facts: { ...shared.facts, ...classic.facts },
   surface: surface(MASKED + classic.afterNormalMap),
   shade: `${TOON}\n${classic.shade}`,
@@ -162,43 +182,28 @@ ${surface(`${MASKED}
   shade: plainly,
 });
 
-/** A face or an eye, its terminator drawn as if on the ball it was fitted: `ball` is its centre in the mesh's numbers, and 1, or zeros. */
+/** Faces and eyes without iris detail share a rounded fallback. Only a face binds a shadow threshold. */
 export const face = shading({
-  ...shared, name: "wuwa.face", textures, values: { ...values, ball: "vec4" }, until: "wuwa.body",
+  ...shared, name: "wuwa.face", textures: [...textures, "face_distance"],
+  values: { ...values, ball: "vec4", head_forward: "vec3", head_right: "vec3", contour: "int" }, until: "wuwa.body",
   surface: surface(MASKED),
-  shade: `${TOON}
-vec3 shade(Surface s, Light l) {
-  vec3 way = material.ball.w > 0.0 ? normalize(mix(s.normal, normalize(s.eye - to_eye(material.ball.xyz)), scene.round)) : s.normal;
-  float ndl = dot(way, l.key);
-  float day = terminated(ndl) * visibility_at(l, ndl);
-  return toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin)) + smooth_shine(s, l, day);
-}`,
+  shade: TOON + rounded + faceShade,
 });
 
-/** Hair: two bands along the strand, and the strip its light map paints. */
-export const hair = shading({
-  ...shared, name: "wuwa.hair", textures, values, until: "wuwa.body",
-  facts: { ...shared.facts, painted: "float" },
-  surface: surface("  facts.hair = 1.0; facts.painted = lit.g;"),
-  shade: `${TOON}
-float band(vec3 along, vec3 half_way) {
-  float d = dot(along, half_way);
-  return sqrt(max(1.0 - d * d, 0.0));
-}
+/** Optional iris detail uses its own shader so a face never pays for a second map. */
+export const eye = shading({
+  ...shared, name: "wuwa.eye", textures: [...textures, "eye_detail"],
+  values: { ...values, ball: "vec4" }, until: "wuwa.face",
+  surface: surface("  facts.skin = 0.0;"),
+  shade: TOON + rounded + eyeShade,
+});
 
-vec3 shade(Surface s, Light l) {
-  float ndl = dot(s.normal, l.key);
-  float day = terminated(ndl) * visibility_at(l, ndl);
-  vec3 lit = toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin));
-  if (facts.responds < 0.5 || dot(s.tangent.xyz, s.tangent.xyz) < 1e-8) return lit + smooth_shine(s, l, day);
-  vec3 strand = normalize(s.tangent.xyz);
-  vec3 half_way = normalize(l.key + s.toward);
-  vec3 high = highlight(s, l, facts.skin, facts.metal);
-  float first = pow(band(normalize(strand + s.normal * HAIR_SHIFT), half_way), HAIR_TIGHT);
-  float second = pow(band(normalize(strand - s.normal * HAIR_SHIFT), half_way), HAIR_SECOND);
-  float painted = facts.painted;
-  return lit + ((high * first + high * s.colour * second * 0.6) * facts.zone * HAIR_STRENGTH + high * painted * HAIR_PAINTED) * day * opened();
-}`,
+/** Hair along the V direction. Red paints accents and green controls strand reflection. */
+export const hair = shading({
+  ...shared, name: "wuwa.hair", textures, values: { ...values, head_forward: "vec3" }, until: "wuwa.body",
+  facts: { ...shared.facts, painted: "float" },
+  surface: surface(hairSurface),
+  shade: TOON + hairShade,
 });
 
 /** Vertex green controls outline width. */

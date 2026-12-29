@@ -15,10 +15,17 @@ vec3 edge_light(Surface s, Light l, float day, float open) {
   return open * (rim * l.back_colour * (1.0 - 0.55 * day) + back * grazing * grazing);
 }
 
+float contact_at(Light l) {
+  if (scene.contact_strength <= 0.0) return 0.0;
+  return contact_shadow(l.key, scene.contact_reach) * scene.contact_strength;
+}
+
+float shadow_at(float ndl) {
+  return (1.0 - reaches(ndl)) * SHADOW_DEPTH;
+}
+
 float visibility_at(Light l, float ndl) {
-  float shade = 1.0 - reaches(ndl);
-  float contact = scene.contact_strength > 0.0 ? contact_shadow(l.key, scene.contact_reach) : 0.0;
-  return 1.0 - max(shade * SHADOW_DEPTH, contact * scene.contact_strength);
+  return 1.0 - max(shadow_at(ndl), contact_at(l));
 }
 `;
 
@@ -26,5 +33,8 @@ float visibility_at(Light l, float ndl) {
 export const stroke = `
 vec3 outline(Surface s, vec3 line) {
   vec3 pigment = s.colour * mix(vec3(0.055, 0.045, 0.095), vec3(0.19, 0.066, 0.085), facts.skin);
-  return mix(line, pigment, 0.82);
+  // Limit contrast changes where a narrow strand crosses several texels.
+  float variation = length(fwidth(s.colour));
+  float stable = smoothstep(0.08, 0.42, variation) * facts.hair;
+  return mix(line, pigment, 0.82 - 0.46 * stable);
 }`;

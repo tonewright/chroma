@@ -24,6 +24,9 @@ Keep host IDs, game build identifiers and filenames out of material selection.
   Keep imports acyclic and files under 500 lines of code. Give each module one subject.
 - Expose the public API through `src/index.ts`. Explain inputs, units, defaults and
   failure behaviour in caller terms. Private comments explain why a constraint exists.
+- Name non-obvious constants or explain their units and purpose inline. Leave obvious arithmetic alone.
+- Throw `ChromaError` with a stable code and short message for invalid inputs. Log once at the handling
+  boundary as JSON with `level`, `source`, `code` and `message`. Omit payloads and stacks.
 - Follow the surrounding formatting. Keep diffs focused and dependencies few.
 - Treat frames, rooms, textures and bindings as immutable. Construct shadings and light
   tables once. Avoid per-frame work, synchronous GPU queries and redundant texture reads.

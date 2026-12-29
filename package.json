@@ -28,6 +28,8 @@
     "prepare": "npm run build",
     "test": "npm run build && tsc -p tsconfig.tests.json && node --test tests/*.test.mjs",
     "example": "npm run build && node examples/screenshot.mjs",
+    "bench": "npm run build && node bench/run.mjs --gpu",
+    "bench:check": "npm run build && node bench/run.mjs",
     "browser": "npm run build && node tests/browser.mjs"
   },
   "peerDependencies": {
@@ -39,7 +41,7 @@
     }
   },
   "devDependencies": {
-    "@tonewright/scena": "git+https://github.com/tonewright/scena.git#6c0a80e09c35ef844977e540a830a654506b90eb",
+    "@tonewright/scena": "git+https://github.com/tonewright/scena.git#d30961b65bc994b8f9da00de8b424dccfcf159be",
     "esbuild": "0.25.12",
     "playwright-core": "1.61.0",
     "typescript": "5.9.3"
