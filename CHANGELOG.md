@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Adjust Daylight exposure, fill and bloom. Local spill now follows the
+  receiving surface, and mapped eyes shade the pupil beneath reflections.
+
 - Filter small eye reflections, deepen folds in satin and preserve the
   sky colour through bright hair. Use `values.core` on `WUWA.emissive`
   to add linear RGB light to a pale centre.

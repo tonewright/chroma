@@ -75,8 +75,11 @@ and motion belong to the host.
 
 A classic receiver may also supply `spill` with a finite `centre` in posed
 mesh coordinates, a positive `radius` in scene units and nonnegative linear
-RGB `colour`. Update the centre with the pose. The light falls to zero at
-the radius and affects only that draw. It approximates one nearby source
+RGB `colour`. Update the centre with the pose. The smooth mesh normal
+controls the direct response. A weaker diffuse contribution wraps around
+folds. Both fall to zero at the radius with zero slope. Use a rigid draw
+transform so the radius and distances in eye space agree. The light affects
+only that draw. It approximates one nearby source
 without visibility rays. Keep its radius small to limit light leaking
 through folds. Invalid light values throw a RangeError. Fabric and spill
 on other material families throw an Error.
@@ -145,8 +148,11 @@ reflection, green darkens the rim and blue marks small fixed reflections.
 The fixed reflections receive sky light even under the fringe. A separate
 highlight follows the camera-space key across the iris. The UV footprint
 broadens the moving reflection and reduces its peak on small eyes.
-The upper pupil absorbs more light, while the lower arc picks up a
-tinted return from the ground.
+The upper lid attenuates the iris. A radial mask darkens the pupil
+before adding the reflections, with a filtered boundary at small sizes.
+A lower band picks up a tinted return from the ground and gathers more
+direct light opposite the moving glint. The approximation assumes a
+centred iris. It moves neither the pupil nor the painted texture.
 The fitted sphere controls the light response. Red also strengthens a lower arc
 that receives sky and fill light and fades toward the rim. Dividing the
 squared pigment by its strongest channel preserves colour in dim irises.
@@ -245,7 +251,7 @@ from the depth queries. Thin intersections can still shimmer or show bands at gr
 
 ## Scene lighting
 
-Daylight and Indoor request Scena's `finish.smoothEdges`. The filter
+Daylight and Indoor request Scena's `finish.smoothEdges`. At the pinned revision the filter
 reads up to eight neighbours in the finish pass to soften jagged interior
 edges. It preserves silhouette coverage and can soften isolated highlights.
 Set `smoothEdges: false` on a copy of the finish settings to compare.
@@ -265,7 +271,7 @@ pixels. Bloom stays inside the silhouette. The CSS background is independent.
 
 | Environment | Exposure (stops) | Bloom threshold | Knee half-width | Strength |
 | --- | ---: | ---: | ---: | ---: |
-| Daylight | +0.18 | 1.15 | 0.42 | 0.18 |
+| Daylight | +0.24 | 1.55 | 0.50 | 0.29 |
 | Indoor | -0.24 | 0.78 | 0.29 | 0.22 |
 
 The threshold and knee use exposed linear luminance. Positive knee widths use
@@ -299,7 +305,10 @@ A two-panel test checks directional fringe shading and eye visibility.
 A frontal view reveals part of the iris. Profile and unlit controls stay
 unchanged. A second check bounds the local slope and total variation
 across a mapped cheek to distinguish a smooth fill from a second shadow.
-The material sample test disables rim light and contact shadows separately,
+A mapped iris test compares pupil and lower band brightness under a
+blocked key. The local light test compares opposite receiver directions
+at equal distances and checks the cutoff. The material sample test
+disables rim light and contact shadows separately,
 changes the camera and key light, then checks that restoring the scene restores every byte.
 It cannot measure resemblance to a game.
 

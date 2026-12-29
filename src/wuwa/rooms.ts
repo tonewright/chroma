@@ -50,15 +50,15 @@ const NEUTRAL_RIG: Rig = {
 const DAYLIGHT: Room = {
   name: "Daylight",
   light: {
-    key: { to: [-0.56, 0.79, 0.39], colour: [1.32, 1.22, 1.09] },
-    fill: { to: [0.7, 0.13, 0.45], colour: [0.46, 0.62, 0.93] },
+    key: { to: [-0.56, 0.79, 0.39], colour: [1.38, 1.22, 1.18] },
+    fill: { to: [0.7, 0.13, 0.45], colour: [0.54, 0.66, 1.02] },
     back: { to: [0.43, 0.48, -0.76], colour: [0.84, 1.12, 1.58] },
-    sky: [0.36, 0.48, 0.68],
+    sky: [0.35, 0.49, 0.74],
     ground: [0.25, 0.21, 0.2],
   },
   finish: {
-    tone: "filmic", smoothEdges: true, exposure: 0.18, balance: [0.99, 1, 1.04],
-    bloom: { threshold: 1.15, knee: 0.42, strength: 0.18 },
+    tone: "filmic", smoothEdges: true, exposure: 0.24, balance: [1, 1, 1.08],
+    bloom: { threshold: 1.55, knee: 0.50, strength: 0.29 },
   },
   backdrop: [0.052, 0.089, 0.147],
 };

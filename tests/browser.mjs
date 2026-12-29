@@ -20,6 +20,7 @@ try {
   assert.ok(costumes.satin && costumes.trim, "Fabric must respond on both textile and trim");
   assert.ok(costumes.core > 5, "Emissive cores should add light independently of the key");
   assert.ok(costumes.reflected > 5, "Polished trim should reflect sky light even with the key off");
+  assert.ok(costumes.front > costumes.rear + 5, "Receiver orientation must attenuate light across a fold");
   assert.ok(costumes.local > 5 && costumes.remote === 0, "Spill must stop at its radius");
   assert.ok(costumes.alpha > 0 && costumes.alpha < 255, "Sheer fabric should preserve partial coverage");
   for (const control of ["skin", "emitter", "inspection", "tips", "unlitCore"]) assert.equal(costumes[control], 0, control);
@@ -34,6 +35,8 @@ try {
   assert.ok(blue > red + 65 && green > red + 30, "A broad highlight should preserve blue hair pigment");
   const [coolRed, coolGreen, coolBlue] = portrait.pale;
   assert.ok(coolGreen > coolRed + 55 && coolBlue > coolGreen, "Sky light should preserve pale cyan under the key");
+  const [pupil, arc] = portrait.irisDepth;
+  assert.ok(pupil < 100 && arc > pupil + 90, "The recessed pupil must stay dark under a bright lower arc");
   const [irisRed, , irisBlue] = portrait.irisArc;
   assert.ok(irisBlue > 170 && irisBlue > irisRed + 60, "A shaded iris should retain a bright, coloured lower arc");
   const [lower, upper] = portrait.underLight;

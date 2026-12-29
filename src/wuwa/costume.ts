@@ -79,7 +79,15 @@ vec3 local_spill(Surface s) {
   vec3 delta = to_eye(material.source_ball.xyz) - s.eye;
   float radius = material.source_ball.w;
   vec3 unit_delta = delta / radius;
-  float falloff = max(0.0, 1.0 - dot(unit_delta, unit_delta));
-  return material.spill * s.colour * falloff * falloff;
+  float d2 = dot(unit_delta, unit_delta);
+  // A finite source wraps around shallow folds. Use the unperturbed
+  // normal to avoid sparkle and keep the response finite at its centre.
+  float incident = dot(facts.form_normal, unit_delta) * inversesqrt(d2 + 0.12);
+  float wrap = smoothstep(-0.85, 0.35, incident);
+  // A broad shoulder carries reflected light out from the direct pool.
+  // Both lobes have zero slope at the receiver's cutoff.
+  float pool = max(0.0, 1.0 - d2);
+  float diffuse = 1.0 - smoothstep(0.0, 1.0, d2);
+  return material.spill * s.colour * (0.32 * diffuse + 0.68 * pool * pool * wrap);
 }
 `;

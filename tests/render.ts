@@ -198,10 +198,11 @@ async function draw() {
     }
     async function costumes() {
       texture("veil", [179, 149, 124, 96], true);
-      const spill = { centre: [0, 0, 0], radius: 0.42, colour: [0, 0, 2] } as const;
-      const fabric = (bump: string, mask: string, lit = false, sheer = false) => {
+      const spill = { radius: 0.42, colour: [0, 0, 2] } as const;
+      const fabric = (bump: string, mask: string, lit = false, sheer = false, offset = 0) => {
         const part = wornBy({
-          kind: "Body", fabric: sheer ? "sheer" : "satin", sheet: 3, spill: lit ? spill : undefined,
+          kind: "Body", fabric: sheer ? "sheer" : "satin", sheet: 3,
+          spill: lit ? { ...spill, centre: [0, offset, 0] } : undefined,
         }, { bump, light: mask });
         return part.look.material({
           base: sheer ? "veil" : "colour", values: part.values, textures: part.textures, coverage: part.coverage,
@@ -232,6 +233,8 @@ async function draw() {
         skin: changes(await render(studio, body("open", undefined, "flat", 3)),
           await render(studio, fabric("flat", "open"))),
         local: lit[centre + 2] - dry[centre + 2],
+        front: (await render(studio, fabric("flat", "cloth", true, false, -0.22)))[centre + 2],
+        rear: (await render(studio, fabric("flat", "cloth", true, false, 0.22)))[centre + 2],
         remote: lit[centre + 4 * 50 + 2] - dry[centre + 4 * 50 + 2],
         alpha: veil[centre + 3],
         emitter: changes(await render(studio, source), await render(dark, source)),
@@ -313,6 +316,7 @@ async function draw() {
       const lift = (i: number) => brightIris[i] - plainIris[i];
       const rgb = (pixels: typeof part, i: number) => Array.from(pixels.subarray(i, i + 3));
       const centre = 4 * (96 * 192 + 96);
+      const violet = await render(shade, material("Eye", "red", "violet"));
       const sample = async (x: number) => {
         const frame = await render(key(x), material("Eye", "dark"));
         let peak = 0;
@@ -325,7 +329,8 @@ async function draw() {
       return {
         pale: rgb(await render(WUWA.environments.daylight, material("Hair", "green", "ice")), centre),
         ribbon: rgb(await render(key(0), material("Hair", "green", "azure")), centre),
-        irisArc: rgb(await render(shade, material("Eye", "red", "violet")), highV),
+        irisDepth: [centre, highV].map(i => rgb(violet, i)[2]),
+        irisArc: rgb(violet, highV),
         underLight: [lift(highV), lift(lowV)],
         eyeSky: await skyResponse("Eye", "blue"),
         wrap: [await transmission(sideLight(-0.75)), await transmission(sideLight(0.75))],
