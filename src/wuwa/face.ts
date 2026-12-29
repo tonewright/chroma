@@ -62,7 +62,7 @@ float face_day(Surface s, Light l, out float weight) {
   float direct = side > 0.0 ? face_threshold(s.uv, front.r) : 0.0;
   float mirrored = side < 1.0 ? face_threshold(flipped, back.r) : 0.0;
   float edge = mix(mirrored, direct, side) - angle;
-  float width = max(0.016, 0.5 * fwidth(edge));
+  float width = max(0.012, 0.65 * fwidth(edge));
   weight = front.a * smoothstep(0.06, 0.22, horizontal);
   float day = smoothstep(-width, width, edge);
   if (material.contour == 0) return day;
@@ -78,7 +78,7 @@ float face_day(Surface s, Light l, out float weight) {
   float ridgeWidth = max(0.016, 0.65 * fwidth(ridge));
   float glint = 1.0 - smoothstep(0.014 - ridgeWidth, 0.014 + ridgeWidth, ridge);
   float rear = smoothstep(0.36, 0.60, angle) * (1.0 - smoothstep(0.72, 0.90, angle));
-  return mix(0.72 * rear * strength * glint, 1.0 - 0.62 * strength * relief, day);
+  return mix(0.72 * rear * strength * glint, 1.0 - 0.88 * strength * relief, day);
 }
 
 // Project the foreground silhouette toward the key. Spread the samples
@@ -99,8 +99,8 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   vec3 bounce = ambient * mix(scene.shadow, scene.shadow_warm, facts.skin);
   vec3 fill = l.fill_colour * vec3(0.56, 0.42, 0.40);
   fill *= 1.0 + 0.24 * dot(form, l.fill);
-  vec3 direct = l.key_colour * vec3(1.63, 1.24, 1.39);
-  direct *= 0.90 + 0.10 * dot(form, l.key);
+  vec3 direct = l.key_colour * vec3(2.12, 1.28, 1.70);
+  direct *= 0.94 + 0.06 * dot(form, l.key);
   float open = 1.0 - closed() * scene.diffuse_occlusion * 0.24;
   float facing = clamp(dot(form, s.toward), 0.0, 1.0);
   float edge = 4.0 * day * (1.0 - day);
@@ -112,7 +112,7 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   fill += l.sky * vec3(0.44, 0.22, 0.21) * curve;
   fill += l.ground * scene.bounce_warm * (0.84 * down * down * facts.skin);
   direct *= 1.0 + 0.46 * curve;
-  vec3 warmth = vec3(0.12, 0.034, 0.018) * l.key_colour * facts.skin * edge;
+  vec3 warmth = vec3(0.19, 0.044, 0.052) * l.key_colour * facts.skin * edge;
   vec3 base = s.colour * (bounce + fill + direct * day + warmth);
   return base * open + edge_light(s, l, day, open * open) + room_light(s);
 }

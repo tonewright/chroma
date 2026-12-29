@@ -24,6 +24,10 @@ try {
   for (const effect of ["accent", "strand", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
   for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, control);
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
+  const [red, green, blue] = portrait.ribbon;
+  assert.ok(blue > red + 65 && green > red + 30, "A broad highlight should preserve blue hair pigment");
+  const [irisRed, , irisBlue] = portrait.irisArc;
+  assert.ok(irisBlue > 170 && irisBlue > irisRed + 60, "A shaded iris should retain a bright, coloured lower arc");
   const [lower, upper] = portrait.underLight;
   assert.ok(lower > upper + 5, "Sky light through a mapped iris should favour the lower arc");
   assert.ok(portrait.eyeSky > 5 && portrait.hairSky > 5, "Sky reflections should remain with the key off");
@@ -33,6 +37,8 @@ try {
   assert.ok(face.bounce[0] > face.bounce[1] && face.bounce[1] > 0, "Ground light should add a warm return in shade");
   assert.ok(face.rimRight > 5 && face.rimLeft < -5, "A low key behind the face must pick out the lit side of a raised feature");
   assert.ok(face.noseRight > 5 && face.noseLeft < -5, "The secondary threshold must follow the side of the key");
+  const depth = face.noseRight / face.right;
+  assert.ok(depth > 0.6 && depth < 1, "The nose should cast a distinct, partial shadow on lit skin");
   assert.ok(face.ripple <= 4, "One-code steps must not turn into visible bands on the cheek");
   assert.ok(face.variation <= 2 && face.spread <= 5, "A painted face must not pick up a second geometric terminator");
   const [dark, edge, lit] = face.crossing;

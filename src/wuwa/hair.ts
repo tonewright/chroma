@@ -39,21 +39,28 @@ vec3 shade(Surface s, Light l) {
   float second = strand_band(normalize(strand - s.normal * 0.30), halfway, 24.0);
   float confidence = smoothstep(0.0, 0.001, length2);
   float valid = confidence * smoothstep(0.0, 0.01, span);
-  vec3 lobes = (vec3(first) + s.colour * second * 0.62) * (facts.zone * valid);
-  vec3 tint = mix(vec3(1.0), s.colour, 0.31);
+  // Approximate a longer path through the dye by filtering twice.
+  // Normalise by the strongest channel so pale locks retain their value.
+  float peak = max(max(s.colour.r, s.colour.g), s.colour.b);
+  vec3 dye = (s.colour + 0.06) / (peak + 0.06);
+  vec3 filter_colour = dye * dye;
+  vec3 tint = mix(vec3(1.0), dye, 0.64);
   // A wider band follows the unperturbed lock under the fine strand response.
   vec3 direction = strand + facts.form_normal * 0.10;
   float sweep = strand_band(direction * inversesqrt(max(dot(direction, direction), 1e-8)), halfway, 14.0);
   float sheen = facts.zone * valid * sweep;
-  float ribbon = facts.painted * (0.50 + 0.88 * valid * sweep) + 0.48 * sheen;
-  // Keep the broad reflection in the lock's colour. Let just the narrow
-  // highlight and the painted accents approach the colour of the key.
-  vec3 fibre = sqrt(max(s.colour, vec3(0.0)));
-  vec3 shine = l.key_colour * (tint * (lobes * 2.10 + ribbon * 1.28) + fibre * sheen * 2.6);
+  float accent = facts.painted * (0.50 + 0.88 * valid * sweep);
+  // Only surface glints approach the key colour. The second lobe and
+  // broad reflection travel through the pigmented fibres.
+  float glint = first * facts.zone * valid;
+  vec3 reflected = tint * (glint * 1.10 + accent * 1.28);
+  vec3 fibre = dye * (second * facts.zone * valid * 1.25) + filter_colour * sheen * 3.10;
+  vec3 shine = l.key_colour * (reflected + fibre * 0.72);
   // Broad sky reflection stays visible when the narrow key lobe leaves the strand.
   float skyward = 0.5 + 0.5 * dot(s.normal, l.up);
   float horizon = 1.0 - abs(dot(strand, l.up));
-  vec3 sky = l.sky * tint * (0.34 * facts.painted + facts.zone * horizon * confidence);
+  vec3 sky = l.sky * dye * (0.34 * facts.painted + facts.zone * horizon * confidence);
+  sky += l.sky * filter_colour * (facts.zone * confidence * 1.80);
   float grazing = 1.0 - clamp(dot(facts.form_normal, s.toward), 0.0, 1.0);
   // Backlit locks scatter along their fibres. The broad term carries pigment
   // into shade while a narrower grazing term picks out the lit side.
@@ -64,6 +71,15 @@ vec3 shade(Surface s, Light l) {
   float body = (0.16 + 1.24 * facts.zone + 0.24 * facts.painted) * across;
   float edge = grazing * (0.26 + 2.15 * facts.zone);
   vec3 pigment = s.colour * s.colour;
-  vec3 through = l.key_colour * rear * wrap * (1.0 - shadow) * (pigment * body * 2.25 + s.colour * edge * 1.55);
-  return lit + (shine * day + sky * skyward + through) * opened();
+  vec3 through = l.key_colour * rear * wrap * (1.0 - shadow)
+               * (pigment * body * 2.45 + s.colour * edge * 1.65);
+
+  // The sky can reach shaded locks between strands. Limit the return
+  // by the light the fibre admits and the local ambient occlusion.
+  vec3 admitted = l.sky * s.colour;
+  float energy = clamp(dot(admitted, vec3(0.5)), 0.0, 1.0);
+  vec3 scattered = admitted * filter_colour * (0.30 + 1.55 * skyward) * energy;
+  lit *= mix(vec3(1.0), filter_colour, energy * 0.78);
+  float open = opened();
+  return lit + scattered * sqrt(open) + (shine * day + sky * skyward + through) * open;
 }`;

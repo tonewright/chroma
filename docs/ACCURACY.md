@@ -52,8 +52,10 @@ The map describes light from the character's right. For light from the left,
 the shader reflects the first UV coordinate about 0.5. The two thresholds blend
 near the centre line. Alpha at the original UV controls how much of this
 response to use. Zero leaves features such as ears on the fitted sphere or
-surface normal. A boundary spans at least one pixel. Near a vertical key the
-shader fades to the same rounded fallback. Cast shadows still apply.
+surface normal. The transition spans at least 1.3 pixels along the gradient
+and uses a minimum half-width of 0.012 in normalised angle units. Near a
+vertical key the shader fades to the same rounded fallback. Cast shadows
+still apply.
 
 Supply perpendicular forward and right directions in the posed mesh space
 before the draw transform. Update them when the head turns relative to the mesh.
@@ -75,6 +77,10 @@ on the shaded plane. Both effects fade as the key approaches the centre
 line. Leave the field out for red-only maps or an unknown layout. The
 gradient interpretation is a preview estimate.
 
+The secondary gradient casts a partial shadow, preserving some direct
+light at full relief. A pink tint in the direct light fades toward the
+cooler ambient return across the painted boundary.
+
 The painted response replaces the short contact ray and geometric light
 boundary at full weight. Layering them can produce a second shadow on the
 nose or lips. With a fitted sphere, a broad view-dependent term lifts the
@@ -92,10 +98,11 @@ at (0.5, 0.5) on the first UV set, with V increasing downward. Red paints a broa
 reflection, green darkens the rim and blue marks small fixed reflections.
 The fixed reflections receive sky light even under the fringe. A separate
 filtered highlight follows the camera-space key across the iris.
-The fitted sphere controls the light response. A second use of red
-places a tinted arc below the pupil. The arc follows the iris pigment,
-receives sky and fill light and fades toward the rim. It estimates depth
-without refracting the base texture.
+The fitted sphere controls the light response. Red also strengthens a lower arc
+that receives sky and fill light and fades toward the rim. Dividing the
+squared pigment by its strongest channel preserves colour in dim irises.
+A lower bound on the divisor keeps near-black pupils dark. The arc
+estimates depth without refracting the base texture.
 Without the sheet the eye retains its rounded lighting. A mapped eye uses one
 extra texture sample. Both paths use the existing surface pass.
 
@@ -104,7 +111,12 @@ and green sets the strength of the two strand highlights. The tangent sign and
 normal orient the strand along the V axis. Angular derivatives widen and dim a
 highlight narrower than a pixel. If the tangent frame collapses, the painted
 accents remain. The sky lights upward-facing accents and strands independently
-of the key. A broad reflection picks up the lock's colour.
+of the key. The broad reflection passes through a colour
+filter derived from the strongest channel of the base texture. A second
+application estimates a longer path through the fibres. Sky light that
+reaches shaded locks depends on the overlap between the light colour
+and the hair pigment. Ambient occlusion attenuates this return more
+gently than it attenuates surface glints.
 
 A rear key adds a tinted band across the fibres and a narrower band at
 grazing angles. Both favour the side facing the key and respond to cast

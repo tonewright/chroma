@@ -220,9 +220,11 @@ async function draw() {
       texture("red", [255, 0, 0, 255]);
       texture("green", [0, 255, 0, 255]);
       texture("blue", [0, 0, 255, 255]);
-      const material = (kind: "Hair" | "Eye", map: string) => {
+      texture("azure", [94, 165, 230, 255], true);
+      texture("violet", [83, 54, 158, 255], true);
+      const material = (kind: "Hair" | "Eye", map: string, base = "colour") => {
         const { look, values, textures } = wornBy({ kind }, kind === "Hair" ? { light: map } : { eyeDetail: map });
-        return look.material({ base: "colour", values, textures });
+        return look.material({ base, values, textures });
       };
       const key = (x: number): Lighting => ({
         ...studio, light: { ...studio.light, key: { ...studio.light.key, to: [x, 0, 1] } },
@@ -257,6 +259,8 @@ async function draw() {
       const plainIris = await render(shade, material("Eye", "dark"));
       const brightIris = await render(shade, material("Eye", "red"));
       const lift = (i: number) => brightIris[i] - plainIris[i];
+      const rgb = (pixels: typeof part, i: number) => Array.from(pixels.subarray(i, i + 3));
+      const centre = 4 * (96 * 192 + 96);
       const sample = async (x: number) => {
         const frame = await render(key(x), material("Eye", "dark"));
         let peak = 0;
@@ -267,6 +271,8 @@ async function draw() {
         return peak / 4 % 192;
       };
       return {
+        ribbon: rgb(await render(key(0), material("Hair", "green", "azure")), centre),
+        irisArc: rgb(await render(shade, material("Eye", "red", "violet")), highV),
         underLight: [lift(highV), lift(lowV)],
         eyeSky: await skyResponse("Eye", "blue"),
         wrap: [await transmission(sideLight(-0.75)), await transmission(sideLight(0.75))],

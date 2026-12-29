@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve hair colour under broad reflections, increase the contrast of
+  mapped nose shadows and brighten the lower iris in shade. These changes
+  reuse the existing texture samples and render passes.
+
 - Balance partial iris visibility under moving front hair, tint the lower
   iris with its pigment and return warm ground light to the shaded jaw.
 - Light mapped hair across the fibres under a rear key and follow the
