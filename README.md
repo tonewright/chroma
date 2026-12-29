@@ -17,9 +17,9 @@
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-![An original blue-haired portrait with amber eyes, coloured outlines and shadows under the fringe](docs/images/rooms.png)
+![A Cadenza Body hand with warm skin, soft finger shadows and a cool rim along the wrist](docs/images/hand.png)
 
-*The [Gallery example](examples/rooms.ts) uses Scena's generated portrait with Chroma's face, hair and body materials.*
+*Cadenza Body in Scena. Chroma's Gallery preset uses a custom light rig, reduced bloom and a fine outline here.*
 
 Chroma is a TypeScript library for [Scena](https://github.com/tonewright/scena).
 It chooses how each part of a character responds to light. You give it texture IDs
@@ -40,10 +40,11 @@ npm run browser
 npm run example
 ```
 
-The example writes `docs/images/rooms.png`. It runs offline after installation.
+The [example](examples/rooms.ts) renders skin and cloth samples to `local/rooms.png`.
+It runs offline after installation and needs no character files.
 For your application, pin Chroma to a Git revision and resolve its
 `@tonewright/scena` peer to the same instance that creates the viewer.
-Use [Scena cefedc8](https://github.com/tonewright/scena/tree/cefedc8364d624a549fbb199a84b5c7f01cdb39a)
+Use [Scena 5e115ac](https://github.com/tonewright/scena/tree/5e115ac20bf45b75d803ee9edfa46a109052a7ee)
 or a compatible revision with silhouette and contact shadow queries. Earlier 0.1.x revisions lack these functions.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
 

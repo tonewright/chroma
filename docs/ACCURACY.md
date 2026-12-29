@@ -63,7 +63,8 @@ from the depth queries. Thin intersections can still shimmer or show bands at gr
    across platforms separately from measuring a change within one platform.
 
 The synthetic test checks identical inputs through the fit and part selectors, a zero
-skin mask, green-channel sensitivity, explicit overrides, normal detail and unlit output. The portrait test disables each screen effect separately,
+skin mask, green-channel sensitivity, explicit overrides, normal detail and unlit output.
+The material sample test disables rim light and contact shadows separately,
 changes the camera and key light, then checks that restoring the scene restores every byte.
 It cannot measure resemblance to a game.
 

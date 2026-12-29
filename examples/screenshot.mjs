@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
 
@@ -8,7 +9,8 @@ try {
   await page.setContent('<body style="display:flex;margin:0;background:radial-gradient(ellipse at 50% 45%,#202842,#060915 60%,#02040a)">');
   await page.addScriptTag({ content: outputFiles[0].text });
   await page.evaluate(async () => { await window.preview; });
-  await page.screenshot({ path: "docs/images/rooms.png" });
+  await mkdir("local", { recursive: true });
+  await page.screenshot({ path: "local/rooms.png" });
 } finally {
   await browser.close();
 }

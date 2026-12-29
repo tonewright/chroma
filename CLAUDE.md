@@ -53,6 +53,7 @@ Update examples and the changelog with changes to the public API or rendering.
 Start with a clean topic branch or preserve existing work. Use a descriptive prefix such
 as `feature/` or `bugfix/`. Use present-tense conventional commit subjects of at most
 72 characters. Explain the choice and its limits in the body. Omit attribution trailers.
-Never commit private paths, captures, game assets, shader dumps or third-party models.
-Keep fixtures and public illustrations reproducible from this repository. Leave
+Keep private paths, game assets, shader dumps, models and private captures out of Git.
+Approved Cadenza Body screenshots may illustrate the README. Document their source in
+[NOTICES](NOTICES.md). Keep tests and runnable examples self-contained. Leave
 publication, visibility changes and releases to an explicit maintainer decision.

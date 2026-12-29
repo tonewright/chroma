@@ -31,7 +31,7 @@ checks material selection, project boundaries and documentation. The second runs
 an offline WebGL scene in Chrome with SwiftShader. It checks the response of the
 pixels rather than requiring identical GPU arithmetic across drivers.
 
-Use `npm run example` to redraw the README illustration. Inspect the result and explain
+Use `npm run example` to draw the material samples. Inspect the result and explain
 any intentional image change. A release review also needs a native viewer on each
 platform. Report the webview and graphics backend used. See [Comparing builds](docs/ACCURACY.md#comparing-builds).
 

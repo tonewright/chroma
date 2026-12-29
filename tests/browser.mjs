@@ -25,9 +25,9 @@ try {
   assert.equal(result.override, 0, "A constant zero skin fraction must override the mask");
   assert.ok(result.normalDetail > 0, "Highlights must respond to the normal map");
   assert.equal(result.unlitDifferences, 0, "Texture inspection must ignore the mask");
-  const portrait = await build({ entryPoints: ["examples/rooms.ts"], bundle: true, write: false });
+  const example = await build({ entryPoints: ["examples/rooms.ts"], bundle: true, write: false });
   await page.setContent('<style>canvas{width:360px;height:192px}</style><body></body>');
-  await page.addScriptTag({ content: portrait.outputFiles[0].text });
+  await page.addScriptTag({ content: example.outputFiles[0].text });
   const effects = await page.evaluate(async () => {
     const { draw, capture, rooms } = await window.preview;
     const room = rooms[1];

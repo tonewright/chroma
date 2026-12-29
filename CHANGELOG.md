@@ -9,4 +9,4 @@
 - The package entry point and the Gallery, Studio and Neutral room names are unchanged.
 - Character materials use directional edge light, short contact shadows and local outline
   colours. `WUWA.outline` supplies the profile's width, taper and inner stroke mode.
-- The example renders a procedural portrait in Gallery. Scena must provide both screen queries.
+- The example renders skin and cloth samples in Gallery. Scena must provide both screen queries.
