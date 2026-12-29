@@ -12,10 +12,11 @@ try {
   page.on("pageerror", e => errors.push(e.message));
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: outputFiles[0].text });
-  const { count, colours, changed, glError } = await page.evaluate(() => window.result);
+  const { count, colours, changed, glError, identical } = await page.evaluate(() => window.result);
   console.log({ count, colours, changed, glError });
   assert.deepEqual(errors, []);
   assert.equal(glError, 0);
+  assert.ok(identical, "Fit and part selection must agree on every RGBA byte");
   assert.ok(count > 1000);
   assert.equal(new Set(colours).size, 3);
   assert.ok(changed > 0, "scattering inputs must affect the shadow boundary");
