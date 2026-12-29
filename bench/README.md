@@ -7,7 +7,8 @@ external models, network requests or application integrations are needed.
 | Command | Renderer | What it checks |
 | --- | --- | --- |
 | `npm run bench:check` | SwiftShader | Small offline replay for CI |
-| `npm run bench` | Local GPU | Full replay, GPU timestamps and page submission time |
+| `npm run bench` | Local GPU | Submit each 48-frame batch as fast as possible |
+| `npm run bench -- --interactive` | Local GPU | Submit once per browser animation frame |
 
 Install Chromium with `npx playwright-core install chromium` for hardware runs. Linux needs
 an X11 display. A software fallback, missing timer or interrupted GPU clock fails the run.
@@ -42,8 +43,15 @@ rotates the case order. Each case measures 48 frames apiece at rest, in orbit, w
 and under a moving key light. Each motion gets a priming draw outside the queries.
 Captures and pixel comparisons happen outside the timed batches.
 
-A successful GPU run replaces `local/bench/character-<platform>.json`. Keep a copy before
-switching revisions. The report includes renderer, browser, workload size, per-frame GPU
+Run both modes to distinguish queue pressure from the cost of drawing an interactive frame.
+The interactive mode keeps the same scene, motions, timers and byte comparisons. It waits
+for a browser animation callback **before** each query. It records the 47 intervals between
+callback timestamps per batch in `refreshMs`. These can include missed refreshes. They
+do not establish when the display presented the image. Report both modes separately.
+
+A successful burst run replaces `local/bench/character-<platform>.json`. Interactive runs
+write `local/bench/character-<platform>-interactive.json`. Keep a copy before switching revisions.
+The report includes renderer, browser, workload size, per-frame GPU
 milliseconds, median and nearest-rank p95 by case and motion. Each batch also includes
 mean page submission time per frame. Submission can include driver backpressure. Neither
 measurement includes presentation or establishes an interactive frame rate.

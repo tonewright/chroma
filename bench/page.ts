@@ -5,7 +5,7 @@ import { time } from "./timing.js";
 const SAMPLES = 48;
 const ROUNDS = 4;
 
-async function measure(hardware: boolean) {
+async function measure(hardware: boolean, interactive: boolean) {
   const canvas = document.querySelector("canvas")!;
   const { viewer, cases, stats, camera, hidden } = scene(canvas);
   try {
@@ -56,7 +56,7 @@ async function measure(hardware: boolean) {
           for (const [motion, frames] of Object.entries(motions)) {
             // Prime the pose, mask and depth state for this motion before starting its timers.
             draw(frames[frames.length - 1]);
-            const result = await time(gl, frames, draw);
+            const result = await time(gl, frames, draw, interactive);
             batches.push({ round, name, motion, ...result });
           }
         }

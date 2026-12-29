@@ -18,15 +18,18 @@ function summary(batches) {
 }
 
 const hardware = process.argv.includes("--gpu");
+const interactive = hardware && process.argv.includes("--interactive");
+const mode = interactive ? "interactive" : "burst";
 const size = hardware ? { width: 960, height: 720 } : { width: 320, height: 240 };
 await run(hardware ? "CHARACTER_BENCH" : "CHARACTER_CHECK", async (page, context) => {
   const bundle = await build({ entryPoints: ["bench/page.ts"], bundle: true, write: false });
   await page.setContent("<style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>");
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  const result = await page.evaluate(gpu => window.measure(gpu), hardware);
+  const result = await page.evaluate(args => window.measure(args.hardware, args.interactive), { hardware, interactive });
   if (!hardware) return;
   await mkdir("local/bench", { recursive: true });
-  const file = "local/bench/character-" + process.platform + ".json";
-  await writeFile(file, JSON.stringify({ ...context, summary: summary(result.batches), ...result }, null, 2) + "\n");
-  return { file };
+  const suffix = interactive ? "-interactive" : "";
+  const file = "local/bench/character-" + process.platform + suffix + ".json";
+  await writeFile(file, JSON.stringify({ ...context, mode, summary: summary(result.batches), ...result }, null, 2) + "\n");
+  return { mode, file };
 }, size);

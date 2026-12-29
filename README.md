@@ -1,6 +1,6 @@
 <h1 align="center">Chroma</h1>
 
-<p align="center">Preview character materials under the same light in every editor.</p>
+<p align="center">Character materials and lighting for Scena viewers.</p>
 
 <p align="center">
   <a href="https://github.com/tonewright/chroma/actions/workflows/check.yml"><img src="https://github.com/tonewright/chroma/actions/workflows/check.yml/badge.svg?branch=main&amp;event=push" alt="Check Chroma"></a>
@@ -24,13 +24,27 @@
 [Watch the Daylight sweep (6 seconds, MP4)](docs/images/daylight.mp4) to see
 contact shadows move between the fingers as the light turns.
 
-Chroma is a TypeScript library for [Scena](https://github.com/tonewright/scena).
-It chooses how each part of a character responds to light. You give it texture IDs
-and material facts. It returns a shading, its bindings and a choice of lighting presets.
+Chroma is a TypeScript library of character materials and lighting for
+[Scena](https://github.com/tonewright/scena). It lets a viewer render a face with painted
+shadows, light hair differently from satin, or reveal eyes behind a fringe.
+You supply the mesh, texture IDs and part descriptions. Chroma selects the shading
+and its inputs. Scena draws the result.
 
-Ensemble and Timbre use the Wuthering Waves profile for character previews. The profile
-covers classic and region-mapped bodies, faces, eyes, hair and emissive details. It approximates the game's
-appearance. It includes no game assets or recordings.
+## How it fits into a viewer
+
+**Keep your Scena viewer.** Use Chroma in place of Scena's `plain` material on the
+parts you want to shade. Both can appear in the same frame.
+
+| What you have | What to use |
+| --- | --- |
+| A mesh and a colour texture | Scena's `plain` shading is enough for a basic preview. |
+| Known character parts and compatible texture channels | Ask Chroma for the material for each part. |
+| A mix of known and unknown parts | Register both shadings and keep `plain` as a fallback. |
+
+Any application that uses Scena can use Chroma. No editor, account or game installation
+is required. The current profile, `WUWA`, approximates Wuthering Waves materials.
+Its map conventions matter even when the mesh comes from another source. Chroma
+doesn't load assets or automatically identify the channels in an arbitrary model.
 
 ## Get started
 
@@ -49,28 +63,54 @@ The [example](examples/rooms.ts) renders the same skin and cloth samples to
 It runs offline after installation and needs no character files.
 For your application, pin Chroma to a Git revision and resolve its
 `@tonewright/scena` peer to the same instance that creates the viewer.
-Use [Scena e5c4469](https://github.com/tonewright/scena/tree/e5c44694e64f33cc9b5ce8f421ac786a824a82f1)
-or a compatible revision with filtered detail visibility. Earlier
-0.1.x revisions can fail to compile the portrait shadings.
+Use the [revision in the lockfile](package-lock.json) for a tested pairing. Earlier
+0.1.x revisions can lack the screen queries the portrait shadings use.
 The [contributor guide](CONTRIBUTING.md) explains the development setup.
 
 ## Choose a material
 
-Pass the texture IDs you uploaded to Scena. For a character with known part roles,
-let the profile choose the shading.
+This example draws a character and a plain prop in one viewer. The application
+supplies decoded meshes, a colour texture and a camera. Register both sets of
+shadings once. Reuse the materials when the camera or pose changes.
 
 ```ts
+import { Viewer, plain, type Frame, type Mesh, type Texture } from "@tonewright/scena";
 import { WUWA } from "@tonewright/chroma";
 
-const body = WUWA.wornBy({ kind: "Body", family: 0 }, { bump: "normal", light: "mask" });
-const material = body.look.material({
-  base: "colour",
-  textures: body.textures,
-  values: body.values,
-});
-const studio = WUWA.lighting[1];
-const outline = { ...WUWA.outline, colour: [0.023, 0.012, 0.055] as const };
+async function preview(canvas: HTMLCanvasElement, body: Mesh, prop: Mesh,
+                       colour: Texture, camera: Frame["camera"]) {
+  const viewer = new Viewer(canvas, { shadings: [plain, ...WUWA.shadings] });
+  try {
+    viewer.mesh("body", body);
+    viewer.mesh("prop", prop);
+    viewer.texture("colour", colour);
+    const { look, ...inputs } = WUWA.wornBy({ kind: "Body" }, {});
+    const material = look.material({ base: "colour", ...inputs });
+    const { light, scene, finish } = WUWA.environments.daylight;
+    await viewer.ready();
+    viewer.draw({
+      camera, light, scene, finish,
+      draws: [
+        { mesh: "body", material },
+        { mesh: "prop", material: plain.material() },
+      ],
+    });
+    return viewer;
+  } catch (error) {
+    viewer.dispose();
+    throw error;
+  }
+}
 ```
+
+For live edits, register a frame source with `viewer.frames()` and call `viewer.changed()`
+when inputs change. Scena combines multiple updates into one draw on the next animation
+frame. Use `viewer.draw()` for an immediate draw, as in the example above.
+Call `viewer.dispose()` when the preview closes. If you have a normal map and
+a light mask, pass their uploaded IDs as the second argument to `wornBy`,
+for example `{ bump: "normal", light: "mask" }`. Forward all returned bindings,
+including any coverage or screen role. The following examples use additional
+textures that the application has already uploaded.
 
 For a classic costume, opt into fabric highlights only when the material
 roles are known. With `sheet: 3`, blue in the linear normal texture marks
@@ -90,9 +130,8 @@ const ornament = WUWA.emissive.material({
 See [fabric and emission](docs/ACCURACY.md#fabric-and-emission) for local
 light spill, coordinate conventions and coverage limits.
 
-Register `WUWA.shadings` with the viewer. Pass the material on the draw and the room's
-`light`, `scene` and `finish` on the frame. Set `outline` on the frame to use the profile's filtered
-strokes. Its base colour is linear RGB. Choose Gallery, Studio or Neutral from `WUWA.lighting`.
+For filtered strokes, pass `outline: { ...WUWA.outline, colour: [0.023, 0.012, 0.055] }`
+on the frame. The colour is linear RGB. Choose Gallery, Studio or Neutral from `WUWA.lighting`.
 Gallery is the default. All three keep the rim light on the surface and omit the outer glow.
 
 For a high outdoor key or warm side light, use `WUWA.environments.daylight` or

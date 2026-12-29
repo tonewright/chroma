@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Measure interactive rendering separately from burst throughput with `npm run bench -- --interactive`.
+
 - Add a repeatable, asset-free benchmark for layered character materials on Scena.
 
 - Keep strand and weave highlights stable when a placement changes mesh units.
