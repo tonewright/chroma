@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { classicBody, wornBy, WUWA } from "../dist/index.js";
+
+const surface = {
+  hasTangents: true, diffuse: "fabric",
+  normal: { id: "n", blue: 45, alpha: 211 },
+  light: { id: "l", blue: 0 },
+};
+
+test("a classic fit and a part with known roles produce the same Scena material", () => {
+  const part = wornBy({ kind: "Body", family: 0, sheet: 0 }, { bump: "n", light: "l" });
+  assert.equal(part.look, WUWA.body);
+  const expected = part.look.material({ base: "fabric", textures: part.textures, values: part.values });
+  assert.deepEqual(classicBody(surface), expected);
+  assert.deepEqual(expected.values, { family: 0, since3: 0, sheet: 0 });
+  for (const patch of [
+    { hasTangents: false }, { diffuse: undefined }, { normal: undefined }, { light: undefined },
+    { normal: { ...surface.normal, alpha: null } }, { normal: { ...surface.normal, blue: null } },
+    { light: { ...surface.light, blue: 126 } }, { light: { ...surface.light, blue: null } },
+  ]) assert.equal(classicBody({ ...surface, ...patch }), undefined);
+});
+
+test("mapped materials, round faces and hair keep distinct bindings", () => {
+  const regions = { decode: { channel: 2, scale: 255, mask: 7, shift: 3 }, second: 1,
+    skin: [1, 2, 0.1], specular: [0.2, 0.4] };
+  const mapped = wornBy({ kind: "Body", mapped: true, regions }, { areas: "ids" });
+  assert.equal(mapped.textures.areas, "ids");
+  assert.deepEqual(mapped.values.tables, [1, 1]);
+  assert.equal(mapped.values.since3, 1);
+  assert.equal(wornBy({ kind: "Hair", family: 0 }, {}).values.family, 2);
+  assert.deepEqual(wornBy({ kind: "Eye", sphere: [1, 2, 3, 4] }, {}).values.ball, [1, 2, 3, 1]);
+  for (const preset of WUWA.lighting) {
+    for (const look of WUWA.shadings) assert.ok(preset.scene[look.name]);
+  }
+});
+
+test("per-draw scattering accepts explicit zero, refuses incomplete or incompatible evidence", () => {
+  const response = { source: 0, least: 0.2, scattering: [1, 0, 0], skinScattering: [0, 1, 0] };
+  const part = { kind: "Body", response };
+  assert.deepEqual(wornBy(part, {}).values.skin_control, [1, 0.2, 0]);
+  const mask = { ...part, response: { ...response, source: "mask" } };
+  assert.deepEqual(wornBy(mask, { light: "l" }).values.skin_control, [1, 0.2, -1]);
+  assert.throws(() => wornBy(mask, {}), /mask/);
+  for (const invalid of [{ least: NaN }, { source: -1 }, { skinScattering: [0, 0, Infinity] }]) {
+    assert.throws(() => wornBy({ ...part, response: { ...response, ...invalid } }, {}), RangeError);
+  }
+  assert.throws(() => wornBy({ ...part, mapped: true }, {}), /classic/);
+  assert.throws(() => wornBy({ ...part, kind: "Face" }, {}), /classic/);
+});

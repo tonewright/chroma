@@ -1,0 +1,46 @@
+{
+  "name": "@tonewright/chroma",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Character materials and lighting for Tonewright previews",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/tonewright/chroma.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "npm run build",
+    "test": "npm run build && tsc -p tsconfig.tests.json && node --test tests/*.test.mjs",
+    "browser": "npm run build && node tests/browser.mjs"
+  },
+  "peerDependencies": {
+    "@tonewright/scena": "0.1.x"
+  },
+  "peerDependenciesMeta": {
+    "@tonewright/scena": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tonewright/scena": "git+https://github.com/tonewright/scena.git#f60f22df3695c94d43cc0a5a8777d331ab277fb6",
+    "esbuild": "0.25.12",
+    "playwright-core": "1.61.0",
+    "typescript": "5.9.3"
+  }
+}
