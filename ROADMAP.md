@@ -33,6 +33,16 @@ moving key light separately from a moving head with a fixed key.
 4. Check line continuity, width and taper at several distances and render scales.
    Compare adjacent frames for flickering highlights, crawling lines and shadow steps.
 
+The reference separates several effects that a single light preset cannot reproduce.
+
+| Reference behaviour | Chroma and host inputs | Scena capability |
+| --- | --- | --- |
+| [Face lighting](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/shaders/fragmentShader.glsl#L458-L477) | Head axes in the light's coordinate space, mirrored face distance map, ear mask | Existing per-draw parameters and texture bindings |
+| [Fringe and headwear shadows](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/src/helpers/depth-passes.js#L152-L220) | Identify the participating draws and how each surface responds | Selective depth passes, reused until the camera, geometry, visibility or selection changes |
+| [Eye visibility](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/src/helpers/see-through-bangs.js#L59-L85) | Eye and eyebrow masks, view angle and part roles | A masked intermediate colour target with explicit lifetime and composition order |
+| [Hair bands](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/shaders/fragmentShader.glsl#L628-L687) | Strand coordinates, highlight masks, ramp and view direction | Existing textures and surface parameters where the texture budget permits |
+| [Line weight](https://github.com/ZaneAtega/Three-js-Anime-Shader/blob/9fbe00ebf16449e38cf55a1db37dca3fb1b2c879/shaders/vertexShader.glsl#L101-L126) | Per-part colour, minimum width and distance response | Screen-space expansion, taper and antialiasing |
+
 Chroma owns material inputs and the response to light. Scena owns reusable drawing
 passes and their resources. The host supplies the mesh, maps and transforms. A body
 fit alone cannot exercise face, eye or hair shading.

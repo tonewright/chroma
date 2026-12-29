@@ -88,6 +88,14 @@ A channel value is its constant byte in the decoded top mip. Use `null` when it 
 If the evidence is insufficient, `classicBody` returns `undefined`. Keep a plain
 material available for that case.
 
+## Acknowledgments
+
+[ZaneAtega's Three.js Anime Shader](https://github.com/ZaneAtega/Three-js-Anime-Shader)
+was a visual and technical reference for Chroma's skin shading, rim lighting and
+outlines. Its treatment of faces and hair also informs our
+[portrait roadmap](ROADMAP.md#portrait-reference-checks).
+See [Notices](NOTICES.md) for other rendering references.
+
 ## Take part
 
 See [Contributing](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md)
