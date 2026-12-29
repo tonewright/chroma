@@ -1,6 +1,6 @@
 import { shading } from "@tonewright/scena";
 import { edges, stroke } from "./edges.js";
-import { ROUNDED } from "../head.js";
+import { HEAD_WAY, ROUNDED } from "../head.js";
 import { faceShade } from "./face.js";
 import { eyeShade } from "./eye.js";
 import { hairShade, hairSurface } from "./hair.js";
@@ -25,7 +25,7 @@ const float MATCAP_GRAZE = 1.5;
 `;
 
 // Every part's normal, and what its sheets say of it, then what one kind of part does after.
-const surface = (facts: string) => `${TUNED}
+const surface = (facts: string) => `${TUNED}${HEAD_WAY}
 vec4 packed;
 
 void surface(inout Surface s, Light l) {

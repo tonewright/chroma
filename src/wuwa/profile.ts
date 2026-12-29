@@ -4,7 +4,7 @@ import type { Lighting } from "../lighting.js";
 import { ballValue, fringeHead, headValues, type HeadAxes } from "../head.js";
 import { isColour } from "../numbers.js";
 import { emissive, spillValues, type Spill } from "./costume.js";
-import type { Wearing } from "../wearing.js";
+import type { Profile, Wearing } from "../profile.js";
 import { regionValues, type Regions } from "./regions.js";
 import { rooms } from "./rooms.js";
 import { body, body3, face, eye, hair, TAPER } from "./materials.js";
@@ -123,12 +123,11 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
 }
 
 /** Shared character materials and lighting for Wuthering Waves. */
-export const WUWA: {
+export const WUWA: Profile<Part, Sheets> & {
   readonly body: Shading;
   /** A self-lit draw with linear HDR colour and optional sRGB base.
    * Set values.core to additional linear RGB light on bright, pale texels. Defaults to black. */
   readonly emissive: typeof emissive;
-  readonly shadings: readonly Shading[];
   readonly wornBy: typeof wornBy;
   /** Width in CSS pixels before vertex taper. The host supplies the base line colour in linear RGB. */
   readonly outline: { readonly taper: typeof TAPER; readonly inside: "soft"; readonly perspective: true; readonly width: number };

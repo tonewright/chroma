@@ -1,12 +1,15 @@
 import { orbit, Viewer, type Light } from "@tonewright/scena";
-import { ZZZ, type Lighting, type Slots, type ZzzPart, type ZzzSheets } from "../dist/index.js";
+import { WUWA, ZZZ, type Lighting, type Profile, type Slots, type ZzzPart, type ZzzSheets } from "../dist/index.js";
 
 const space = { up: "+z", facing: "-y", winding: "ccw", hand: "right" } as const;
 const head = { forward: [0, -1, 0], right: [-1, 0, 0] } as const;
 
+// One list holds every game, checked by the compiler.
+const games: readonly Profile[] = [WUWA, ZZZ];
+
 async function draw() {
   const canvas = document.querySelector("canvas")!;
-  const viewer = new Viewer(canvas, { shadings: [...ZZZ.shadings], scale: 1 });
+  const viewer = new Viewer(canvas, { shadings: games.flatMap(game => game.shadings), scale: 1 });
   try {
     // A shallow arch, so lighting and highlights vary across it. Vertex blue 16 opens the face map.
     const columns = 33, positions = [], normals = [], uvs = [], uvs2 = [], colours = [], indices = [];

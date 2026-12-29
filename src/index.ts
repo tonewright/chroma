@@ -5,6 +5,6 @@ export type { Matcap, Slots } from "./zzz/slots.js";
 export { GALLERY, NEUTRAL, studio, backdropCss, type Room, type Lighting } from "./lighting.js";
 export { classicBody, type SurfaceMaps } from "./wuwa/fit.js";
 export type { HeadAxes } from "./head.js";
-export type { Wearing } from "./wearing.js";
+export type { Profile, Wearing } from "./profile.js";
 export type { Spill } from "./wuwa/costume.js";
 export type { Regions } from "./wuwa/regions.js";

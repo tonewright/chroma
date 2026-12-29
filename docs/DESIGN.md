@@ -14,6 +14,10 @@ that registered them.
 
 ## Material selection
 
+`WUWA` and `ZZZ` are both a [`Profile`](../src/profile.ts): shadings to register, `wornBy`, an outline and lighting,
+default first. A host that treats games alike can take a plain `Profile` for all but `wornBy`, whose part and
+sheets belong to each game.
+
 For Zenless Zone Zero, see [the ZZZ profile](ZZZ.md). The rest of this page covers `WUWA`.
 
 Call [`WUWA.wornBy(part, sheets)`](../src/wuwa/profile.ts) with the part description and
@@ -49,6 +53,14 @@ does not select the mapped family. Without the layout or the texture, the region
    Missing slots contribute zero. A `null` table preserves the default response.
 
 The [decoder](../src/wuwa/regions.ts) checks these values when binding a mapped body.
+
+## Adding a game
+
+1. Give the game a folder under `src`, with its shadings, rooms and part selection.
+2. Type its profile as `Profile<Part, Sheets>` and export it from [`src/index.ts`](../src/index.ts).
+3. Bind rooms with `bound` from [`lighting.ts`](../src/lighting.ts). Take head axes, the fitted sphere and the front hair
+   check from [`head.ts`](../src/head.ts), and number checks from [`numbers.ts`](../src/numbers.ts).
+4. Never import one game's folder from another. What two games share moves up to `src`.
 
 ## Lighting
 

@@ -20,6 +20,8 @@ test("library modules depend only on each other and Scena's public entry point",
       if (id === "@tonewright/scena") continue;
       assert.match(id, /^\.\.?\//, file);
       dependencies.push(resolve(dirname(path), id.replace(/\.js$/, ".ts")));
+      // What two games share belongs above both.
+      assert.ok(!/^\.\.\/(wuwa|zzz)\//.test(id), `${file} reaches into another game: ${id}`);
     }
     edges.set(path, dependencies);
   }

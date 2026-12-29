@@ -24,6 +24,11 @@ export function headValues(head: HeadAxes) {
   return { head_forward: forward, head_right: right };
 }
 
+/** A head axis as a direction in the eye's space. */
+export const HEAD_WAY = `
+vec3 head_way(vec3 axis) { return normalize(to_eye_direction(axis)); }
+`;
+
 /** The head axes of front hair, or undefined for any other part. */
 export function fringeHead({ kind, fringe, head }: {
   readonly kind: string | null; readonly fringe?: boolean; readonly head?: HeadAxes;

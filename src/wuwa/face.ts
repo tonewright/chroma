@@ -18,8 +18,8 @@ float face_threshold(vec2 uv, float centre) {
 }
 
 float face_day(Surface s, Light l, out float weight) {
-  vec3 forward = normalize(to_eye_direction(material.head_forward));
-  vec3 right = normalize(to_eye_direction(material.head_right));
+  vec3 forward = head_way(material.head_forward);
+  vec3 right = head_way(material.head_right);
   vec2 key = vec2(dot(l.key, forward), dot(l.key, right));
   // Azimuth is undefined at the poles. Fade to the fitted surface there.
   float horizontal = length(key);

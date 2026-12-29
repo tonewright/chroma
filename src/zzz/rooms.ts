@@ -1,5 +1,5 @@
 import { css, type Shading } from "@tonewright/scena";
-import { NEUTRAL, type Lighting, type Room } from "../lighting.js";
+import { bound, NEUTRAL, type Lighting, type Room } from "../lighting.js";
 import type { body } from "./body.js";
 
 type Rig = Parameters<typeof body.lit>[0];
@@ -44,8 +44,7 @@ const EVEN: Room = { ...NEUTRAL, light: { ...NEUTRAL.light, sky: [1, 1, 1], grou
 
 /** Bind each room to the shadings before the first frame. */
 export function rooms(shadings: readonly Shading[]): readonly [Lighting, Lighting, Lighting] {
-  const bind = (room: Room, rig: Rig): Lighting =>
-    ({ ...room, scene: Object.fromEntries(shadings.map(look => [look.name, look.lit(rig)])) });
+  const bind = (room: Room, rig: Rig) => bound(room, shadings, rig);
   return [
     bind(MENU, MENU_RIG),
     bind(STREET, { ...MENU_RIG, ambient: 0.1, rim_strength: 0.8 }),

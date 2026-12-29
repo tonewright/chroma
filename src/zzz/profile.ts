@@ -1,8 +1,7 @@
 import type { Shading } from "@tonewright/scena";
 import { ChromaError } from "../error.js";
 import { ballValue, fringeHead, headValues, type HeadAxes } from "../head.js";
-import type { Lighting } from "../lighting.js";
-import type { Wearing } from "../wearing.js";
+import type { Profile, Wearing } from "../profile.js";
 import { body } from "./body.js";
 import { eye, face } from "./face.js";
 import { rooms } from "./rooms.js";
@@ -84,18 +83,12 @@ export function wornBy(part: ZzzPart, sheets: ZzzSheets): Wearing {
 const TAPER = 0;
 
 /** Shared character materials and lighting for Zenless Zone Zero. */
-export const ZZZ: {
-  readonly body: Shading;
-  readonly shadings: readonly Shading[];
-  readonly wornBy: typeof wornBy;
-  /** Width in CSS pixels before the taper, which only a coded mesh carries. Draw eyes without one. */
-  readonly outline: { readonly taper: typeof TAPER; readonly inside: false; readonly perspective: true; readonly width: number };
-  /** Picker order, default first. Studio, lit as the game's agent screen, then Street and Neutral. */
-  readonly lighting: readonly [Lighting, Lighting, Lighting];
-} = {
+export const ZZZ: Profile<ZzzPart, ZzzSheets> & { readonly body: Shading } = {
   body,
   shadings,
   wornBy,
+  // Only a coded mesh carries the taper. Draw eyes without an outline.
   outline: { taper: TAPER, inside: false, perspective: true, width: 1.6 },
+  // Studio is lit as the game's agent screen.
   lighting: rooms(shadings),
 };

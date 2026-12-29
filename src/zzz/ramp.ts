@@ -1,3 +1,4 @@
+import { HEAD_WAY } from "../head.js";
 import { SLOTS, UNKNOWN } from "./slots.js";
 
 const glsl = (c: readonly number[]) => `vec3(${c.map(v => v.toFixed(5)).join(", ")})`;
@@ -15,8 +16,7 @@ export const shared = {
 } as const;
 
 /** Helpers for `surface`, which a shading's later functions can call too. */
-export const PARTS = `
-float clamped(float v) { return clamp(v, 0.0, 1.0); }
+export const PARTS = `${HEAD_WAY}float clamped(float v) { return clamp(v, 0.0, 1.0); }
 
 // How far x has gone from one point to the next.
 float past(float x, float from, float to) { return clamped((x - from) / (to - from)); }
@@ -29,8 +29,7 @@ struct Head { vec3 forward, right, up; };
 
 // Only for a material that binds both axes.
 Head head_axes() {
-  vec3 forward = normalize(to_eye_direction(material.head_forward));
-  vec3 right = normalize(to_eye_direction(material.head_right));
+  vec3 forward = head_way(material.head_forward), right = head_way(material.head_right);
   return Head(forward, right, cross(right, forward));
 }
 `;
