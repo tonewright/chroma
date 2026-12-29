@@ -11,7 +11,7 @@ recording can establish how closely one scene matches a game. It is optional for
 | 2b · Classic skin · In progress | Blend the cel band with a broader transition and use separate red, green and blue scattering widths. Moving key checked on one fit. Verify a second fit next | Check the hand, elbow and knee at two distances. Compare skin with zero masks, metal and unlit views |
 | 2c · Screen-space effects · Built | Use directional rim light, contact shadows and filtered outlines | Inspect fixed views of the F5 fit for broken lines between fingers and shadow bands at the thumb. Vary the light and camera on the material samples and verify replay |
 | 2d · Scene lighting · In progress | Daylight and Indoor combine filmic highlight roll-off, filtered bloom and directional indirect light. Studio and Daylight key sweeps checked. Verify moving cameras and a second fit next | Check peak detail, contact shading and shimmer from narrow highlights. Keep inspection rooms repeatable |
-| 2e · Other surfaces · In progress | Reviewed a mapped head, iris reflections and filtered hair highlights in fixed views. Verify a second head and moving fringe, then cloth, metal and transparent layers | Compare material transitions and layered outfits in motion |
+| 2e · Other surfaces · In progress | Checked a mapped head under a moving key and a close camera orbit. Verify a second head, moving fringe shadows and visibility of the eyes through hair, then cloth, metal and transparent layers | Compare material transitions and layered outfits in motion |
 
 Changli's Foundation 01 F5 fit is the first private review case. Repeat the checks with
 a second compatible fit and a physical GPU on each platform before generalising the result.

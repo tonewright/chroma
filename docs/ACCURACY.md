@@ -49,7 +49,7 @@ divided by 180 degrees. A value of 0.5 puts the boundary at side light.
 This is the preview's input convention. Convert other layouts before binding.
 
 The map describes light from the character's right. For light from the left,
-the shader reflects the first UV coordinate about 0.5. The two samples blend
+the shader reflects the first UV coordinate about 0.5. The two thresholds blend
 near the centre line. Alpha at the original UV controls how much of this
 response to use. Zero leaves features such as ears on the fitted sphere or
 surface normal. A boundary spans at least one pixel. Near a vertical key the
@@ -60,20 +60,27 @@ before the draw transform. Update them when the head turns relative to the mesh.
 Chroma normalises both and rejects nonfinite, zero or nonperpendicular axes when
 the map is present. The absolute dot product must be at most 0.001 after
 normalisation. Missing axes or a missing map disable this path. Eyes ignore it.
-The mapped path adds two samples in the face shader and no pass.
 
-The same face weight controls a warm fill from sky and ground and a diffuse
-contribution from the visible key. The skin fraction limits both to skin.
-The preview uses a fitted normal for the cast shadow bias, including on a
-mapped face. A captured distance map can contain several gradients. Compare
-them under light from both sides before choosing a channel in the host.
+At close range, a single step in an 8-bit threshold can move a whole strip of
+skin into shadow. The shader averages nine nearby thresholds before comparing
+the result with the key angle. The radius is bounded by seven texels per axis
+and 0.008 in UV space. The centre alpha stays independent. This costs up to ten
+map reads on one side or nineteen near the centre line, with no extra pass.
+
+The painted response replaces the short contact ray and geometric light
+boundary at full weight. Layering them can produce a second shadow on the
+nose or lips. The fitted normal still shapes the fill and shadow bias. The
+face retains 80% of the usual cast shadow strength and a lighter ambient
+occlusion response. These are preview estimates. Compare candidate gradients
+under light from both sides before choosing a channel in the host.
 
 ## Eyes and hair
 
 `eyeDetail` is an optional linear texture on an Eye. The iris should be centred
 at (0.5, 0.5) on the first UV set, with V increasing downward. Red paints a broad
 reflection, green darkens the rim and blue marks small fixed reflections.
-A separate filtered highlight follows the camera-space key across the iris.
+The fixed reflections receive sky light even under the fringe. A separate
+filtered highlight follows the camera-space key across the iris.
 The fitted sphere controls the light response. This estimates depth with a
 brighter lower iris and a darker rim. It does not refract the base texture.
 Without the sheet the eye retains its rounded lighting. A mapped eye uses one
@@ -83,7 +90,10 @@ Hair reads the existing linear highlight sheet once. Red marks painted accents
 and green sets the strength of the two strand highlights. The tangent sign and
 normal orient the strand along the V axis. Angular derivatives widen and dim a
 highlight narrower than a pixel. If the tangent frame collapses, the painted
-accents remain. Without a light map the shader uses ordinary surface gloss.
+accents remain. The sky lights upward-facing accents and strands independently
+of the key. Mapped hair uses a quarter of the room's contact strength to avoid
+dark blocks across folded locks. Without a light map the shader uses ordinary
+surface gloss and the full contact strength.
 
 The host chooses coverage separately. Some opaque locks use diffuse alpha for
 an effect. Treating every such texture as a cutout can remove the fringe. Check
@@ -92,10 +102,11 @@ separate pass for seeing eyes through opaque hair remains outside this preview.
 
 ## Screen effects
 
-All four shadings use the smooth mesh normal to orient the rim. A depth drop toward
-the projected normal strengthens it on the back light's side. The key shadow uses
-the stronger of the shadow map and a short ray toward the key. This avoids applying
-the same shadow twice. Ambient occlusion also attenuates the rim and bounce.
+The smooth mesh normal orients the rim. A depth drop toward the projected
+normal strengthens it on the back light's side. Where contact shadows apply,
+the stronger of the shadow map and a short ray toward the key wins. This
+avoids applying the same shadow twice. Ambient occlusion also attenuates
+the rim and bounce.
 
 | Room | Rim width (CSS px) | Contact reach (CSS px) | Contact strength |
 | --- | ---: | ---: | ---: |

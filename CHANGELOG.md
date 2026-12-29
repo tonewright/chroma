@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Smooth banding in face distance maps and remove doubled shadows at the
+  nose and mouth. Mapped hair receives softer contact shadows. Sky reflections
+  remain visible on painted hair and irises when the key is blocked.
 - Add optional iris detail and key reflections to eyes. Filter hair highlights
   along the strands and separate red painted accents from green reflectivity.
   Mapped faces receive skin-weighted fill under side lighting.

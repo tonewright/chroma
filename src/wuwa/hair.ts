@@ -10,7 +10,10 @@ float strand_band(vec3 along, vec3 halfway, float tightness) {
 
 vec3 shade(Surface s, Light l) {
   float ndl = dot(s.normal, l.key);
-  float day = terminated(ndl) * visibility_at(l, ndl);
+  // A contact traced across folded locks can cover a whole painted band.
+  // Keep the cast shadow and soften the local contact on mapped hair.
+  float contact = contact_at(l) * (has_light ? 0.25 : 1.0);
+  float day = terminated(ndl) * (1.0 - max(shadow_at(ndl), contact));
   vec3 lit = toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin));
   if (!has_light) return lit + smooth_shine(s, l, day);
 
@@ -26,5 +29,9 @@ vec3 shade(Surface s, Light l) {
   vec3 lobes = (vec3(first) + s.colour * second * 0.62) * (facts.zone * valid);
   vec3 tint = mix(vec3(1.0), s.colour, 0.31);
   vec3 shine = l.key_colour * tint * (lobes * 1.4 + facts.painted * 0.54);
-  return lit + shine * day * opened();
+  // Broad sky reflection stays visible when the narrow key lobe leaves the strand.
+  float skyward = 0.5 + 0.5 * dot(s.normal, l.up);
+  float horizon = 1.0 - abs(dot(strand, l.up));
+  vec3 sky = l.sky * tint * (0.34 * facts.painted + facts.zone * horizon * smoothstep(0.0, 0.001, length2));
+  return lit + (shine * day + sky * skyward) * opened();
 }`;

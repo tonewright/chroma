@@ -20,6 +20,9 @@ try {
   for (const effect of ["accent", "strand", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
   for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, control);
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
+  assert.ok(portrait.eyeSky > 5 && portrait.hairSky > 5, "Sky reflections should remain with the key off");
+  assert.ok(face.ripple <= 4, "One-code steps must not turn into visible bands on the cheek");
+  assert.ok(face.variation <= 4, "A painted face must not pick up a second geometric terminator");
   const [dark, edge, lit] = face.crossing;
   assert.ok(dark + 5 < edge && edge + 5 < lit, "The painted threshold must have a soft transition");
   assert.ok(face.right > 0 && face.left < 0, "Crossing the face must exchange the lit and shaded sides");

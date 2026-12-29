@@ -13,7 +13,7 @@ vec3 shade(Surface s, Light l) {
   float lower = smoothstep(0.46, 0.84, s.uv.y);
   vec3 fill = mix(l.ground, l.sky, 0.72);
   colour *= 0.77 + 0.38 * centre;
-  colour += s.colour * (fill + l.key_colour * day) * (0.22 + lower * 0.68);
+  colour += s.colour * (fill + l.key_colour * day) * (0.28 + lower * 0.88);
 
   // Shift only the key reflection. Keep painted accents and the pupil on the authored UVs.
   float facing = smoothstep(-0.15, 0.85, ndl);
@@ -24,6 +24,9 @@ vec3 shade(Surface s, Light l) {
   float aa = max(fwidth(radius), 0.006);
   float glint = 1.0 - smoothstep(0.042 - aa, 0.042 + aa, radius);
   float sheen = detail.r * (0.4 + grazing) + 0.068 * detail.b;
+  // An occluded key removes the moving glint. The painted reflection
+  // still sees the sky, including beneath the fringe.
   vec3 reflected = (fill + direct) * sheen + direct * (3.4 * glint);
+  reflected += l.sky * detail.b * 0.32;
   return colour + reflected * mix(0.58, 1.0, opened());
 }`;

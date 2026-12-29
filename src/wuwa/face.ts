@@ -31,34 +31,64 @@ vec3 rounded_normal(Surface s) {
 }`;
 
 export const faceShade = `
-float face_day(Surface s, Light l, float ndl, out float weight) {
-  weight = 0.0;
-  float rounded = terminated(ndl);
-  if (!has_face_distance) return rounded;
+// Reconstruct the threshold before comparing it to the light angle. A single
+// bilinear lookup can still return discrete 8-bit steps on a magnified cheek.
+float face_threshold(vec2 uv) {
+  vec2 radius = min(7.0 / vec2(textureSize(face_distance, 0)), vec2(0.008));
+  vec2 a = radius * vec2(1.0, 0.375);
+  vec2 b = radius * vec2(-0.375, 1.0);
+  vec2 c = (a + b) * 0.40;
+  vec2 d = (a - b) * 0.40;
+  float inner = texture(face_distance, uv + c).r + texture(face_distance, uv - c).r
+              + texture(face_distance, uv + d).r + texture(face_distance, uv - d).r;
+  float outer = texture(face_distance, uv + a).r + texture(face_distance, uv - a).r
+              + texture(face_distance, uv + b).r + texture(face_distance, uv - b).r;
+  return (texture(face_distance, uv).r * 2.0 + inner * 2.0 + outer) / 14.0;
+}
 
+float face_day(Surface s, Light l, out float weight) {
   vec3 forward = normalize(to_eye_direction(material.head_forward));
   vec3 right = normalize(to_eye_direction(material.head_right));
   vec2 key = vec2(dot(l.key, forward), dot(l.key, right));
   // Azimuth is undefined at the poles. Fade to the fitted surface there.
   float horizontal = length(key);
   float angle = acos(clamp(key.x / max(horizontal, 1e-6), -1.0, 1.0)) / 3.14159265;
-  vec4 direct = texture(face_distance, s.uv);
-  float mirrored = texture(face_distance, vec2(1.0 - s.uv.x, s.uv.y)).r;
   float side = smoothstep(-0.04, 0.04, key.y);
-  float edge = mix(mirrored, direct.r, side) - angle;
-  float width = max(0.018, 0.5 * fwidth(edge));
-  float painted = smoothstep(-width, width, edge);
-  weight = direct.a * smoothstep(0.06, 0.22, horizontal);
-  return mix(rounded, painted, weight);
+  // The key and axes are uniform for the whole draw. Sample both sides
+  // only as the key crosses the centre line.
+  vec2 flipped = vec2(1.0 - s.uv.x, s.uv.y);
+  float direct = side > 0.0 ? face_threshold(s.uv) : 0.0;
+  float mirrored = side < 1.0 ? face_threshold(flipped) : 0.0;
+  float edge = mix(mirrored, direct, side) - angle;
+  float width = max(0.016, 0.5 * fwidth(edge));
+  weight = texture(face_distance, s.uv).a * smoothstep(0.06, 0.22, horizontal);
+  return smoothstep(-width, width, edge);
+}
+
+// The painted threshold already describes self-shadow. Keep cast shadows from
+// the fringe, without tracing a second short shadow across the nose and lips.
+vec3 painted_face(Surface s, Light l, vec3 form, float day) {
+  vec3 ambient = mix(l.ground, l.sky, 0.60 + 0.22 * dot(form, l.up));
+  vec3 bounce = ambient * mix(scene.shadow, scene.shadow_warm, facts.skin);
+  vec3 fill = l.fill_colour * vec3(0.48, 0.28, 0.32);
+  fill *= 1.0 + 0.24 * dot(form, l.fill);
+  vec3 direct = l.key_colour * vec3(1.55, 1.17, 1.38);
+  direct *= 0.92 + 0.08 * dot(form, l.key);
+  float open = 1.0 - closed() * scene.diffuse_occlusion * 0.24;
+  vec3 base = s.colour * (bounce + fill + direct * day);
+  return base * open + edge_light(s, l, day, open * open) + room_light(s);
 }
 
 vec3 shade(Surface s, Light l) {
-  vec3 way = rounded_normal(s);
-  float ndl = dot(way, l.key);
+  vec3 form = rounded_normal(s);
+  float ndl = dot(form, l.key);
+  float shadow = shadow_at(ndl);
+  float day = terminated(ndl) * (1.0 - max(shadow, contact_at(l)));
+  vec3 rounded = toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin));
+  rounded += smooth_shine(s, l, day);
+  if (!has_face_distance) return rounded;
+
   float weight;
-  float day = face_day(s, l, ndl, weight) * visibility_at(l, ndl);
-  vec3 colour = toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin));
-  vec3 bounce = mix(l.ground, l.sky, 0.58) * vec3(1.0, 0.74, 0.69);
-  colour += weight * facts.skin * s.colour * (bounce * 0.46 + l.key_colour * day * 0.14);
-  return colour + smooth_shine(s, l, day);
+  float painted = face_day(s, l, weight) * (1.0 - 0.80 * shadow);
+  return mix(rounded, painted_face(s, l, form, painted), weight);
 }`;

@@ -68,6 +68,13 @@ vec3 scatter_band(float ndl, float skin) {
   return mix(SUBSURFACE, SKIN_SUBSURFACE, skin) * glow;
 }
 
+vec3 room_light(Surface s) {
+  if (!has_room) return vec3(0.0);
+  float grazing = 1.0 - abs(dot(s.normal, s.toward));
+  vec3 sample_colour = texture(room, s.normal.xy * 0.5 + 0.5).rgb;
+  return sample_colour * s.colour * (MATCAP_STRENGTH * mix(1.0, MATCAP_GRAZE, grazing));
+}
+
 vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
   vec3 form = facts.form_normal;
   float up = scene.environment != 0 ? dot(form, l.up) : s.normal.y;
@@ -93,8 +100,7 @@ vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
   float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
   lit = lit * open + edge_light(s, l, day, open * open);
   lit += s.colour * scatter * (SUBSURFACE_STRENGTH * skin * open);
-  if (has_room) lit += texture(room, s.normal.xy * 0.5 + 0.5).rgb * s.colour * (MATCAP_STRENGTH * mix(1.0, MATCAP_GRAZE, 1.0 - abs(dot(s.normal, s.toward))));
-  return lit;
+  return lit + room_light(s);
 }
 
 vec3 highlight(Surface s, Light l, float skin, float metal) {

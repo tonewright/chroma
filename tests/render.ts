@@ -124,9 +124,27 @@ async function draw() {
       const mapped = face("cheeks");
       const right = await render(side, mapped);
       const left = await render(beam(-1, 0, 0), mapped);
+      // With a uniform painted threshold the panel's curved normals must not
+      // introduce another terminator between the two cheeks.
+      texture("open", [255, 0, 0, 255]);
+      const flat = await render(side, face("open"));
       const middle = face("middle");
+      // Alternate one code either side of the threshold. Compare to the
+      // constant map along a row to isolate banding from the lighting gradient.
+      viewer.texture("steps", {
+        format: "rgba8", width: 128, height: 1, srgb: false,
+        data: new Uint8Array(Array.from({ length: 128 }, (_, x) => [127 + 2 * (x % 2), 0, 0, 255]).flat()),
+      });
+      const smooth = await render(side, middle);
+      const steps = await render(side, face("steps"));
+      let ripple = 0;
+      for (let x = 60; x < 132; x++) {
+        const i = 4 * (96 * 192 + x);
+        ripple = Math.max(ripple, Math.abs(steps[i] - smooth[i]));
+      }
       const at = async (z: number) => (await render(beam(1, 0, z), middle))[4 * (96 * 192 + 96)];
       return {
+        ripple, variation: Math.abs(delta(flat)),
         crossing: [await at(-0.15), await at(0), await at(0.15)],
         right: delta(right), left: delta(left),
         head: changes(right, await render(side, face("cheeks", turned))),
@@ -149,6 +167,15 @@ async function draw() {
         ...studio, light: { ...studio.light, key: { ...studio.light.key, to: [x, 0, 1] } },
       });
       const room = key(0);
+      const shade: Lighting = {
+        ...room, light: { ...room.light, key: { ...room.light.key, colour: [0, 0, 0] } },
+      };
+      const skyResponse = async (kind: "Hair" | "Eye", map: string) => {
+        const dark = await render(shade, material(kind, "dark"));
+        const bright = await render(shade, material(kind, map));
+        const blue = 4 * (96 * 192 + 96) + 2;
+        return bright[blue] - dark[blue];
+      };
       const hair = await render(room, material("Hair", "dark"));
       const eye = await render(room, material("Eye", "dark"));
       const sample = async (x: number) => {
@@ -161,6 +188,8 @@ async function draw() {
         return peak / 4 % 192;
       };
       return {
+        eyeSky: await skyResponse("Eye", "blue"),
+        hairSky: await skyResponse("Hair", "red"),
         accent: changes(hair, await render(room, material("Hair", "red"))),
         strand: changes(hair, await render(room, material("Hair", "green"))),
         unused: changes(hair, await render(room, material("Hair", "blue"))),
