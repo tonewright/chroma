@@ -3,6 +3,7 @@ import { edges, stroke } from "./edges.js";
 import { faceShade, rounded } from "./face.js";
 import { eyeShade } from "./eye.js";
 import { hairShade, hairSurface } from "./hair.js";
+import { SPECULAR_SLOTS } from "./regions.js";
 import { classic } from "./classic.js";
 
 // What the lit pass is tuned by, the same for every part.
@@ -162,7 +163,7 @@ export const body = shading({
 /** Region IDs select the skin fraction and highlight strength for mapped bodies. */
 export const body3 = shading({
   ...shared, name: "wuwa.body3", textures: [...textures, "areas"], until: "wuwa.body",
-  values: { ...values, channel: "int", scale: "float", mask: "int", shift: "int", second: "int", skin: "vec3", specular: "float[5]", tables: "ivec2" },
+  values: { ...values, channel: "int", scale: "float", mask: "int", shift: "int", second: "int", skin: "vec3", specular: `float[${SPECULAR_SLOTS}]`, tables: "ivec2" },
   surface: `
 int region_at(vec2 uv, vec4 lit) {
   ivec2 size = textureSize(areas, 0);
@@ -176,7 +177,7 @@ ${surface(`${MASKED}
     float at = float(region);
     if (material.tables.x != 0) facts.skin = max(at + 0.5 >= material.skin.x && at - 0.5 <= material.skin.y ? 1.0 : 0.0, material.skin.z);
     // A region past the table's last is weighed by none of it, so it takes no highlight.
-    if (material.tables.y != 0) facts.shine = region < 5 ? min(material.specular[region], 1.0) : 0.0;
+    if (material.tables.y != 0) facts.shine = region < ${SPECULAR_SLOTS} ? min(material.specular[region], 1.0) : 0.0;
   }
   if (has_light && material.family == 1) facts.metal = clamp(lit.g * 1.11, 0.0, 1.0);`)}`,
   shade: plainly,

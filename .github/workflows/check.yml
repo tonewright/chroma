@@ -1,10 +1,14 @@
 name: Check
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
   preview:
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
@@ -16,10 +20,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: git config --global url."https://github.com/".insteadOf ssh://git@github.com/
       - run: npm ci
       - run: npx playwright-core install --with-deps chromium-headless-shell
       - run: npm test
       - run: npm run browser
       - run: npm run bench:check
-      - run: npm pack --dry-run
+      - run: npm run example

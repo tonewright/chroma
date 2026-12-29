@@ -1,4 +1,7 @@
 const messages = {
+  INVALID_REGION_DECODE: "Check region channels, scale, byte mask and shift.",
+  INVALID_REGION_SKIN: "Supply ordered skin limits and a minimum weight in [0, 1].",
+  INVALID_REGION_SPECULAR: "Supply up to five finite, nonnegative highlight strengths.",
   INVALID_AXES: "Supply finite, nonzero head axes.",
   SKEWED_AXES: "Supply perpendicular head axes.",
   INVALID_CENTRE: "Supply a finite face centre.",

@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/tonewright/chroma/actions/workflows/check.yml"><img src="https://github.com/tonewright/chroma/actions/workflows/check.yml/badge.svg?branch=main&amp;event=push" alt="Check Chroma"></a>
   <img src="https://img.shields.io/badge/WebGL-2-d9c08a?labelColor=161920" alt="WebGL 2">
-  <img src="https://img.shields.io/badge/TypeScript-5.9-d9c08a?labelColor=161920" alt="TypeScript 5.9">
+  <img src="https://img.shields.io/badge/TypeScript-7.1-d9c08a?labelColor=161920" alt="TypeScript 7.1">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--or--later-d9c08a?labelColor=161920" alt="GPL-3.0-or-later"></a>
 </p>
 
@@ -48,24 +48,26 @@ doesn't load assets or automatically identify the channels in an arbitrary model
 
 ## Get started
 
-Use Node.js 22.18 or later and Git. The example uses the Chromium build pinned by Playwright.
+Use Node.js 22.18 or later. From a checkout of the Chroma revision you want, build the browser package.
 
 ```sh
 npm ci
-npx playwright-core install --with-deps chromium-headless-shell
-npm test
-npm run browser
-npm run example
+npm pack --ignore-scripts
 ```
 
-The [example](examples/rooms.ts) renders the same skin and cloth samples to
-`local/rooms.png`, `local/daylight.png` and `local/indoor.png`.
-It runs offline after installation and needs no character files.
-For your application, pin Chroma to a Git revision and resolve its
-`@tonewright/scena` peer to the same instance that creates the viewer.
-Use the [revision in the lockfile](package-lock.json) for a tested pairing. Earlier
-0.1.x revisions can lack the screen queries the portrait shadings use.
-The [contributor guide](CONTRIBUTING.md) explains the development setup.
+Copy `tonewright-chroma-0.1.0.tgz` into your application and install it together with
+[Scena 0.1.0](https://github.com/tonewright/scena/releases/tag/v0.1.0).
+
+```sh
+npm install ./tonewright-chroma-0.1.0.tgz https://github.com/tonewright/scena/releases/download/v0.1.0/tonewright-scena-0.1.0.tgz
+```
+
+Chroma requires the same Scena instance that creates the viewer. If your application already uses
+the released Scena 0.1.0 package, install only the Chroma archive. Earlier development commits
+also identify as 0.1.0 and may lack required rendering features.
+
+To try the [example](examples/rooms.ts) from a checkout, see the [contributor guide](CONTRIBUTING.md#build-locally).
+It draws generated skin and cloth in three environments without requiring a model.
 
 ## Choose a material
 
@@ -111,6 +113,8 @@ a light mask, pass their uploaded IDs as the second argument to `wornBy`,
 for example `{ bump: "normal", light: "mask" }`. Forward all returned bindings,
 including any coverage or screen role. The following examples use additional
 textures that the application has already uploaded.
+
+For a body with an ID texture, see [region maps](docs/DESIGN.md#region-maps).
 
 For a classic costume, opt into fabric highlights only when the material
 roles are known. With `sheet: 3`, blue in the linear normal texture marks

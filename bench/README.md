@@ -13,7 +13,7 @@ external models, network requests or application integrations are needed.
 Install Chromium with `npx playwright-core install chromium` for hardware runs. Linux needs
 an X11 display. A software fallback, missing timer or interrupted GPU clock fails the run.
 Keep the machine on power, close competing GPU workloads and alternate revisions when
-comparing results. Record both Git revisions, browser version and renderer.
+comparing results. Record the Chroma revision, Scena version, browser version and renderer.
 
 ## Workload
 

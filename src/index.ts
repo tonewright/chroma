@@ -4,3 +4,4 @@ export { GALLERY, NEUTRAL, studio, backdropCss, type Room, type Lighting } from 
 export { classicBody, type SurfaceMaps } from "./wuwa/fit.js";
 export type { HeadAxes } from "./wuwa/face.js";
 export type { Spill } from "./wuwa/costume.js";
+export type { Regions } from "./wuwa/regions.js";

@@ -6,7 +6,7 @@ Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 ## Build locally
 
 Use Node.js 22.18 or later, Git and npm on Windows or Linux.
-Run commands from the repository root. The lockfile pins Scena to a Git commit.
+Run commands from the repository root. The lockfile pins the Scena 0.1.0 release archive and its checksum.
 A source installation builds the package with TypeScript. No sibling repository is required.
 
 ```sh
@@ -17,7 +17,7 @@ npm run build
 
 The host must resolve `@tonewright/scena` at runtime. Use the same module instance for
 the application and for Chroma, including when a bundler supplies it from source.
-The package is consumed from Git. Publishing to a package registry is disabled.
+The [installation guide](README.md#get-started) uses local archives. Registry publishing is disabled.
 
 ## Check a change
 
@@ -25,31 +25,39 @@ The package is consumed from Git. Publishing to a package registry is disabled.
 npm test
 npm run browser
 npm run bench:check
-npm pack --dry-run
+npm run example
 ```
 
-The first command compiles the library, the example and the browser fixture, then
-checks material selection, project boundaries and documentation. The second runs
-an offline WebGL scene using Playwright's pinned Chromium and SwiftShader. Repeated
-draws must match byte for byte within a run. For a strict hardware check, install
-the full browser with `npx playwright-core install chromium` and run
-`npm run browser -- --gpu` (X11 on Linux). Both modes report the browser and renderer
-in a single JSON record. Compare results within each backend.
+The tests check material selection, module boundaries and local links. They also install the
+packed library and Scena in an empty project, verify that both resolve one renderer and compile
+the README examples against the installed declarations.
+
+`npm run browser` checks WebGL 2 with Chromium and SwiftShader. To test hardware, install
+the full browser with `npx playwright-core install chromium` and run `npm run browser -- --gpu`
+(X11 on Linux). Both modes report the browser and renderer in one JSON record.
+Compare results within each backend. When changing Playwright, repeat the hardware and
+software checks on both platforms. A successful software run alone can hide a browser
+that cannot create the hardware context.
 
 The [layered character benchmark](bench/README.md) checks playback on SwiftShader
 with `npm run bench:check`. Run `npm run bench` with full Chromium for GPU timings.
 
-Use `npm run example` to draw the material samples. Inspect the result and explain
+Inspect `local/rooms.png`, `local/daylight.png` and `local/indoor.png` from the example. Explain
 any intentional image change. A release review also needs a native viewer on each
 platform. Report the webview and graphics backend used. See [Comparing builds](docs/ACCURACY.md#comparing-builds).
 
 ## Send a change
 
 Describe the problem, the smallest reproduction and how to verify the result.
-Use procedural fixtures and include the source for any illustration. Leave game
+Use procedural fixtures. Include source for new illustrations. The approved README hand renders
+are documented in [Notices](NOTICES.md). Leave game
 assets, extracted code, private captures, local file paths and credentials out of
 commits, reports and screenshots. Review the [security policy](SECURITY.md) before
 reporting a sensitive problem.
+
+Changes to `main` and `release/*` require a pull request with one approval, resolved
+conversations and passing Windows and Ubuntu checks. New commits dismiss stale approvals.
+Use a feature branch to push revisions during review.
 
 For a new material, document what it reads, its colour spaces and the fallback
 when an input is absent. Include a neighbouring material that must remain unchanged.

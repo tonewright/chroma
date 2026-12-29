@@ -28,6 +28,7 @@ async function draw() {
     const texture = (id: string, rgba: number[], srgb = false) =>
       viewer.texture(id, { format: "rgba8", width: 1, height: 1, srgb, data: new Uint8Array(rgba) });
     texture("colour", [179, 149, 124, 255], true);
+    texture("areas", [0, 0, 17, 255]);
     texture("open", [255, 0, 0, 255]);
     texture("mask", [249, 104, 0, 255]);
     texture("soft", [249, 255, 0, 255]);
@@ -67,6 +68,25 @@ async function draw() {
     const muted = await render(studio, body("mask", zero));
     const cloth = await render(studio, body("cloth"));
     const unlit = await render(studio, body(), "unlit");
+
+    async function regionTables() {
+      const decode = { channel: 2, scale: 255.5, mask: 7, shift: 3 };
+      const mapped = (specular: readonly number[] | null, second = -1) => {
+        const regions = { decode, second, skin: [1, 2, 0] as const, specular };
+        const { look, ...bindings } = wornBy({ kind: "Body", family: 1, regions }, { areas: "areas", light: "open" });
+        return render(studio, look.material({ base: "colour", ...bindings }));
+      };
+      // ID 17 selects slot 1, or slot 2 when the light map selects the upper bits.
+      const absent = await mapped(null);
+      const full = await mapped([0, 1, 0, 0, 0]);
+      const short = await mapped([1]);
+      return {
+        full: changes(absent, full),
+        short: changes(full, short),
+        second: changes(short, await mapped([0, 1, 0], 0)),
+        replay: changes(absent, await mapped(null)),
+      };
+    }
 
     async function transition() {
       // Isolate the profile from the supplied tint and the tone curve.
@@ -386,7 +406,7 @@ async function draw() {
       });
     }
     return {
-      costumes: await costumes(),
+      regions: await regionTables(), costumes: await costumes(),
       scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(studio, fit)),
