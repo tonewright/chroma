@@ -1,16 +1,13 @@
 import { shading } from "@tonewright/scena";
 import { edges, stroke } from "./edges.js";
-import { faceShade } from "./face.js";
+import { faceShade, rounded } from "./face.js";
+import { eyeShade } from "./eye.js";
+import { hairShade } from "./hair.js";
 import { classic } from "./classic.js";
 
 // What the lit pass is tuned by, the same for every part.
 const TUNED = `
 const float LIT_FALL = 0.675;
-const float HAIR_PAINTED = 0.35;
-const float HAIR_TIGHT = 42.0;
-const float HAIR_SECOND = 14.0;
-const float HAIR_SHIFT = 0.28;
-const float HAIR_STRENGTH = 0.70;
 const float SHEEN_TIGHT = 20.0;
 const float SHEEN_STRENGTH = 0.05;
 const float SKIN_TIGHT = 18.0;
@@ -50,7 +47,7 @@ void surface(inout Surface s, Light l) {
   // Below 3.0 the normal map's alpha is roughness whole; from 3.0 on it is split at 0.9.
   if (bumped && (material.sheet & 2) != 0) {
     facts.rough = material.since3 != 0 ? min(packed.a, 0.9) / 0.9 : packed.a;
-    facts.zone = max(facts.zone, 1.0 - facts.rough);
+    if (!has_light || material.family != 2) facts.zone = max(facts.zone, 1.0 - facts.rough);
     facts.responds = 1.0;
   }
 ${facts}
@@ -178,38 +175,28 @@ ${surface(`${MASKED}
   shade: plainly,
 });
 
-/** Faces can use an authored shadow threshold. Both faces and eyes fall back to the fitted sphere or surface. */
+/** Faces and eyes without iris detail share a rounded fallback. Only a face binds a shadow threshold. */
 export const face = shading({
   ...shared, name: "wuwa.face", textures: [...textures, "face_distance"],
   values: { ...values, ball: "vec4", head_forward: "vec3", head_right: "vec3" }, until: "wuwa.body",
   surface: surface(MASKED),
-  shade: TOON + faceShade,
+  shade: TOON + rounded + faceShade,
 });
 
-/** Hair: two bands along the strand, and the strip its light map paints. */
+/** Optional iris detail uses its own shader so a face never pays for a second map. */
+export const eye = shading({
+  ...shared, name: "wuwa.eye", textures: [...textures, "eye_detail"],
+  values: { ...values, ball: "vec4" }, until: "wuwa.face",
+  surface: surface("  facts.skin = 0.0;"),
+  shade: TOON + rounded + eyeShade,
+});
+
+/** Hair along the V direction. Red paints accents and green controls strand reflection. */
 export const hair = shading({
   ...shared, name: "wuwa.hair", textures, values, until: "wuwa.body",
   facts: { ...shared.facts, painted: "float" },
-  surface: surface("  facts.hair = 1.0; facts.painted = lit.g;"),
-  shade: `${TOON}
-float band(vec3 along, vec3 half_way) {
-  float d = dot(along, half_way);
-  return sqrt(max(1.0 - d * d, 0.0));
-}
-
-vec3 shade(Surface s, Light l) {
-  float ndl = dot(s.normal, l.key);
-  float day = terminated(ndl) * visibility_at(l, ndl);
-  vec3 lit = toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin));
-  if (facts.responds < 0.5 || dot(s.tangent.xyz, s.tangent.xyz) < 1e-8) return lit + smooth_shine(s, l, day);
-  vec3 strand = normalize(s.tangent.xyz);
-  vec3 half_way = normalize(l.key + s.toward);
-  vec3 high = highlight(s, l, facts.skin, facts.metal);
-  float first = pow(band(normalize(strand + s.normal * HAIR_SHIFT), half_way), HAIR_TIGHT);
-  float second = pow(band(normalize(strand - s.normal * HAIR_SHIFT), half_way), HAIR_SECOND);
-  float painted = facts.painted;
-  return lit + ((high * first + high * s.colour * second * 0.6) * facts.zone * HAIR_STRENGTH + high * painted * HAIR_PAINTED) * day * opened();
-}`,
+  surface: surface("  facts.hair = 1.0; facts.painted = lit.r;"),
+  shade: TOON + hairShade,
 });
 
 /** Vertex green controls outline width. */

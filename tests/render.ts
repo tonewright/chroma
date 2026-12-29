@@ -118,7 +118,8 @@ async function draw() {
         ...studio, light: { ...studio.light, key: { ...studio.light.key, to: [x, y, z] } },
       });
       const side = beam(1, 0, 0);
-      const above = beam(0, 1, 0);
+      // The camera is tilted. Transform the panel's vertical axis into eye space.
+      const above = beam(camera.view[8], camera.view[9], camera.view[10]);
       const delta = (pixels: typeof part) => pixels[4 * (96 * 192 + 126)] - pixels[4 * (96 * 192 + 65)];
       const mapped = face("cheeks");
       const right = await render(side, mapped);
@@ -135,6 +136,43 @@ async function draw() {
         replay: changes(right, await render(side, mapped)),
       };
     }
+    async function portraitMaterials() {
+      texture("dark", [0, 0, 0, 255]);
+      texture("red", [255, 0, 0, 255]);
+      texture("green", [0, 255, 0, 255]);
+      texture("blue", [0, 0, 255, 255]);
+      const material = (kind: "Hair" | "Eye", map: string) => {
+        const { look, values, textures } = wornBy({ kind }, kind === "Hair" ? { light: map } : { eyeDetail: map });
+        return look.material({ base: "colour", values, textures });
+      };
+      const key = (x: number): Lighting => ({
+        ...studio, light: { ...studio.light, key: { ...studio.light.key, to: [x, 0, 1] } },
+      });
+      const room = key(0);
+      const hair = await render(room, material("Hair", "dark"));
+      const eye = await render(room, material("Eye", "dark"));
+      const sample = async (x: number) => {
+        const frame = await render(key(x), material("Eye", "dark"));
+        let peak = 0;
+        for (let i = 64; i < 128; i++) {
+          const index = 4 * (96 * 192 + i);
+          if (frame[index + 2] > frame[peak + 2]) peak = index;
+        }
+        return peak / 4 % 192;
+      };
+      return {
+        accent: changes(hair, await render(room, material("Hair", "red"))),
+        strand: changes(hair, await render(room, material("Hair", "green"))),
+        unused: changes(hair, await render(room, material("Hair", "blue"))),
+        sheen: changes(eye, await render(room, material("Eye", "red"))),
+        rim: changes(eye, await render(room, material("Eye", "green"))),
+        catchlight: changes(eye, await render(room, material("Eye", "blue"))),
+        inspection: changes(unlit, await render(room, material("Eye", "red"), "unlit")),
+        replay: changes(hair, await render(room, material("Hair", "dark"))),
+        glints: [await sample(-0.45), await sample(0.45)],
+      };
+    }
+
     const profile = await transition();
     const scenes = [];
     for (const room of Object.values(WUWA.environments)) {
@@ -156,7 +194,7 @@ async function draw() {
       });
     }
     return {
-      scenes, colours, profile, face: await faceShadows(),
+      scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(studio, fit)),
       scattering: changes(part, muted),

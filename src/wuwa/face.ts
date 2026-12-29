@@ -22,8 +22,17 @@ export function headValues(head: HeadAxes) {
   return { head_forward: forward, head_right: right };
 }
 
+export const rounded = `
+vec3 rounded_normal(Surface s) {
+  if (material.ball.w <= 0.0) return s.normal;
+  vec3 radial = s.eye - to_eye(material.ball.xyz);
+  if (dot(radial, radial) < 1e-12) return s.normal;
+  return normalize(mix(s.normal, normalize(radial), scene.round));
+}`;
+
 export const faceShade = `
-float face_day(Surface s, Light l, float ndl) {
+float face_day(Surface s, Light l, float ndl, out float weight) {
+  weight = 0.0;
   float rounded = terminated(ndl);
   if (!has_face_distance) return rounded;
 
@@ -39,12 +48,17 @@ float face_day(Surface s, Light l, float ndl) {
   float edge = mix(mirrored, direct.r, side) - angle;
   float width = max(0.018, 0.5 * fwidth(edge));
   float painted = smoothstep(-width, width, edge);
-  return mix(rounded, painted, direct.a * smoothstep(0.06, 0.22, horizontal));
+  weight = direct.a * smoothstep(0.06, 0.22, horizontal);
+  return mix(rounded, painted, weight);
 }
 
 vec3 shade(Surface s, Light l) {
-  vec3 way = material.ball.w > 0.0 ? normalize(mix(s.normal, normalize(s.eye - to_eye(material.ball.xyz)), scene.round)) : s.normal;
+  vec3 way = rounded_normal(s);
   float ndl = dot(way, l.key);
-  float day = face_day(s, l, ndl) * visibility_at(l, ndl);
-  return toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin)) + smooth_shine(s, l, day);
+  float weight;
+  float day = face_day(s, l, ndl, weight) * visibility_at(l, ndl);
+  vec3 colour = toon(s, l, ndl, day, facts.skin, scatter_band(ndl, facts.skin));
+  vec3 bounce = mix(l.ground, l.sky, 0.58) * vec3(1.0, 0.74, 0.69);
+  colour += weight * facts.skin * s.colour * (bounce * 0.46 + l.key_colour * day * 0.14);
+  return colour + smooth_shine(s, l, day);
 }`;

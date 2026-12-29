@@ -16,7 +16,10 @@ try {
   console.log(result);
   assert.deepEqual(errors, []);
   assert.equal(result.glError, 0);
-  const { face } = result;
+  const { portrait, face } = result;
+  for (const effect of ["accent", "strand", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
+  for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, control);
+  assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
   const [dark, edge, lit] = face.crossing;
   assert.ok(dark + 5 < edge && edge + 5 < lit, "The painted threshold must have a soft transition");
   assert.ok(face.right > 0 && face.left < 0, "Crossing the face must exchange the lit and shaded sides");

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add optional iris detail and key reflections to eyes. Filter hair highlights
+  along the strands and separate red painted accents from green reflectivity.
+  Mapped faces receive skin-weighted fill under side lighting.
+
 - Add optional face distance maps and posed head axes. Eyes retain the rounded
   response. Missing inputs leave existing face materials unchanged.
 - Pin the preview to Scena's filtered contact and cast shadows for moving lights.

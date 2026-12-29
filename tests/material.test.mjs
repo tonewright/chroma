@@ -104,3 +104,14 @@ test("only a face with head axes and a distance map opts into painted shadows", 
     assert.throws(() => wornBy({ kind: "Face", head: { ...head, right } }, maps), /head axes/);
   }
 });
+
+test("iris detail only selects the eye shading on an explicitly identified eye", () => {
+  const sheets = { eyeDetail: "iris" };
+  const eye = wornBy({ kind: "Eye" }, sheets);
+  assert.equal(eye.look.name, "wuwa.eye");
+  assert.equal(eye.textures.eye_detail, "iris");
+  assert.equal(wornBy({ kind: "Eye" }, {}).look.name, "wuwa.face");
+  for (const kind of ["Face", "Hair", "Body", null]) {
+    assert.deepEqual(wornBy({ kind }, sheets), wornBy({ kind }, {}));
+  }
+});

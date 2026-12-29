@@ -80,13 +80,23 @@ inside the silhouette. Keep `light`, `scene` and `finish` together when switchin
 
 For a face with [painted shadows](docs/ACCURACY.md#face-shadows), supply its current
 head axes in mesh space and a linear distance map. The profile uses the fitted sphere
-or the surface normal when either input is absent. Eyes keep their own lighting.
+or the surface normal when either input is absent. Eyes use the separate iris input below.
 
 ```ts
 const face = WUWA.wornBy(
   { kind: "Face", head: { forward: [0, -1, 0], right: [-1, 0, 0] } },
   { faceDistance: "cheeks" },
 );
+```
+
+Use [iris detail and hair highlights](docs/ACCURACY.md#eyes-and-hair) when
+the host has identified the corresponding linear textures. Provide the fitted
+sphere in mesh space if available. The eye falls back to rounded lighting when
+the iris sheet is absent.
+
+```ts
+const eye = WUWA.wornBy({ kind: "Eye" }, { eyeDetail: "iris" });
+const fringe = WUWA.wornBy({ kind: "Hair" }, { light: "highlights", bump: "strands" });
 ```
 
 When a fit has maps but lacks part metadata, use the conservative classic body selector.

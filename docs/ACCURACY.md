@@ -62,6 +62,34 @@ the map is present. The absolute dot product must be at most 0.001 after
 normalisation. Missing axes or a missing map disable this path. Eyes ignore it.
 The mapped path adds two samples in the face shader and no pass.
 
+The same face weight controls a warm fill from sky and ground and a diffuse
+contribution from the visible key. The skin fraction limits both to skin.
+The preview uses a fitted normal for the cast shadow bias, including on a
+mapped face. A captured distance map can contain several gradients. Compare
+them under light from both sides before choosing a channel in the host.
+
+## Eyes and hair
+
+`eyeDetail` is an optional linear texture on an Eye. The iris should be centred
+at (0.5, 0.5) on the first UV set, with V increasing downward. Red paints a broad
+reflection, green darkens the rim and blue marks small fixed reflections.
+A separate filtered highlight follows the camera-space key across the iris.
+The fitted sphere controls the light response. This estimates depth with a
+brighter lower iris and a darker rim. It does not refract the base texture.
+Without the sheet the eye retains its rounded lighting. A mapped eye uses one
+extra texture sample. Both paths use the existing surface pass.
+
+Hair reads the existing linear highlight sheet once. Red marks painted accents
+and green sets the strength of the two strand highlights. The tangent sign and
+normal orient the strand along the V axis. Angular derivatives widen and dim a
+highlight narrower than a pixel. If the tangent frame collapses, the painted
+accents remain. Without a light map the shader uses ordinary surface gloss.
+
+The host chooses coverage separately. Some opaque locks use diffuse alpha for
+an effect. Treating every such texture as a cutout can remove the fringe. Check
+the original draw and the tips of the strands before choosing coverage. A
+separate pass for seeing eyes through opaque hair remains outside this preview.
+
 ## Screen effects
 
 All four shadings use the smooth mesh normal to orient the rim. A depth drop toward

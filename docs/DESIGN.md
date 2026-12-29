@@ -28,6 +28,9 @@ The game-specific code lives in [src/wuwa](../src/wuwa).
   even while a table is missing.
 - [face.ts](../src/wuwa/face.ts) validates the head axes and evaluates the face shadow
   threshold. Faces and eyes share a rounded fallback. Only a face binds the distance map.
+- [eye.ts](../src/wuwa/eye.ts) shades an eye with an explicit iris texture.
+  [hair.ts](../src/wuwa/hair.ts) interprets the hair sheet and the tangent frame.
+  Both share the surface and lighting functions in the material recipes.
 - [fit.ts](../src/wuwa/fit.ts) accepts a more limited input. It requires a tangent
   frame, three named textures, zero light-map blue and constant normal-map blue and alpha.
   This predicts a compatible layout. It cannot identify a shader permutation.

@@ -2,7 +2,7 @@ import type { Shading, Values, Vec3 } from "@tonewright/scena";
 import type { Lighting } from "../lighting.js";
 import { headValues, type HeadAxes } from "./face.js";
 import { rooms } from "./rooms.js";
-import { body, body3, face, hair, TAPER } from "./materials.js";
+import { body, body3, face, eye, hair, TAPER } from "./materials.js";
 
 /** Only draw properties used to select the material belong here. */
 export type Part = {
@@ -43,6 +43,8 @@ export type Sheets = {
   readonly areas?: string;
   /** Linear map. Red is the right-side shadow angle divided by pi, alpha weights the effect. */
   readonly faceDistance?: string;
+  /** Linear iris map. Red gives sheen, green darkens the rim, blue places catchlights. */
+  readonly eyeDetail?: string;
 };
 
 /** Supply these bindings and the base texture to the selected shading. */
@@ -65,7 +67,7 @@ function response(input: SkinResponse): Values {
   };
 }
 
-const shadings: readonly Shading[] = [body, body3, face, hair];
+const shadings: readonly Shading[] = [body, body3, face, eye, hair];
 
 const LIGHT_3 = 1;
 const HAIR = 2;
@@ -83,6 +85,9 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   if (group.kind === "Face" || group.kind === "Eye") {
     const [x, y, z] = group.sphere ?? [0, 0, 0];
     const ball = [x, y, z, group.sphere ? 1 : 0] as const;
+    if (group.kind === "Eye" && sheets.eyeDetail) {
+      return { look: eye, textures: { ...textures, eye_detail: sheets.eyeDetail }, values: { ...values, ball } };
+    }
     if (group.kind === "Face" && group.head && sheets.faceDistance) {
       return {
         look: face, textures: { ...textures, face_distance: sheets.faceDistance },
