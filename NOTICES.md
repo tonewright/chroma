@@ -7,6 +7,9 @@ is supplied by the host.
 
 ## Documentation artwork
 
+The [0.1.0 release](https://github.com/tonewright/chroma/releases/tag/v0.1.0)
+hosts the animated previews separately from the browser package.
+
 The README shows Shorekeeper from *Wuthering Waves*. The character design and
 underlying game assets belong to Kuro Games. The animation and still are
 independent fan artwork rendered with Chroma and Scena. Kuro Games has no

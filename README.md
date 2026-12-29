@@ -19,8 +19,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/shorekeeper.png">
-    <img src="docs/images/shorekeeper.webp" width="512" alt="Shorekeeper in a blue hood, with a luminous butterfly and highlights in her hair and eyes">
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/tonewright/chroma/releases/download/v0.1.0/shorekeeper-still.webp">
+    <img src="https://github.com/tonewright/chroma/releases/download/v0.1.0/shorekeeper.webp"
+         width="1048" alt="Shorekeeper in a blue hood, with a luminous butterfly and highlights in her hair and eyes">
   </picture>
 </p>
 

@@ -57,7 +57,7 @@ Start with a clean topic branch or preserve existing work. Use a descriptive pre
 as `feature/` or `bugfix/`. Use present-tense conventional commit subjects of at most
 72 characters. Explain the choice and its limits in the body. Omit attribution trailers.
 Keep private paths, game assets, shader dumps, models and private captures out of Git.
-Document the source and rights of illustrations in [NOTICES](NOTICES.md). Keep the
-Shorekeeper and Cadenza renders in the documentation and out of the browser package.
-Keep tests and runnable examples self-contained. Leave
-publication, visibility changes and releases to an explicit maintainer decision.
+Document illustration sources and rights in [NOTICES](NOTICES.md). Host animations as
+versioned release assets. Keep them out of Git and the browser package. Keep tests
+and runnable examples self-contained. Leave publication, visibility changes and
+releases to an explicit maintainer decision.

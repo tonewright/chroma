@@ -7,7 +7,8 @@ Changli's Foundation 01 F5 fit is the first review case. No branch identifies th
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="images/hand.png">
-  <img src="images/daylight.webp" alt="Contact shadows between the fingers of the Cadenza Body hand">
+  <img src="https://github.com/tonewright/chroma/releases/download/v0.1.0/daylight.webp"
+       alt="Contact shadows between the fingers of the Cadenza Body hand">
 </picture>
 
 *The moving key in Daylight shows how shadows soften between the fingers.
