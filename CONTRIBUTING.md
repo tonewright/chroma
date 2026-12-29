@@ -17,7 +17,7 @@ npm run build
 
 The host must resolve `@tonewright/scena` at runtime. Use the same module instance for
 the application and for Chroma, including when a bundler supplies it from source.
-The [installation guide](README.md#get-started) uses local archives. Registry publishing is disabled.
+The [installation guide](README.md#get-started) installs both packages from GitHub tags. Registry publishing is disabled.
 
 ## Check a change
 
@@ -49,11 +49,10 @@ platform. Report the webview and graphics backend used. See [Comparing builds](d
 ## Send a change
 
 Describe the problem, the smallest reproduction and how to verify the result.
-Use procedural fixtures. Include source for new illustrations. The approved README hand renders
-are documented in [Notices](NOTICES.md). Leave game
-assets, extracted code, private captures, local file paths and credentials out of
-commits, reports and screenshots. Review the [security policy](SECURITY.md) before
-reporting a sensitive problem.
+Use procedural fixtures. Include source for new illustrations and document their
+rights in [Notices](NOTICES.md). Leave game assets, extracted code, private captures,
+local file paths and credentials out of commits, reports and screenshots.
+Review the [security policy](SECURITY.md) before reporting a sensitive problem.
 
 Changes to `main` and `release/*` require a pull request with one approval, resolved
 conversations and passing Windows and Ubuntu checks. New commits dismiss stale approvals.

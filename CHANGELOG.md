@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.1.0](https://github.com/tonewright/chroma/releases/tag/v0.1.0) · 2026-12-29
+
+The first release brings character materials and lighting to Scena viewers.
+
 ### Installation
 
 - Require [Scena 0.1.0](https://github.com/tonewright/scena/releases/tag/v0.1.0) as a shared peer.

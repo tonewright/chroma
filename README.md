@@ -17,12 +17,18 @@
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-[![A Cadenza Body hand with warm skin, soft finger shadows and a cool rim along the wrist](docs/images/hand.png)](docs/images/daylight.mp4)
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/tonewright/chroma/releases/download/v0.1.0/shorekeeper-still.webp">
+    <img src="https://github.com/tonewright/chroma/releases/download/v0.1.0/shorekeeper.webp"
+         width="1048" alt="Shorekeeper in a blue hood, with a luminous butterfly and highlights in her hair and eyes">
+  </picture>
+</p>
 
-*Cadenza Body in Scena with Chroma's Gallery lighting.*
-
-[Watch the Daylight sweep (6 seconds, MP4)](docs/images/daylight.mp4) to see
-contact shadows move between the fingers as the light turns.
+<p align="center">
+  <em>Shorekeeper from Wuthering Waves, rendered in Scena with Chroma's Daylight preset.</em><br>
+  <a href="NOTICES.md#documentation-artwork">Unofficial fan artwork · Character © Kuro Games</a>
+</p>
 
 Chroma is a TypeScript library of character materials and lighting for
 [Scena](https://github.com/tonewright/scena). It lets a viewer render a face with painted
@@ -48,23 +54,19 @@ doesn't load assets or automatically identify the channels in an arbitrary model
 
 ## Get started
 
-Use Node.js 22.18 or later. From a checkout of the Chroma revision you want, build the browser package.
+Use Node.js 22.18 or later, Git and a bundler such as [Vite](https://vite.dev).
+Install both browser packages from their GitHub tags.
 
 ```sh
-npm ci
-npm pack --ignore-scripts
+npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.1.0"
 ```
 
-Copy `tonewright-chroma-0.1.0.tgz` into your application and install it together with
-[Scena 0.1.0](https://github.com/tonewright/scena/releases/tag/v0.1.0).
+Chroma shares the Scena instance that creates your viewer. If you already use Scena 0.1.0,
+run `npm install "github:tonewright/chroma#v0.1.0"`. Commit your lockfile to keep both revisions fixed.
 
-```sh
-npm install ./tonewright-chroma-0.1.0.tgz https://github.com/tonewright/scena/releases/download/v0.1.0/tonewright-scena-0.1.0.tgz
-```
-
-Chroma requires the same Scena instance that creates the viewer. If your application already uses
-the released Scena 0.1.0 package, install only the Chroma archive. Earlier development commits
-also identify as 0.1.0 and may lack required rendering features.
+npm builds the packages during installation. If your project disables install scripts,
+use the prebuilt archives from [Scena](https://github.com/tonewright/scena/releases/tag/v0.1.0)
+and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.1.0).
 
 To try the [example](examples/rooms.ts) from a checkout, see the [contributor guide](CONTRIBUTING.md#build-locally).
 It draws generated skin and cloth in three environments without requiring a model.
@@ -214,4 +216,4 @@ and [security reporting](SECURITY.md). The [changelog](CHANGELOG.md) records vis
 
 ## Licence
 
-[GPL-3.0-or-later](LICENSE). See [Notices](NOTICES.md) for material origins and references.
+Chroma's code is [GPL-3.0-or-later](LICENSE). See [Notices](NOTICES.md) for artwork and references.
