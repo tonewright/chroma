@@ -10,7 +10,11 @@ const peer = "@tonewright/scena";
 assert.ok(manifest.peerDependencies[peer] && !manifest.peerDependenciesMeta?.[peer]?.optional,
   "Scena must be a required peer");
 
-assert.ok(readFileSync("README.md", "utf8").includes(manifest.devDependencies[peer]), "Document the pinned Scena archive");
+const scena = `github:tonewright/scena#v${manifest.peerDependencies[peer]}`;
+const chroma = `github:tonewright/chroma#v${manifest.version}`;
+const command = `npm install "${scena}" "${chroma}"`;
+assert.ok(readFileSync("README.md", "utf8").includes(command), "Document both GitHub tags");
+
 const dir = mkdtempSync(join(tmpdir(), "chroma-consumer-"));
 const npm = process.env.npm_execpath;
 const run = (...args) => execFileSync(process.execPath, args, { cwd: dir, stdio: "inherit" });

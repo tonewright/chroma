@@ -5,10 +5,9 @@ recipes, part selection and lighting came from Tonewright's Overtone and Timbre
 sources under the same licence. [Scena](https://github.com/tonewright/scena)
 is supplied by the host.
 
-The README image and short lighting study show the Cadenza Body hand
-from Foundation 01 F5 with Illustrated skin. The still uses Gallery.
-The video moves the key light in Daylight. Scena renders both examples.
-The still and six-second clip appear here with permission.
+The README shows the Cadenza Body hand from Foundation 01 F5 with Illustrated skin.
+Scena renders the six-second Daylight animation and the Gallery still for readers
+who prefer reduced motion. Both appear here with permission.
 The mesh and textures remain separate from Chroma. The example creates its own geometry and masks.
 
 ## Rendering references

@@ -17,7 +17,7 @@ npm run build
 
 The host must resolve `@tonewright/scena` at runtime. Use the same module instance for
 the application and for Chroma, including when a bundler supplies it from source.
-The [installation guide](README.md#get-started) uses local archives. Registry publishing is disabled.
+The [installation guide](README.md#get-started) installs both packages from GitHub tags. Registry publishing is disabled.
 
 ## Check a change
 
