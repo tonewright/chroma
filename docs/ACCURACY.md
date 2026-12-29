@@ -102,8 +102,8 @@ retain the original geometry and coverage.
 
 | Room | Rim width (CSS px) | Contact reach (CSS px) | Contact strength |
 | --- | ---: | ---: | ---: |
-| Gallery | 7 | 22 | 0.80 |
-| Studio | 5 | 18 | 0.72 |
+| Daylight | 7 | 22 | 0.80 |
+| Indoor | 7 | 22 | 0.80 |
 | Neutral | 3 | 12 | 0.52 |
 
 The smooth mesh normal and visible depth guide the rim light. The stronger of the
@@ -128,7 +128,7 @@ follow world up. Neither preset simulates reflections from nearby objects.
 | Indoor | -0.24 | 0.78 | 0.29 | 0.22 |
 
 Scena applies exposure and RGB balance before bloom and the filmic tone curve.
-Threshold and knee use exposed linear luminance. All five presets keep bloom inside
+Threshold and knee use exposed linear luminance. All three presets keep bloom inside
 the silhouette. Daylight and Indoor also soften interior edges. If small highlights
 lose detail, compare with `smoothEdges: false` on a copy of the finish settings.
 

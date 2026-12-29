@@ -61,7 +61,7 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(face.head > 0, "Turning the head must move the shadow with a fixed key");
   for (const control of ["frontal", "disabled", "overhead", "excluded", "unlit", "replay"]) assert.equal(face[control], 0, "face " + control);
   assert.ok(result.count > 1000, "The preview must cover part of the panel");
-  assert.equal(new Set(result.colours).size, 3, "Distinct inspection room colours");
+  assert.equal(new Set(result.colours).size, 3, "Distinct preset colours");
   assert.equal(result.fitDifferences, 0, "Fit and part selection must agree on every RGBA byte");
   const { widths, withoutKey, metal, skinStep, clothStep } = result.profile;
   assert.equal(withoutKey, 0, "Scattering must vanish when the key is black");
@@ -88,25 +88,24 @@ await run("WEBGL_CHECK", async page => {
   await page.setContent('<style>canvas{width:360px;height:192px}</style><body></body>');
   await page.addScriptTag({ content: example.outputFiles[0].text });
   const effects = await page.evaluate(async () => {
-    const { draw, capture, rooms, environments } = await window.preview;
-    const room = rooms[1];
+    const { draw, capture, rooms } = await window.preview;
+    const [daylight, indoor, room] = rooms;
     const shot = async (preset, angle = 0, light = preset.light) => {
       draw(preset, angle, light);
       const frame = await capture();
       return frame.data;
     };
-    const gallery = rooms[0];
-    const bare = await shot({ ...gallery, finish: {} });
+    const bare = await shot({ ...room, finish: {} });
     async function spill(halo) {
-      const frame = await shot({ ...gallery, finish: { bloom: { ...gallery.finish.bloom, threshold: 0.1, halo } } });
+      const frame = await shot({ ...room, finish: { bloom: { ...room.finish.bloom, threshold: 0.1, halo } } });
       let count = 0;
       for (let i = 3; i < bare.length; i += 4) if (!bare[i] && frame[i]) count++;
       return count;
     }
-    const exterior = await spill(gallery.finish.bloom.halo);
+    const exterior = await spill(room.finish.bloom.halo);
     const control = await spill(1);
     const highlights = [];
-    for (const preset of Object.values(environments)) {
+    for (const preset of [daylight, indoor]) {
       const finish = { ...preset.finish, exposure: preset.finish.exposure + 1.25 };
       const bright = await shot({ ...preset, finish });
       const dry = await shot({ ...preset, finish: { ...finish, bloom: undefined } });

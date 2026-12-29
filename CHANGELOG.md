@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `WUWA.lighting` now lists Daylight (default), Indoor and Neutral. Gallery and Studio
+  leave the character picker. Replace saved indices with preset names and fall back to
+  Daylight for retired choices. Use the list directly. Appending `WUWA.environments`
+  would duplicate Daylight and Indoor.
+
 ## [0.1.0](https://github.com/tonewright/chroma/releases/tag/v0.1.0) · 2026-12-29
 
 The first release brings character materials and lighting to Scena viewers.

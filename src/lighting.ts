@@ -16,7 +16,7 @@ export type Lighting = Room & { readonly scene: Readonly<Record<string, Values>>
 /** The room a game's look is tuned in, under that look's own light. */
 export const studio = (light: Light): Room => ({ name: "Studio", light, finish: { bloom: { threshold: 1.1, strength: 0.6, halo: 1 }, floor: 0 }, backdrop: [0.055, 0.06, 0.085] });
 
-/** Low warm key, magenta wash, a wet floor: the default. */
+/** Low warm key, magenta wash, a wet floor. */
 export const GALLERY: Room = {
   name: "Gallery",
   light: {

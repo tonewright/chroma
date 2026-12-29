@@ -175,8 +175,12 @@ material available for that case.
 
 ## Choose lighting
 
-Use `WUWA.lighting` for Gallery, Studio and Neutral, in that order. For a high outdoor
-key or warm side light, select `WUWA.environments.daylight` or `WUWA.environments.indoor`.
+The following order applies to the development version. In [0.1.0](https://github.com/tonewright/chroma/tree/v0.1.0#choose-lighting),
+select Daylight with `WUWA.environments.daylight`.
+
+Use `WUWA.lighting` directly for a picker. The first entry, **Daylight**, is the default.
+Choose **Indoor** for warm side lighting or **Neutral** for even lighting during inspection.
+`WUWA.environments.daylight` and `.indoor` refer to the first two entries.
 Switch `light`, `scene` and `finish` together. See [scene lighting](docs/ACCURACY.md#scene-lighting).
 
 For filtered outlines, set `outline: { ...WUWA.outline, colour: [0.023, 0.012, 0.055] }`

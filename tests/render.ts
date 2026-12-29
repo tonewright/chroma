@@ -61,20 +61,20 @@ async function draw() {
     const colours = [];
     for (const room of WUWA.lighting) colours.push((await render(room, body())).reduce((a, b) => a + b, 0));
 
-    const studio = WUWA.lighting[1];
-    const part = await render(studio, body());
+    const inspection = WUWA.lighting[2];
+    const part = await render(inspection, body());
     const changes = (left: typeof part, right: typeof part) => left.filter((v, i) => v !== right[i]).length;
     const zero: SkinResponse = { source: "mask", least: 0, scattering: [0, 0, 0], skinScattering: [0, 0, 0] };
-    const muted = await render(studio, body("mask", zero));
-    const cloth = await render(studio, body("cloth"));
-    const unlit = await render(studio, body(), "unlit");
+    const muted = await render(inspection, body("mask", zero));
+    const cloth = await render(inspection, body("cloth"));
+    const unlit = await render(inspection, body(), "unlit");
 
     async function regionTables() {
       const decode = { channel: 2, scale: 255.5, mask: 7, shift: 3 };
       const mapped = (specular: readonly number[] | null, second = -1) => {
         const regions = { decode, second, skin: [1, 2, 0] as const, specular };
         const { look, ...bindings } = wornBy({ kind: "Body", family: 1, regions }, { areas: "areas", light: "open" });
-        return render(studio, look.material({ base: "colour", ...bindings }));
+        return render(inspection, look.material({ base: "colour", ...bindings }));
       };
       // ID 17 selects slot 1, or slot 2 when the light map selects the upper bits.
       const absent = await mapped(null);
@@ -91,9 +91,11 @@ async function draw() {
     async function transition() {
       // Isolate the profile from the supplied tint and the tone curve.
       const sweep: Lighting = {
-        ...studio, finish: { tone: false },
+        ...inspection, finish: { tone: false },
+        // A narrow cel edge exposes the extra width that skin scattering adds.
+        scene: { [WUWA.body.name]: { ...inspection.scene[WUWA.body.name], softness: 0.055 } },
         light: {
-          ...studio.light, key: { to: [1, 0, 0], colour: [1, 1, 1] },
+          ...inspection.light, key: { to: [1, 0, 0], colour: [1, 1, 1] },
           fill: { to: [0, 1, 0], colour: [0, 0, 0] },
           back: { to: [0, 0, -1], colour: [0, 0, 0] },
         },
@@ -162,7 +164,7 @@ async function draw() {
       texture("excluded", [255, 0, 0, 0]);
       texture("middle", [128, 0, 0, 255]);
       const beam = (x: number, y: number, z: number): Lighting => ({
-        ...studio, light: { ...studio.light, key: { ...studio.light.key, to: [x, y, z] } },
+        ...inspection, light: { ...inspection.light, key: { ...inspection.light.key, to: [x, y, z] } },
       });
       const side = beam(1, 0, 0);
       // The camera is tilted. Transform the panel's vertical axis into eye space.
@@ -240,41 +242,41 @@ async function draw() {
         });
       };
       const satin = fabric("flat", "cloth");
-      const plain = await render(studio, body("cloth", undefined, "flat", 3));
-      const dry = await render(studio, satin);
-      const tinted = { ...studio, scene: { ...studio.scene, tint: tint.lit({ gain: 1 }) } };
+      const plain = await render(inspection, body("cloth", undefined, "flat", 3));
+      const dry = await render(inspection, satin);
+      const tinted = { ...inspection, scene: { ...inspection.scene, tint: tint.lit({ gain: 1 }) } };
       const colour = [0.2, 0.7, 2] as const;
       const layeredLamp = await render(tinted, lamp.material({ colour }));
-      const lit = await render(studio, fabric("flat", "cloth", true));
-      const veil = await render(studio, fabric("flat", "cloth", false, true));
+      const lit = await render(inspection, fabric("flat", "cloth", true));
+      const veil = await render(inspection, fabric("flat", "cloth", false, true));
       const source = WUWA.emissive.material({ colour });
       const emitter = (level: number, strength = 0) => WUWA.emissive.material({
         colour: [level, level, level], values: { core: [0, 0, strength] },
       });
       const dark: Lighting = {
-        ...studio, light: { ...studio.light, key: { ...studio.light.key, colour: [0, 0, 0] } },
+        ...inspection, light: { ...inspection.light, key: { ...inspection.light.key, colour: [0, 0, 0] } },
       };
       const centre = 4 * (96 * 192 + 96);
       return {
         core: (await render(dark, emitter(0.44, 2)))[centre + 2] - (await render(dark, emitter(0.44)))[centre + 2],
-        tips: changes(await render(studio, emitter(0.1)), await render(studio, emitter(0.1, 2))),
-        unlitCore: changes(await render(studio, emitter(0.5), "unlit"), await render(studio, emitter(0.5, 2), "unlit")),
+        tips: changes(await render(inspection, emitter(0.1)), await render(inspection, emitter(0.1, 2))),
+        unlitCore: changes(await render(inspection, emitter(0.5), "unlit"), await render(inspection, emitter(0.5, 2), "unlit")),
         reflected: (await render(dark, fabric("metal", "cloth")))[centre + 2]
           - (await render(dark, body("cloth", undefined, "metal", 3)))[centre + 2],
-        layered: changes(layeredLamp, await render(studio, source)),
-        scaled: changes(dry, await render(studio, satin, undefined, scaled)),
+        layered: changes(layeredLamp, await render(inspection, source)),
+        scaled: changes(dry, await render(inspection, satin, undefined, scaled)),
         satin: changes(plain, dry),
-        trim: changes(await render(studio, body("cloth", undefined, "metal", 3)),
-          await render(studio, fabric("metal", "cloth"))),
-        skin: changes(await render(studio, body("open", undefined, "flat", 3)),
-          await render(studio, fabric("flat", "open"))),
+        trim: changes(await render(inspection, body("cloth", undefined, "metal", 3)),
+          await render(inspection, fabric("metal", "cloth"))),
+        skin: changes(await render(inspection, body("open", undefined, "flat", 3)),
+          await render(inspection, fabric("flat", "open"))),
         local: lit[centre + 2] - dry[centre + 2],
-        front: (await render(studio, fabric("flat", "cloth", true, false, -0.22)))[centre + 2],
-        rear: (await render(studio, fabric("flat", "cloth", true, false, 0.22)))[centre + 2],
+        front: (await render(inspection, fabric("flat", "cloth", true, false, -0.22)))[centre + 2],
+        rear: (await render(inspection, fabric("flat", "cloth", true, false, 0.22)))[centre + 2],
         remote: lit[centre + 4 * 50 + 2] - dry[centre + 4 * 50 + 2],
         alpha: veil[centre + 3],
-        emitter: changes(await render(studio, source), await render(dark, source)),
-        inspection: changes(await render(studio, satin, "unlit"), await render(studio, fabric("flat", "cloth", true), "unlit")),
+        emitter: changes(await render(inspection, source), await render(dark, source)),
+        inspection: changes(await render(inspection, satin, "unlit"), await render(inspection, fabric("flat", "cloth", true), "unlit")),
       };
     }
 
@@ -291,7 +293,7 @@ async function draw() {
         const { look, screen, textures, values } = wornBy({ kind: "Hair", fringe: true, head: axes }, { light: "cloth" });
         const material = look.material({ base: "cloth", screen: marked ? screen : undefined, textures, values });
         const draws = [{ mesh: "panel", material: base }, { mesh: "panel", material, place }];
-        if (!viewer.draw({ ...studio, camera, show, draws })) throw Error("Incomplete layers");
+        if (!viewer.draw({ ...inspection, camera, show, draws })) throw Error("Incomplete layers");
         return (await viewer.capture())!.data;
       };
       const eye = under(eyes);
@@ -318,7 +320,7 @@ async function draw() {
         return look.material({ base, values, textures });
       };
       const key = (x: number): Lighting => ({
-        ...studio, light: { ...studio.light, key: { ...studio.light.key, to: [x, 0, 1] } },
+        ...inspection, light: { ...inspection.light, key: { ...inspection.light.key, to: [x, 0, 1] } },
       });
       const room = key(0);
       const shade: Lighting = {
@@ -409,13 +411,13 @@ async function draw() {
       regions: await regionTables(), costumes: await costumes(),
       scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
-      fitDifferences: changes(part, await render(studio, fit)),
+      fitDifferences: changes(part, await render(inspection, fit)),
       scattering: changes(part, muted),
-      greenOnSkin: changes(part, await render(studio, body("soft"))),
-      greenOnCloth: changes(cloth, await render(studio, body("clothGreen"))),
-      override: changes(cloth, await render(studio, body("mask", { ...zero, source: 0 }))),
-      normalDetail: changes(part, await render(studio, body("mask", undefined, "flat"))),
-      unlitDifferences: changes(unlit, await render(studio, body("cloth"), "unlit")),
+      greenOnSkin: changes(part, await render(inspection, body("soft"))),
+      greenOnCloth: changes(cloth, await render(inspection, body("clothGreen"))),
+      override: changes(cloth, await render(inspection, body("mask", { ...zero, source: 0 }))),
+      normalDetail: changes(part, await render(inspection, body("mask", undefined, "flat"))),
+      unlitDifferences: changes(unlit, await render(inspection, body("cloth"), "unlit")),
       glError: canvas.getContext("webgl2")!.getError(),
     };
   } finally { viewer.dispose(); }
