@@ -60,27 +60,28 @@ test("the picker opens in Daylight and reuses the named environments", () => {
 });
 
 test("character lighting keeps bloom inside the silhouette and a fine tapered stroke", () => {
-  for (const room of WUWA.lighting) assert.equal(room.finish.bloom.halo, 0);
+  for (const room of WUWA.lighting) assert.equal(room.finish.bloom?.halo ?? 0, 0);
   assert.ok(GALLERY.finish.bloom.halo > 0);
   assert.equal(WUWA.outline.width, 0.55);
   assert.equal(WUWA.outline.taper, WUWA.taper);
   assert.equal(WUWA.outline.inside, "soft");
 });
 
-test("Neutral keeps inspection lighting while Daylight and Indoor use filmic highlights and directional bounce", () => {
+test("Neutral keeps inspection lighting while Daylight and Indoor use directional bounce", () => {
   const [daylight, indoor, neutral] = WUWA.lighting;
   assert.equal(neutral.finish.tone, undefined);
   assert.equal(neutral.finish.smoothEdges, undefined);
   assert.equal(neutral.finish.bloom.knee, undefined);
   for (const values of Object.values(neutral.scene)) assert.equal(values.environment, 0);
 
-  assert.ok(daylight.finish.exposure > indoor.finish.exposure);
+  // Daylight shows lit colours about as painted, so nothing may grade them.
+  assert.deepEqual(daylight.finish, { tone: false, smoothEdges: true, exposure: 0, bloom: undefined });
+  assert.ok(indoor.finish.bloom.knee > 0 && indoor.finish.bloom.knee <= indoor.finish.bloom.threshold);
+  for (const [i, room] of WUWA.lighting.entries()) for (const values of Object.values(room.scene)) assert.equal(values.clamped, i === 0 ? 1 : 0);
+  assert.equal(indoor.finish.tone, "filmic");
   assert.notDeepEqual(daylight.light.key.to, indoor.light.key.to);
   for (const room of [daylight, indoor]) {
-    assert.equal(room.finish.balance.length, 3);
-    assert.equal(room.finish.tone, "filmic");
     assert.equal(room.finish.smoothEdges, true);
-    assert.ok(room.finish.bloom.knee > 0 && room.finish.bloom.knee <= room.finish.bloom.threshold);
     for (const values of Object.values(room.scene)) assert.ok(values.environment > 0);
   }
 });

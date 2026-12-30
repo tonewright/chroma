@@ -38,6 +38,7 @@ export type Part = {
 /** Per-draw inputs, in linear light. Supply only for a verified classic body material. */
 export type SkinResponse = {
   readonly scattering: Vec3;
+  /** Also colours what shaded skin returns of the key. */
   readonly skinScattering: Vec3;
   /** Blend the source fraction toward one by this amount in [0, 1]. */
   readonly least: number;
@@ -77,7 +78,7 @@ const HAIR = 2;
 /** Choose a shading and its bindings. Throws ChromaError for incompatible parts, invalid material data or invalid head axes. */
 export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   const front = fringeHead(group);
-  // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
+  // Hair reads its highlight map whatever family it states.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
   const isHair = group.kind === "Hair" || (group.kind === null && family === HAIR);
   const tint = group.hairScattering;
@@ -149,7 +150,7 @@ export const WUWA: Profile<Part, Sheets> & {
   readonly taper: typeof TAPER;
   /** Picker order, default first. Daylight, Indoor, Neutral. */
   readonly lighting: readonly [Lighting, Lighting, Lighting];
-  /** Named references to the two filmic presets in lighting. */
+  /** Named references to the two scene presets in lighting. */
   readonly environments: { readonly daylight: Lighting; readonly indoor: Lighting };
 } = {
   body,

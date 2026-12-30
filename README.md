@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <em>Shorekeeper from Wuthering Waves, rendered in Scena with Chroma's Daylight preset.</em><br>
+  <em>Shorekeeper from Wuthering Waves, rendered in Scena with the Daylight preset of Chroma 0.1.0.</em><br>
   <a href="NOTICES.md#documentation-artwork">Unofficial fan artwork · Character © Kuro Games</a>
 </p>
 
@@ -218,7 +218,8 @@ side light and **Neutral** an even one. Outline everything but the eyes with `ZZ
 
 ## Choose lighting
 
-Use `WUWA.lighting` directly for a picker. The first entry, **Daylight**, is the default.
+Use `WUWA.lighting` directly for a picker. The first entry, **Daylight**, is the default and
+aims at the game's noon.
 Choose **Indoor** for warm side lighting or **Neutral** for even lighting during inspection.
 If you used 0.1.0, remove any code that appends `WUWA.environments`. Its two entries are already in the list.
 Switch `light`, `scene` and `finish` together. See [scene lighting](docs/ACCURACY.md#scene-lighting).

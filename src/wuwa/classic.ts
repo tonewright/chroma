@@ -51,7 +51,7 @@ vec3 shade(Surface s, Light l) {
   float width = max(max(edge_softness(), footprint), 1e-5);
   float ramp = smoothstep(-width, width, edge);
   float lit = skin_day(edge, width, footprint, facts.ramp);
-  float day = mix(ramp, lit, skin) * mix(LIT_FALL, 1.0, clamp(diffuse, 0.0, 1.0)) * visibility;
+  float day = mix(ramp, lit, skin) * lit_fall(diffuse) * visibility;
 
   float shoulder = 1.0 - smoothstep(0.0, max(0.32, width), abs(edge));
   vec3 fallback = mix(SUBSURFACE, SKIN_SUBSURFACE, facts.skin) * (shoulder * (1.0 - 0.65 * ramp) * (1.0 - facts.flesh));

@@ -11,7 +11,7 @@ and use the conventions below to interpret your maps. Upload base colour as sRGB
        alt="Contact shadows between the fingers of the Cadenza Body hand">
 </picture>
 
-*The moving key in Daylight shows how shadows soften between the fingers.
+*The moving key in Daylight, as of 0.1.0, shows how shadows soften between the fingers.
 The reduced-motion view shows the same hand in Gallery.*
 
 | Input | Meaning |
@@ -29,8 +29,7 @@ edge without measuring thickness or adding a pass.
 Skin has two flat tones, on bodies and faces alike: cream in the key and rose out of it, without
 gloss. The tints, the shares of surrounding light and key, and the missing gloss follow a published
 reconstruction of the game's shader. Skin takes half the key's hue, so a warm room tints it less
-than cloth. In Daylight the tones were compared with one night capture and lie close to it; no
-daytime capture was available.
+than cloth. Beside lit skin, the shade was compared with one night capture and lies close to it.
 
 For a known classic body, `response` accepts two nonnegative linear RGB colours,
 `scattering` and `skinScattering`. The second also colours what shaded skin returns of the key.
@@ -51,7 +50,8 @@ A skin mask suppresses fabric highlights on skin. Overlapping sheer layers can s
 a fine pattern at fractional render scales. Keep solid coverage if alpha carries other data.
 
 Use `WUWA.emissive` for a self-lit draw. It multiplies the base texture (white if absent)
-by the material’s linear colour. Values above one can drive bloom. For a pale centre,
+by the material’s linear colour. Values above one can drive bloom in
+Indoor and Neutral. For a pale centre,
 set `values.core` to the extra linear RGB light. The weakest channel of the multiplied
 colour controls the addition, from zero at 0.18 to full strength at 0.92. Opacity stays unchanged.
 
@@ -99,7 +99,7 @@ This follows a published reconstruction of the game's hair shader. The highlight
 the reach of green are the game's usual values, as each character has its own. Newer characters
 also have coloured highlight bands, which are not drawn. Some hair has a fixed shadow painted in
 low green and some in base alpha. The maps do not say which, so neither is read.
-Hair was compared by eye with night captures, without a daytime one.
+Hair was compared by eye with night captures.
 
 `Part.hairScattering` tints what shaded hair returns of the key, in linear RGB. Each channel is
 a fraction in [0, 1]. Omit it for a cool grey, `[0.7, 0.7, 0.75]`. Black removes the return and
@@ -150,19 +150,27 @@ Daylight uses a high key from the left and cool sky light. Indoor uses a lower w
 key from the right and a cooler fill. The beams follow the camera. Sky and ground
 follow world up. Neither preset simulates reflections from nearby objects.
 
+Daylight aims at the game's noon, where lit colours show about as they are painted. It has no
+tone curve, exposure or bloom. Its scene value `clamped` is 1, so eyes, trim and `WUWA.emissive`
+keep their hue and stop at white. Other colours clamp. Set it to 0 if you add bloom or a tone curve.
+
+Its brightness follows a formula fitted to recordings of four characters in one place at noon,
+not a direct comparison with the game. Shadows keep the shares of light described above, as that
+formula knows little of them. The game's other hours have no preset.
+
 The rim has its own light. `rim_colour` tints it, and `light.back` has no part in it. It stands
 over the key's side, thirty degrees above the horizon, so it favours the lit edge and
 strengthens as the key moves behind the character. The direction, shape and Daylight's colour
 follow a published reconstruction of the game's shader. The strengths were derived from it for these
-rooms and compared by eye with night captures, without a daytime one.
+rooms and compared by eye with night captures.
 
 | Environment | Exposure (stops) | Bloom threshold | Knee half-width | Strength |
 | --- | ---: | ---: | ---: | ---: |
-| Daylight | +0.24 | 1.55 | 0.50 | 0.29 |
+| Daylight | 0 | none | | |
 | Indoor | -0.24 | 0.78 | 0.29 | 0.22 |
 
-Scena applies exposure and RGB balance before bloom and the filmic tone curve.
-Threshold and knee use exposed linear luminance. All three presets keep bloom inside
+Scena applies exposure and RGB balance before bloom, then Indoor's filmic tone curve.
+Threshold and knee use exposed linear luminance. Indoor and Neutral keep bloom inside
 the silhouette. Daylight and Indoor also soften interior edges. If small highlights
 lose detail, compare with `smoothEdges: false` on a copy of the finish settings.
 

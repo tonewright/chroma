@@ -7,7 +7,7 @@ vec3 light_around(Light l, vec3 form) {
 
 // The game lights characters more neutrally than the place around them.
 vec3 character_key(Light l) {
-  // This keeps skin as bright as the cloth beside it, which adds sky and fill to the key.
+  // This makes up for the sky and fill that cloth adds to the key.
   return 1.16 * mix(l.key_colour, vec3(dot(l.key_colour, vec3(0.21, 0.72, 0.07))), 0.5);
 }
 
