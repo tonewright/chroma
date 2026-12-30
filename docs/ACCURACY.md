@@ -116,13 +116,17 @@ retain the original geometry and coverage.
 
 | Room | Rim width (CSS px) | Contact reach (CSS px) | Contact strength |
 | --- | ---: | ---: | ---: |
-| Daylight | 7 | 22 | 0.80 |
-| Indoor | 7 | 22 | 0.80 |
+| Daylight | 6 | 22 | 0.80 |
+| Indoor | 6 | 22 | 0.80 |
 | Neutral | 3 | 12 | 0.52 |
 
-The smooth mesh normal and visible depth guide the rim light. The stronger of the
-contact and cast shadows wins. Setting contact strength to zero leaves ambient
-occlusion active. Screen queries miss hidden and off-screen surfaces, so thin
+The smooth mesh normal and visible depth guide the rim light. Its width is its reach
+on a side edge that faces the key, and doubles as the key moves behind the character.
+It narrows on upper and lower edges and as the surface turns to the camera, and ends
+below one pixel.
+
+The stronger of the contact and cast shadows wins. Setting contact strength to zero leaves
+ambient occlusion active. Screen queries miss hidden and off-screen surfaces, so thin
 intersections can shimmer at grazing angles.
 
 `WUWA.outline` requests a 0.55 CSS pixel stroke with vertex green controlling taper.
@@ -135,8 +139,13 @@ and skin fraction. It cannot smooth a polygonal silhouette.
 Daylight uses a high key from the left and cool sky light. Indoor uses a lower warm
 key from the right and a cooler fill. The beams follow the camera. Sky and ground
 follow world up. Neither preset simulates reflections from nearby objects.
-The rim multiplies `rim_colour` by the back light. Daylight keeps `rim_colour` neutral, so
-only the back light tints the edge.
+
+The rim has its own light. `rim_colour` tints it, and `light.back` has no part in it. It stands
+over the key's side, thirty degrees above the horizon, so it favours the lit edge and
+strengthens as the key moves behind the character. Hair takes the shadow colour at its edge
+instead, at any `rim_strength` above zero. The direction, shape and Daylight's colour follow a
+published reconstruction of the game's shader. The strengths were derived from it for these
+rooms and compared by eye with night captures, without a daytime one.
 
 | Environment | Exposure (stops) | Bloom threshold | Knee half-width | Strength |
 | --- | ---: | ---: | ---: | ---: |

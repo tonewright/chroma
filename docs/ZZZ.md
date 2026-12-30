@@ -68,6 +68,9 @@ Studio points the key as the agent screen's materials state. Its strength, the a
 are fitted by eye to captures. Shading ends in a nearly linear grade with a short shoulder, so the
 rooms turn Scena's tone curve off. Mixing `ZZZ` with another profile in one frame leaves that profile ungraded.
 
+The rim reaches two and a half CSS pixels over cloth, where it gathers on surfaces that face up, and
+eight over skin. A face has none.
+
 ## Limits
 
 - Normal maps keep their painted strength, without `_BumpScale`.

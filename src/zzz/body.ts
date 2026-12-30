@@ -79,6 +79,8 @@ const RIM = `
 vec3 rim_at(Surface s, Light l, vec3 toward, vec3 light, vec3 diffuse, vec3 f0, float open) {
   if (scene.rim_strength <= 0.0) return vec3(0.0);
   float grazing = smoothstep(mix(0.5, 0.4, facts.skin), 0.7, 1.0 - dot(s.normal, s.toward));
+  // Over skin the game fades the rim across eight pixels, against two and a half over cloth.
+  float width = scene.rim_width * mix(1.0, 3.2, facts.skin);
   float height = dot(s.normal, l.up) * 0.5 + 0.5;
   height = smoothstep(0.2, 1.0, mix(height * height, height, facts.skin));
   // Cloth gathers its rim at the top. Skin gives some of it back there.
@@ -88,7 +90,7 @@ vec3 rim_at(Surface s, Light l, vec3 toward, vec3 light, vec3 diffuse, vec3 f0, 
   // Mostly the light's colour, with a trace of the surface's hue.
   vec3 hue = 0.1 * normalize(pow(max(diffuse, vec3(1e-4)), vec3(0.2)));
   vec3 rim = mix(hue, f0, facts.metal) * light * material.rim[slot];
-  rim *= 48.0 * scene.rim_strength * height * behind * lit * grazing * silhouette(facts.form_normal, scene.rim_width);
+  rim *= 48.0 * scene.rim_strength * height * behind * lit * grazing * silhouette(facts.form_normal, width);
   float sum = rim.r + rim.g + rim.b;
   // The game stores a rim in eight bits that reach 25.
   return min(rim * (1.0 + 0.05 * sum * sum) * mix(1.0, 0.5, facts.hair), vec3(25.0));

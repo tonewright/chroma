@@ -97,7 +97,7 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   // Narrow, dark painted details absorb more of the key than nearby skin.
   float ink = smoothstep(0.05, 0.32, max(s.colour.r, max(s.colour.g, s.colour.b)));
   vec3 base = s.colour * (bounce + fill + direct * day * mix(0.44, 1.0, ink) + warmth);
-  return base * open + edge_light(s, l, day, open * open) + room_light(s);
+  return base * open + rim_light(s, l, day) * (open * open) + room_light(s);
 }
 
 vec3 shade(Surface s, Light l) {

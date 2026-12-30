@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Reduce the blue cast around Wuthering Waves characters in Daylight. The rim takes its colour
-  from the back light alone, and the backdrop is a near-neutral grey of the same brightness.
-  Indoor and Neutral render as before.
+- Replace the bright band around Wuthering Waves characters with a faint, near-white rim that favours
+  the side the key lights. Hair darkens slightly at its edge instead. This changes all three rooms.
+- The `WUWA` scene values drop `back_strength`, and `WUWA` no longer reads `light.back`.
+- Give Daylight a near-neutral backdrop of the same brightness in place of a blue one.
+- Widen the `ZZZ` rim over skin, where the game fades it across about eight pixels. Cloth keeps its width.
 
 ## [0.2.1](https://github.com/tonewright/chroma/releases/tag/v0.2.1) · 2026-12-30
 
