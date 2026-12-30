@@ -234,6 +234,6 @@ For frame timing on your GPU, follow the [hardware setup](bench/README.md) and r
 ## Project
 
 [Benchmark](bench/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
-[Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+[Code of conduct](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
 
 Chroma’s code is [GPL-3.0-or-later](LICENSE). See [Notices](NOTICES.md) for artwork and references.
