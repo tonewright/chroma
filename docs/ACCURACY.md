@@ -6,13 +6,12 @@ and use the conventions below to interpret your maps. Upload base colour as sRGB
 ## Classic skin
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="images/hand.png">
-  <img src="https://github.com/tonewright/chroma/releases/download/v0.1.0/daylight.webp"
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/tonewright/chroma/releases/download/v0.3.0/daylight-still.webp">
+  <img src="https://github.com/tonewright/chroma/releases/download/v0.3.0/daylight.webp"
        alt="Contact shadows between the fingers of the Cadenza Body hand">
 </picture>
 
-*The moving key in Daylight, as of 0.1.0, shows how shadows soften between the fingers.
-The reduced-motion view shows the same hand in Gallery.*
+*The moving key in Daylight shows how shadows soften between the fingers.*
 
 | Input | Meaning |
 | --- | --- |

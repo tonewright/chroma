@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.3.0](https://github.com/tonewright/chroma/releases/tag/v0.3.0) · 2026-12-30
 
 Wuthering Waves characters look closer to the game. Every preview changes, most of all in Daylight.
 
