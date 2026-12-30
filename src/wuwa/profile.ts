@@ -105,7 +105,7 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
         values: { ...values, ball, ...headValues(group.head), contour: sheets.faceContour === "blue" ? 1 : 0 },
       };
     }
-    return { look: face, textures, values: { ...values, ball } };
+    return { look: face, textures, values: { ...values, ball, iris: group.kind === "Eye" ? 1 : 0 } };
   }
   if (isHair) {
     const strand = { ...values, hair_scattering: tint ?? [1, 1, 1] };

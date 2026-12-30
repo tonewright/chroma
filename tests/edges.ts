@@ -1,4 +1,4 @@
-import { orbit, Viewer } from "@tonewright/scena";
+import { orbit, Viewer, type Vec3 } from "@tonewright/scena";
 import { WUWA, ZZZ, type Lighting } from "../dist/index.js";
 
 const SIZE = 192, ROW = SIZE / 2;
@@ -25,12 +25,14 @@ async function draw() {
     const box = viewer.box("level")!;
     const camera = orbit.camera({ ...orbit.frame(box, { width: SIZE, height: SIZE }), elevation: 0 }, 1, box);
     viewer.texture("strands", { format: "rgba8", width: 1, height: 1, srgb: false, data: new Uint8Array([0, 200, 255, 255]) });
+    viewer.texture("regions", { format: "rgba8", width: 1, height: 1, srgb: false, data: new Uint8Array([0, 0, 1, 255]) });
+    viewer.texture("open", { format: "rgba8", width: 1, height: 1, srgb: false, data: new Uint8Array([0, 0, 0, 255]) });
     await viewer.ready();
 
-    async function row(room: Lighting, worn: ReturnType<typeof WUWA.wornBy | typeof ZZZ.wornBy>, values: Record<string, number>, mesh: string) {
+    async function row(room: Lighting, worn: ReturnType<typeof WUWA.wornBy | typeof ZZZ.wornBy>, values: Record<string, number>, mesh: string, colour: Vec3 = [0.2, 0.2, 0.2]) {
       const scene = Object.fromEntries(Object.entries(room.scene).map(([name, held]) => [name, { ...held, ...values }]));
       const { look, textures, values: own } = worn;
-      const material = look.material({ colour: [0.2, 0.2, 0.2], textures, values: own });
+      const material = look.material({ colour, textures, values: own });
       if (!viewer.draw({ camera, scene, light: room.light, finish: { tone: false }, draws: [{ mesh, material }] })) throw Error("Incomplete frame");
       const { data } = (await viewer.capture())!;
       return Array.from({ length: SIZE }, (_, x) => [...data.subarray((ROW * SIZE + x) * 4, (ROW * SIZE + x) * 4 + 4)]);
@@ -50,7 +52,19 @@ async function draw() {
     const room = lit(0.7), worn = WUWA.wornBy({ kind: "Body" }, {}), plain = await row(room, worn, {}, "level");
     const other = await row({ ...room, light: { ...room.light, back: { to: [0.4, 0.5, -0.8], colour: [9, 0, 0] } } }, worn, {}, "level");
     const slots = { shine: 0, rim: [[1, 1, 1]] } as const;
+    // A pale skin, read from the lit edge to the shaded one.
+    const pale = [0.6, 0.41, 0.38] as const, response = { source: 1, least: 0, scattering: [0.4, 0.4, 0.4], skinScattering: [0.75, 0.66, 0.61] } as const;
+    const skinned = { ...lit(0.9), light: { ...lit(0.9).light, key: { to: [0.95, 0.1, 0.3], colour: [1, 1, 1] } } } as const;
+    const regions = { decode: { channel: 2, scale: 255.5, mask: 7, shift: 3 }, second: -1, skin: [1, 2, 0], specular: null } as const;
+    const tones = async (worn: Parameters<typeof row>[1], colour: Vec3 = pale) => {
+      const across = await row(skinned, worn, { rim_strength: 0 }, "level", colour);
+      return { lit: across[140], flat: across[120], shade: across[45] };
+    };
     return {
+      skin: await tones(WUWA.wornBy({ kind: "Body", response }, {})), face: await tones(WUWA.wornBy({ kind: "Face" }, {})),
+      region: await tones(WUWA.wornBy({ kind: "Body", family: 1, regions }, { areas: "regions", light: "open" })),
+      cherry: await tones(WUWA.wornBy({ kind: "Body" }, {}), [0.5, 0.05, 0.06]), brown: await tones(WUWA.wornBy({ kind: "Eye" }, {}), [0.3, 0.15, 0.08]),
+      blond: await tones(WUWA.wornBy({ kind: "Hair" }, {})),
       cloth: [await rim(lit(-0.7), WUWA.wornBy({ kind: "Body" }, {})), await rim(lit(0.7), WUWA.wornBy({ kind: "Body" }, {}))],
       hair: await rim(lit(0.7), WUWA.wornBy({ kind: "Hair" }, {})),
       mapped: await rim(lit(0.7), WUWA.wornBy({ kind: "Hair" }, { light: "strands" })),

@@ -23,13 +23,21 @@ The reduced-motion view shows the same hand in Gallery.*
 
 Without usable tangents the shader skips the normal map, including its packed channels.
 With a full skin mask, the smooth mesh normal contributes 78% of the diffuse light angle.
-Highlights still follow the mapped normal. Red scatters farther into shadow than green or blue.
-This estimates warmth at a shadow edge without measuring thickness or adding a pass.
+Red scatters a little farther into shadow than green or blue. This estimates warmth at a shadow
+edge without measuring thickness or adding a pass.
+
+Skin has two flat tones, on bodies and faces alike: cream in the key and rose out of it, without
+gloss. The tints, the shares of surrounding light and key, and the missing gloss follow a published
+reconstruction of the game's shader. Skin takes half the key's hue, so a warm room tints it less
+than cloth. In Daylight the tones were compared with one night capture and lie close to it; no
+daytime capture was available.
 
 For a known classic body, `response` accepts two nonnegative linear RGB colours,
-`scattering` and `skinScattering`. Set `source` to `"mask"` for light-map red or to a
-constant fraction. `least` blends that fraction toward one. Both fractions allow 0 through 1.
-Without a mask or override the shader estimates skin from base colour.
+`scattering` and `skinScattering`. The second also colours what shaded skin returns of the key.
+Set `source` to `"mask"` for light-map red or to a constant fraction. `least` blends that
+fraction toward one. Both fractions allow 0 through 1. Without a mask or override the shader
+estimates skin from base colour. It leaves out strongly coloured, warm cloth, and may give a
+pale body only part of these tones.
 
 ## Fabric and emission
 

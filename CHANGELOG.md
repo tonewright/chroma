@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Light Wuthering Waves skin as the game does: cream in the key, rose in shade, a firmer edge and no gloss.
+  Bodies and faces share the two tones. Skin had a pink light and a greyer shade.
 - Replace the bright band around Wuthering Waves characters with a faint, near-white rim that favours
   the side the key lights. Hair darkens slightly at its edge instead. This changes all three rooms.
 - The `WUWA` scene values drop `back_strength`, and `WUWA` no longer reads `light.back`.

@@ -80,7 +80,7 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(result.greenOnSkin > 0, "The ramp weight must affect skin");
   assert.equal(result.greenOnCloth, 0, "Skin ramp weight must leave cloth alone");
   assert.equal(result.override, 0, "A constant zero skin fraction must override the mask");
-  assert.ok(result.normalDetail > 0, "Highlights must respond to the normal map");
+  assert.ok(result.normalDetail > 0, "The normal map must reach the lit surface");
   assert.equal(result.unlitDifferences, 0, "Texture inspection must ignore the mask");
   assert.equal(result.scenes.length, 2, "Scene environment count");
   for (const scene of result.scenes) {
@@ -186,10 +186,21 @@ await run("WEBGL_CHECK", async page => {
   const third = await build({ entryPoints: ["tests/edges.ts"], bundle: true, write: false, format: "iife" });
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: third.outputFiles[0].text });
-  const { cloth: [fromLeft, fromRight], hair: strand, mapped, back, zzz: [cloth, skin] } = await page.evaluate(() => window.edges);
+  const { skin: flesh, face: cheek, region, cherry, brown, blond, cloth: [fromLeft, fromRight], hair: strand, mapped, back, zzz: [cloth, skin] } = await page.evaluate(() => window.edges);
   for (const { reach } of [fromLeft, fromRight, strand]) assert.ok(reach >= 0 && reach <= 7, "A rim must stay at the silhouette");
   assert.ok(fromLeft.left > 2 * fromLeft.right && fromRight.right > 2 * fromRight.left, "A rim must favour the side the key lights");
   assert.ok(strand.dimmest < 0.9 && mapped.dimmest < strand.dimmest + 0.05, "Hair must darken at its edge, highlights included");
+  const redness = ([r, g]) => r / g;
+  for (const { lit, flat, shade } of [flesh, cheek, region]) {
+    assert.ok(Math.abs(lit[1] - flat[1]) <= 2, "Skin must stay flat in the key");
+    assert.ok(lit[2] < lit[1] && lit[2] > 0.8 * lit[1], "Lit skin must keep its cream");
+    assert.ok(redness(shade) > 1.05 * redness(lit), "Shaded skin must be redder than lit skin");
+  }
+  for (const tone of ["lit", "shade"]) for (const i of [0, 1, 2]) for (const other of [cheek, region]) {
+    assert.ok(Math.abs(flesh[tone][i] - other[tone][i]) <= 3, "Skin must look the same on every part");
+  }
+  for (const { lit, flat } of [cherry, brown]) assert.ok(lit[0] > flat[0] + 4, "Warm cloth and brown eyes must not take the flat light of skin");
+  assert.ok(redness(blond.shade) < redness(blond.lit), "Warm hair must not take the shade of skin");
   assert.equal(back, 0, "A rim must not take the back light's colour");
   assert.ok(cloth.band >= 0 && skin.band > cloth.band + 1 && skin.band <= 8, "A ZZZ rim must reach further over skin than cloth");
 });
