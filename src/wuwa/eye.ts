@@ -1,7 +1,7 @@
 /** Iris shading for an explicitly bound linear detail map. */
 export const eyeShade = `
 vec3 shade(Surface s, Light l) {
-  vec3 iris = rounded_normal(s);
+  vec3 iris = rounded_normal(s, scene.round);
   float ndl = dot(iris, l.key);
   float visible = visibility_at(l, ndl);
   float day = terminated(ndl) * visible;

@@ -1,4 +1,4 @@
-import { toSrgb, type Finish, type Light, type Values, type Vec3 } from "@tonewright/scena";
+import { toSrgb, type Finish, type Light, type Shading, type Values, type Vec3 } from "@tonewright/scena";
 
 /** A stage a model stands in, whatever its game: the light, how the picture is finished and what is behind it. */
 export type Room = {
@@ -12,6 +12,12 @@ export type Room = {
 
 /** A stage lighting preset: a room, and what each of a game's looks takes for a whole frame in it, by the look's name. */
 export type Lighting = Room & { readonly scene: Readonly<Record<string, Values>> };
+
+/** A room with its settings bound to every shading that reads them. Build it once, before the first frame. */
+export function bound(room: Room, shadings: readonly Shading[], rig: Values): Lighting {
+  const lit = shadings.filter(look => Object.keys(look.scene).length > 0);
+  return { ...room, scene: Object.fromEntries(lit.map(look => [look.name, look.lit(rig)])) };
+}
 
 /** The room a game's look is tuned in, under that look's own light. */
 export const studio = (light: Light): Room => ({ name: "Studio", light, finish: { bloom: { threshold: 1.1, strength: 0.6, halo: 1 }, floor: 0 }, backdrop: [0.055, 0.06, 0.085] });

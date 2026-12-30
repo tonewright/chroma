@@ -33,7 +33,8 @@
 Chroma selects materials and lighting for [Scena](https://github.com/tonewright/scena).
 You supply decoded meshes, texture IDs and part descriptions. The `WUWA` profile
 approximates *Wuthering Waves* materials, including painted face shadows, hair highlights
-and eyes visible through a fringe.
+and eyes visible through a fringe. The `ZZZ` profile does the same for *Zenless Zone Zero*,
+with its banded shadows, painted reflections and stepped highlights.
 
 Use Chroma where you know the texture layout. Keep Scena’s `plain` shading for other parts.
 Both can appear in the same frame. Chroma does not load models or infer arbitrary texture layouts.
@@ -172,6 +173,27 @@ const skin = classicBody({
 A channel value is its constant byte in the decoded top mip. Use `null` when it varies.
 If the evidence is insufficient, `classicBody` returns `undefined`. Keep a plain
 material available for that case.
+
+### Zenless Zone Zero
+
+Register `ZZZ.shadings` and bind each part with `ZZZ.wornBy`. The textures alone give a
+neutral look. The material's own numbers, passed as `slots`, bring its shadow colours,
+highlights and reflections. See [the ZZZ profile](docs/ZZZ.md) for the maps, the numbers
+and the mesh conventions.
+
+```ts
+import { ZZZ } from "@tonewright/chroma";
+
+const jacket = ZZZ.wornBy(
+  { kind: "Body", coded: true, slots: { skin: 0, shadow: [[0.88, 0.78, 0.78], [0.71, 0.55, 0.38]], size: [1, 15] } },
+  { bump: "jacketN", light: "jacketM", areas: "jacketA" },
+);
+const { look: shell, ...worn } = jacket;
+const leather = shell.material({ base: "jacketD", ...worn });
+```
+
+Light it with `ZZZ.lighting`. The first entry, **Studio**, follows the game's agent screen. **Street** has a warm
+side light and **Neutral** an even one. Outline everything but the eyes with `ZZZ.outline`.
 
 ## Choose lighting
 

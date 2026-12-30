@@ -5,6 +5,7 @@ const messages = {
   INVALID_AXES: "Supply finite, nonzero head axes.",
   SKEWED_AXES: "Supply perpendicular head axes.",
   INVALID_CENTRE: "Supply a finite face centre.",
+  INVALID_NOSE: "Supply two finite cosines for the nose line.",
   INVALID_SPILL_CENTRE: "Supply three finite spill coordinates.",
   INVALID_SPILL_RADIUS: "Spill radius must be finite and positive.",
   INVALID_SPILL_COLOUR: "Supply three finite, nonnegative spill channels.",
@@ -12,6 +13,8 @@ const messages = {
   INVALID_SKIN_WEIGHT: "Skin weights must be in [0, 1].",
   INVALID_FRINGE: "Front hair requires a Hair draw and posed head axes.",
   INCOMPATIBLE_PART: "Skin, fabric and spill inputs require a classic body.",
+  INVALID_SLOTS: "Supply up to five finite, nonnegative entries per slot table and a skin slot in [0, 4].",
+  INVALID_MATCAP: "Supply up to five matcaps with a sheet in [0, 4] and finite, nonnegative numbers.",
   MISSING_MASK: "Supply a light map for the skin mask.",
 } as const;
 

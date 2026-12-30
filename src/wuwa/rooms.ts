@@ -1,5 +1,5 @@
 import type { Shading } from "@tonewright/scena";
-import { NEUTRAL, type Lighting, type Room } from "../lighting.js";
+import { bound, NEUTRAL, type Lighting, type Room } from "../lighting.js";
 import type { body } from "./materials.js";
 
 type Rig = Parameters<typeof body.lit>[0];
@@ -51,12 +51,10 @@ const INDOOR: Room = {
 
 /** Bind each room to shadings that read the rig, before the first frame. */
 export function rooms(shadings: readonly Shading[]) {
-  const lit = shadings.filter(look => Object.keys(look.scene).length > 0);
   function bind(room: Room, rig: Rig): Lighting {
     const { finish } = room;
-    const scene = Object.fromEntries(lit.map(look => [look.name, look.lit(rig)]));
     const bloom = finish.bloom && { ...finish.bloom, halo: 0 };
-    return { ...room, scene, finish: { ...finish, bloom } };
+    return bound({ ...room, finish: { ...finish, bloom } }, shadings, rig);
   }
   const daylight = bind(DAYLIGHT, {
     ...SCENE_RIG, shadow: [0.64, 0.77, 1], shadow_warm: [0.93, 0.82, 0.88],

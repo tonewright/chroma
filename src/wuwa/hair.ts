@@ -3,7 +3,7 @@ export const hairSurface = `
   facts.hair = 1.0;
   facts.painted = lit.r;
   if (dot(material.head_forward, material.head_forward) > 0.0) {
-    vec3 forward = normalize(to_eye_direction(material.head_forward));
+    vec3 forward = head_way(material.head_forward);
     float face_on = smoothstep(0.38, 0.84, dot(forward, s.toward));
     float exposure = detail_behind(18.0);
     s.opacity *= 1.0 - 0.60 * face_on * exposure;

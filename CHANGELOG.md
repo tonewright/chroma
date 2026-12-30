@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add the [`ZZZ` profile](docs/ZZZ.md) for Zenless Zone Zero: five material slots with their own shadow
+  colours, stepped highlights and painted reflections, faces lit by a distance map, eyes coloured
+  by a palette, and Studio, Street and Neutral lighting. `Slots` takes a material's own numbers.
+- Export `Profile`, the type `WUWA` and `ZZZ` both satisfy, for hosts that handle several games.
+- Refuse invalid slot tables, matcaps and nose lines with `INVALID_SLOTS`, `INVALID_MATCAP` and `INVALID_NOSE`.
+
 ## [0.1.1](https://github.com/tonewright/chroma/releases/tag/v0.1.1) · 2026-12-29
 
 - `WUWA.lighting` now lists Daylight (default), Indoor and Neutral. All three keep

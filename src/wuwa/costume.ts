@@ -1,4 +1,5 @@
 import { ChromaError } from "../error.js";
+import { isColour } from "../numbers.js";
 import { shading, type Vec3 } from "@tonewright/scena";
 
 /** A soft local light in posed mesh space. Radius uses scene units and colour is linear RGB. */
@@ -11,7 +12,7 @@ export type Spill = {
 export function spillValues({ centre, radius, colour }: Spill) {
   if (centre.length !== 3 || !centre.every(Number.isFinite)) throw new ChromaError("INVALID_SPILL_CENTRE");
   if (!Number.isFinite(radius) || radius <= 0) throw new ChromaError("INVALID_SPILL_RADIUS");
-  if (colour.length !== 3 || !colour.every(x => Number.isFinite(x) && x >= 0)) throw new ChromaError("INVALID_SPILL_COLOUR");
+  if (!isColour(colour)) throw new ChromaError("INVALID_SPILL_COLOUR");
   return { source_ball: [...centre, radius], spill: colour };
 }
 
