@@ -7,6 +7,7 @@ import { hairShade, hairSurface } from "./hair.js";
 import { SPECULAR_SLOTS } from "./regions.js";
 import { classic } from "./classic.js";
 import { SKIN_RETURN, skinTone } from "./skin.js";
+import { flatTones } from "./tones.js";
 
 // What the lit pass is tuned by, the same for every part.
 const TUNED = `
@@ -60,7 +61,7 @@ ${facts}
   facts.flesh *= 1.0 - facts.metal;
 }`;
 
-const TOON = `${edges}${skinTone}
+const TOON = `${edges}${flatTones}${skinTone}
 float terminated(float ndl) {
   float width = edge_softness();
   return smoothstep(scene.terminator - width, scene.terminator + width, ndl) * mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0));
@@ -110,7 +111,7 @@ vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
 
   float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
   lit *= open;
-  if (facts.hair < 0.5) lit += rim_light(s, l, day) * (open * open);
+  lit += rim_light(s, l, day) * (open * open);
   lit += s.colour * scatter * (SUBSURFACE_STRENGTH * skin * open);
   return lit + room_light(s);
 }
@@ -213,11 +214,11 @@ export const eye = shading({
   shade: TOON + ROUNDED + eyeShade,
 });
 
-/** Hair along the V direction. Red paints accents and green controls strand reflection. */
+/** Red paints highlights and green keeps a lock in the light for longer. */
 export const hair = shading({
   ...shared, name: "wuwa.hair", textures, until: "wuwa.body",
   values: { ...values, head_forward: "vec3", hair_scattering: "vec3" },
-  facts: { ...shared.facts, painted: "float" },
+  facts: { ...shared.facts, painted: "float", held: "float" },
   surface: surface(hairSurface),
   shade: TOON + hairShade,
 });

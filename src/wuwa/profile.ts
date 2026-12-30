@@ -30,7 +30,7 @@ export type Part = {
   readonly fabric?: "satin" | "sheer";
   /** Optional local return from a nearby emitter on a classic body draw. */
   readonly spill?: Spill;
-  /** Hair with a highlight map. Linear RGB fraction of scattered sky light, default [1, 1, 1]. */
+  /** Hair only. Linear RGB fraction of the key that shaded hair returns, default [0.7, 0.7, 0.75]. */
   readonly hairScattering?: Vec3;
   readonly response?: SkinResponse;
 };
@@ -108,7 +108,7 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
     return { look: face, textures, values: { ...values, ball, iris: group.kind === "Eye" ? 1 : 0 } };
   }
   if (isHair) {
-    const strand = { ...values, hair_scattering: tint ?? [1, 1, 1] };
+    const strand = { ...values, hair_scattering: tint ?? [0.7, 0.7, 0.75] };
     if (!front) return { look: hair, textures, values: strand };
     return {
       look: hair, screen: "foreground", textures,

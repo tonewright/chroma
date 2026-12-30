@@ -17,7 +17,7 @@ await run("WEBGL_CHECK", async page => {
   assert.equal(regions.replay, 0, "Unbinding the region table must restore the default");
   assert.equal(costumes.layered, 0, "A neutral scene layer must preserve emission");
   assert.equal(costumes.scaled, 0, "Placement scale must preserve the weave");
-  assert.equal(portrait.scaled, 0, "Placement scale must preserve strand highlights");
+  assert.equal(portrait.scaled, 0, "Placement scale must not change hair");
   assert.ok(costumes.satin && costumes.trim, "Fabric must respond on both textile and trim");
   assert.ok(costumes.core > 5, "Emissive cores should add light independently of the key");
   assert.ok(costumes.reflected > 5, "Polished trim should reflect sky light even with the key off");
@@ -29,30 +29,25 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(fringe.shadow > 0, "A foreground lock should shade a mapped face");
   assert.equal(fringe.profile, 0, "The iris must stay covered in profile");
   assert.equal(fringe.inspection, 0, "Inspection should preserve the original coverage");
-  for (const effect of ["accent", "strand", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
-  for (const control of ["inspection", "replay", "unused"]) assert.equal(portrait[control], 0, "portrait " + control);
+  for (const effect of ["accent", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
+  for (const control of ["inspection", "replay", "unused", "gloss"]) assert.equal(portrait[control], 0, "portrait " + control);
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
   const [red, green, blue] = portrait.ribbon;
-  assert.ok(blue > red + 65 && green > red + 30, "A broad highlight should preserve blue hair pigment");
+  assert.ok(blue > red + 65 && green > red + 30, "Lit hair should preserve its blue pigment");
   const [coolRed, coolGreen, coolBlue] = portrait.pale;
-  assert.ok(coolGreen > coolRed + 55 && coolBlue > coolGreen, "Sky light should preserve pale cyan under the key");
+  assert.ok(coolGreen > coolRed + 15 && coolBlue > coolGreen + 10, "The key should leave pale cyan its hue");
   const locks = portrait.whiteHair;
-  // Allow a visible highlight (over 8 sRGB codes) while reserving 16 codes of green headroom.
-  assert.ok(locks.plain[1] < 240 && locks.accent[1] > locks.plain[1] + 8, "White hair should retain painted highlights");
+  assert.ok(locks.plain[1] < 240 && locks.accent[1] > locks.plain[1], "White hair should leave room for painted highlights");
   assert.ok(locks.muted[1] < locks.tinted[1] && locks.tinted[1] < locks.full[1], "Hair should respect the scattering fraction");
   assert.equal(locks.tinted[0], locks.muted[0], "Zero scattering should suppress the red return");
-  assert.equal(locks.tinted[2], locks.full[2], "Unit scattering should preserve the blue return");
-  assert.deepEqual(locks.fallback, locks.fallbackMuted, "Hair without a highlight map should keep ordinary gloss");
+  assert.equal(locks.tinted[2], locks.full[2], "An omitted fraction should return a cool grey");
   const [pupil, arc] = portrait.irisDepth;
   assert.ok(pupil < 100 && arc > pupil + 90, "The recessed pupil must stay dark under a bright lower arc");
   const [irisRed, , irisBlue] = portrait.irisArc;
   assert.ok(irisBlue > 170 && irisBlue > irisRed + 60, "A shaded iris should retain a bright, coloured lower arc");
   const [lower, upper] = portrait.underLight;
   assert.ok(lower > upper + 5, "Sky light through a mapped iris should favour the lower arc");
-  assert.ok(portrait.eyeSky > 5 && portrait.hairSky > 5, "Sky reflections should remain with the key off");
-  const [away, toward] = portrait.wrap;
-  assert.ok(toward > away + 10, "Transmission must favour the side facing the rear key");
-  assert.ok(portrait.backlit > 5, "Mapped locks should pick up light from behind");
+  assert.ok(portrait.eyeSky > 5 && portrait.hairSky > 0, "Painted highlights should remain with the key off");
   assert.ok(face.bounce[0] > face.bounce[1] && face.bounce[1] > 0, "Ground light should add a warm return in shade");
   assert.ok(face.cheekRight < -5 && face.cheekLeft > 5, "A cheek accent should follow the shadow side");
   assert.equal(face.cheekRear, 0, "A rear key should leave the cheek in shade");
@@ -186,10 +181,16 @@ await run("WEBGL_CHECK", async page => {
   const third = await build({ entryPoints: ["tests/edges.ts"], bundle: true, write: false, format: "iife" });
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: third.outputFiles[0].text });
-  const { skin: flesh, face: cheek, region, cherry, brown, blond, cloth: [fromLeft, fromRight], hair: strand, mapped, back, zzz: [cloth, skin] } = await page.evaluate(() => window.edges);
+  const { skin: flesh, face: cheek, region, cherry, brown, blond, cloth: [fromLeft, fromRight], hair: strand, grey, painted: [onDark, onPale], held, back, zzz: [cloth, skin] } = await page.evaluate(() => window.edges);
   for (const { reach } of [fromLeft, fromRight, strand]) assert.ok(reach >= 0 && reach <= 7, "A rim must stay at the silhouette");
-  assert.ok(fromLeft.left > 2 * fromLeft.right && fromRight.right > 2 * fromRight.left, "A rim must favour the side the key lights");
-  assert.ok(strand.dimmest < 0.9 && mapped.dimmest < strand.dimmest + 0.05, "Hair must darken at its edge, highlights included");
+  assert.ok(fromLeft.left > 2 * fromLeft.right && fromRight.right > 2 * fromRight.left && strand.right > 2 * strand.left, "A rim must favour the side the key lights");
+  for (const [cloth, hair] of grey) {
+    assert.ok(Math.abs(hair.lit[1] - hair.flat[1]) <= 2, "Hair must stay flat in the key");
+    assert.ok(Math.abs(hair.flat[1] - cloth.flat[1]) <= 8, "Hair must be as bright as cloth of its colour");
+  }
+  assert.ok(onDark[0] > onPale[0] + 20 && onPale[0] > 5, "A painted highlight must show most on dark hair");
+  assert.ok(onDark[1] < onDark[0] - 5, "A painted highlight must close in as the surface turns away");
+  assert.ok(held[1] > held[0] + 5, "Green must hold a lock in the light");
   const redness = ([r, g]) => r / g;
   for (const { lit, flat, shade } of [flesh, cheek, region]) {
     assert.ok(Math.abs(lit[1] - flat[1]) <= 2, "Skin must stay flat in the key");

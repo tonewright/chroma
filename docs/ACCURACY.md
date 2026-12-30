@@ -89,20 +89,22 @@ In `eyeDetail`, red paints a broad reflection, green darkens the rim and blue ma
 highlights. A moving glint follows the key. A lower arc suggests depth without moving
 the pupil or refracting the texture. Without this map the eye uses rounded lighting.
 
-**Hair.** In the `light` map, red marks painted accents and green controls strand
-highlights. The tangent frame orients the strands along V. Painted accents survive a
-missing tangent frame. Without the map, hair uses ordinary surface gloss.
-Check the source before treating base alpha as coverage.
+**Hair.** Hair keeps its painted colour, with one tone in the key and one out of it. It has no
+gloss of its own. In the `light` map, red paints highlights and green keeps a lock in the light
+for longer. A painted highlight adds the same white to any hair, so it shows most on dark hair.
+It closes in as the surface turns away and does not follow the light. In the key, hair is as
+bright as cloth of its colour. Check the source before treating base alpha as coverage.
 
-The sky paths share a single gain limit based on the colour they have in common.
-On neutral hair, broad scattering returns at most the sky light admitted by the fibre.
-This leaves room for painted accents and moving highlights. It is an approximation.
+This follows a published reconstruction of the game's hair shader. The highlight's strength and
+the reach of green are the game's usual values, as each character has its own. Newer characters
+also have coloured highlight bands, which are not drawn. Some hair has a fixed shadow painted in
+low green and some in base alpha. The maps do not say which, so neither is read.
+Hair was compared by eye with night captures, without a daytime one.
 
-`Part.hairScattering` scales this broad return in linear RGB. Each channel is a fraction
-in [0, 1]. Omit it for the texture estimate, equivalent to `[1, 1, 1]`. Black removes
-the broad return while retaining surface reflections and backlighting. Without a
-highlight map the setting has no effect. Other materials reject the input with
-`INCOMPATIBLE_HAIR`. Invalid fractions raise `INVALID_HAIR_SCATTERING`.
+`Part.hairScattering` tints what shaded hair returns of the key, in linear RGB. Each channel is
+a fraction in [0, 1]. Omit it for a cool grey, `[0.7, 0.7, 0.75]`. Black removes the return and
+leaves the light around. Other materials reject the input with `INCOMPATIBLE_HAIR`. Invalid
+fractions raise `INVALID_HAIR_SCATTERING`.
 
 A host using [Gamut](https://github.com/tonewright/gamut) can pass `scattering` from
 a verified hair material. The host resolves the part and any mod overrides. A shared
@@ -150,9 +152,8 @@ follow world up. Neither preset simulates reflections from nearby objects.
 
 The rim has its own light. `rim_colour` tints it, and `light.back` has no part in it. It stands
 over the key's side, thirty degrees above the horizon, so it favours the lit edge and
-strengthens as the key moves behind the character. Hair takes the shadow colour at its edge
-instead, at any `rim_strength` above zero. The direction, shape and Daylight's colour follow a
-published reconstruction of the game's shader. The strengths were derived from it for these
+strengthens as the key moves behind the character. The direction, shape and Daylight's colour
+follow a published reconstruction of the game's shader. The strengths were derived from it for these
 rooms and compared by eye with night captures, without a daytime one.
 
 | Environment | Exposure (stops) | Bloom threshold | Knee half-width | Strength |

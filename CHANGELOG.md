@@ -2,10 +2,15 @@
 
 ## Unreleased
 
+- Draw Wuthering Waves hair in its painted colour, with two tones and only the highlights painted for it.
+  Dark hair no longer turns silver and pale hair no longer turns a stronger blue. Strand gloss, the
+  sky's extra return and light through the hair are gone, as the game has none of them.
+- `Part.hairScattering` now tints what shaded hair returns of the key, with or without a highlight map.
+  Its default is a cool grey in place of white. In the `light` map, green now holds a lock in the light.
 - Light Wuthering Waves skin as the game does: cream in the key, rose in shade, a firmer edge and no gloss.
   Bodies and faces share the two tones. Skin had a pink light and a greyer shade.
 - Replace the bright band around Wuthering Waves characters with a faint, near-white rim that favours
-  the side the key lights. Hair darkens slightly at its edge instead. This changes all three rooms.
+  the side the key lights. This changes all three rooms.
 - The `WUWA` scene values drop `back_strength`, and `WUWA` no longer reads `light.back`.
 - Give Daylight a near-neutral backdrop of the same brightness in place of a blue one.
 - Widen the `ZZZ` rim over skin, where the game fades it across about eight pixels. Cloth keeps its width.

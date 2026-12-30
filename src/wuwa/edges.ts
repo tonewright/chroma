@@ -36,11 +36,6 @@ vec3 rim_light(Surface s, Light l, float day) {
   return scene.rim_colour * (1.0 + s.colour) * (scene.rim_strength * strength * edge);
 }
 
-// Hair takes the shadow's tint at its edge, over its highlights too, where everything else is lit.
-vec3 rim_shade(Surface s, Light l) {
-  return mix(vec3(1.0), scene.shadow, rim_edge(s, rim_direction(l)));
-}
-
 float contact_at(Light l) {
   if (scene.contact_strength <= 0.0) return 0.0;
   return contact_shadow(l.key, scene.contact_reach) * scene.contact_strength;

@@ -25,6 +25,7 @@ async function draw() {
     const box = viewer.box("level")!;
     const camera = orbit.camera({ ...orbit.frame(box, { width: SIZE, height: SIZE }), elevation: 0 }, 1, box);
     viewer.texture("strands", { format: "rgba8", width: 1, height: 1, srgb: false, data: new Uint8Array([0, 200, 255, 255]) });
+    viewer.texture("paint", { format: "rgba8", width: 1, height: 1, srgb: false, data: new Uint8Array([255, 0, 0, 255]) });
     viewer.texture("regions", { format: "rgba8", width: 1, height: 1, srgb: false, data: new Uint8Array([0, 0, 1, 255]) });
     viewer.texture("open", { format: "rgba8", width: 1, height: 1, srgb: false, data: new Uint8Array([0, 0, 0, 255]) });
     await viewer.ready();
@@ -45,8 +46,7 @@ async function draw() {
       // Two codes of the browser's rounding are no light.
       const strength = added.slice(first, last + 1).map(pixel => Math.max(...pixel.map(Math.abs)));
       const within = (least: number) => Math.max(-1, ...strength.map((v, x) => (v >= least ? Math.min(x, last - first - x) : -1)));
-      const dimmest = Math.min(...on.slice(first, last + 1).map((pixel, x) => pixel[0] / Math.max(1, off[first + x][0])));
-      return { dimmest, left: sum(added.slice(0, ROW)), right: sum(added.slice(ROW)), reach: within(3), band: within(Math.max(3, Math.max(...strength) / 4)) };
+      return { left: sum(added.slice(0, ROW)), right: sum(added.slice(ROW)), reach: within(3), band: within(Math.max(3, Math.max(...strength) / 4)) };
     }
     const lit = (x: number): Lighting => ({ ...WUWA.lighting[0], light: { ...WUWA.lighting[0].light, key: { to: [x, 0.4, 0.6], colour: [1, 1, 1] } } });
     const room = lit(0.7), worn = WUWA.wornBy({ kind: "Body" }, {}), plain = await row(room, worn, {}, "level");
@@ -56,10 +56,17 @@ async function draw() {
     const pale = [0.6, 0.41, 0.38] as const, response = { source: 1, least: 0, scattering: [0.4, 0.4, 0.4], skinScattering: [0.75, 0.66, 0.61] } as const;
     const skinned = { ...lit(0.9), light: { ...lit(0.9).light, key: { to: [0.95, 0.1, 0.3], colour: [1, 1, 1] } } } as const;
     const regions = { decode: { channel: 2, scale: 255.5, mask: 7, shift: 3 }, second: -1, skin: [1, 2, 0], specular: null } as const;
-    const tones = async (worn: Parameters<typeof row>[1], colour: Vec3 = pale) => {
-      const across = await row(skinned, worn, { rim_strength: 0 }, "level", colour);
+    const tones = async (worn: Parameters<typeof row>[1], colour: Vec3 = pale, room: Lighting = skinned) => {
+      const across = await row(room, worn, { rim_strength: 0 }, "level", colour);
       return { lit: across[140], flat: across[120], shade: across[45] };
     };
+    const pair = async (room: Lighting) => [await tones(worn, [0.2, 0.2, 0.2], room), await tones(WUWA.wornBy({ kind: "Hair" }, {}), [0.2, 0.2, 0.2], room)];
+    const locks = (maps: Parameters<typeof WUWA.wornBy>[1], colour?: Vec3) => row(skinned, WUWA.wornBy({ kind: "Hair" }, maps), { rim_strength: 0 }, "level", colour);
+    const lift = async (colour: Vec3) => {
+      const bare = await locks({}, colour), paint = await locks({ light: "paint" }, colour);
+      return [110, 150].map(x => paint[x][1] - bare[x][1]);
+    };
+    const reached = async (maps: Parameters<typeof locks>[0]) => (await locks(maps)).filter(pixel => pixel[1] > 100).length;
     return {
       skin: await tones(WUWA.wornBy({ kind: "Body", response }, {})), face: await tones(WUWA.wornBy({ kind: "Face" }, {})),
       region: await tones(WUWA.wornBy({ kind: "Body", family: 1, regions }, { areas: "regions", light: "open" })),
@@ -67,7 +74,12 @@ async function draw() {
       blond: await tones(WUWA.wornBy({ kind: "Hair" }, {})),
       cloth: [await rim(lit(-0.7), WUWA.wornBy({ kind: "Body" }, {})), await rim(lit(0.7), WUWA.wornBy({ kind: "Body" }, {}))],
       hair: await rim(lit(0.7), WUWA.wornBy({ kind: "Hair" }, {})),
-      mapped: await rim(lit(0.7), WUWA.wornBy({ kind: "Hair" }, { light: "strands" })),
+      // Grey, so that only the light tells hair from cloth.
+      grey: [await pair(skinned), await pair({ ...WUWA.lighting[2], light: { ...WUWA.lighting[2].light, key: skinned.light.key } })],
+      // How far full paint lifts dark and pale hair, where it faces the camera and where it turns away.
+      painted: [await lift([0.03, 0.03, 0.03]), await lift([0.6, 0.6, 0.6])],
+      // This map paints no highlight.
+      held: [await reached({}), await reached({ light: "strands" })],
       back: plain.filter((pixel, x) => pixel.some((v, i) => v !== other[x][i])).length,
       zzz: [await rim(ZZZ.lighting[0], ZZZ.wornBy({ kind: "Body", slots: { ...slots, skin: null } }, {}), "raised"),
         await rim(ZZZ.lighting[0], ZZZ.wornBy({ kind: "Body", slots: { ...slots, skin: 0 } }, {}), "raised")],
