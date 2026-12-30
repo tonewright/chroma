@@ -6,9 +6,9 @@ import { eyeShade } from "./eye.js";
 import { hairShade, hairSurface } from "./hair.js";
 import { SPECULAR_SLOTS } from "./regions.js";
 import { classic } from "./classic.js";
-import { scene } from "./scene.js";
+import { keepHue, scene } from "./scene.js";
 import { SKIN_RETURN, skinTone } from "./skin.js";
-import { flatTones, keepHue } from "./tones.js";
+import { flatTones } from "./tones.js";
 
 // What the lit pass is tuned by, the same for every part.
 const TUNED = `
@@ -42,20 +42,16 @@ void surface(inout Surface s, Light l) {
   }
   vec4 lit = has_light ? texture(light, s.uv) : vec4(0.0);
   facts.skin = clamp((s.colour.r - s.colour.b) * 2.2, 0.0, 1.0);
+  // The skin fact is how warm the colour is, and flesh how much of it takes the tones of skin.
   // Cloth as warm as skin is mostly more saturated.
   facts.flesh = facts.skin * smoothstep(0.2, 0.4, s.colour.b / max(s.colour.r, 1e-4));
   facts.returned = ${SKIN_RETURN};
   facts.shine = 1.0;
   facts.rough = 0.5;
-  if (has_light && material.family == 2) {
-    facts.zone = lit.g;
-    facts.rough = mix(0.5, lit.g, 0.5) + lit.a * 0.25;
-    facts.responds = 1.0;
-  }
   // Below 3.0 the normal map's alpha is roughness whole; from 3.0 on it is split at 0.9.
   if (bumped && (material.sheet & 2) != 0) {
     facts.rough = material.since3 != 0 ? min(packed.a, 0.9) / 0.9 : packed.a;
-    if (!has_light || material.family != 2) facts.zone = max(facts.zone, 1.0 - facts.rough);
+    facts.zone = 1.0 - facts.rough;
     facts.responds = 1.0;
   }
 ${facts}
@@ -63,10 +59,15 @@ ${facts}
 }`;
 
 const TOON = `${edges}${flatTones}${keepHue}${skinTone}
+float lit_fall(float ndl) { return mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0)); }
+
 float terminated(float ndl) {
   float width = edge_softness();
-  return smoothstep(scene.terminator - width, scene.terminator + width, ndl) * mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0));
+  return smoothstep(scene.terminator - width, scene.terminator + width, ndl) * lit_fall(ndl);
 }
+
+// Occlusion of diffuse light, then of highlights.
+float diffuse_open() { return 1.0 - min(0.68, closed() * scene.diffuse_occlusion); }
 
 float opened() {
   float open = 1.0 - clamp(closed() * SPECULAR_OCCLUSION, 0.0, 1.0);
@@ -88,7 +89,7 @@ vec3 room_light(Surface s) {
 vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
   vec3 form = facts.form_normal;
   // Skin stays flat in the key, so it leaves out the falloff every caller puts in.
-  vec3 flesh = skin_tone(s, l, form, day / mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0)), 1.0);
+  vec3 flesh = skin_tone(s, l, form, day / lit_fall(ndl), 1.0);
   float up = scene.environment != 0 ? dot(form, l.up) : s.normal.y;
   vec3 ambient = mix(l.ground, l.sky, up * 0.5 + 0.5);
   float deep = smoothstep(scene.deep - scene.deep_softness, scene.deep + scene.deep_softness, ndl);
@@ -110,7 +111,7 @@ vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
   vec3 lit = s.colour * (mix(dark, ambient + l.key_colour * 0.82, day) + bounce);
   lit = mix(lit, flesh, facts.flesh);
 
-  float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
+  float open = diffuse_open();
   lit *= open;
   lit += rim_light(s, l, day) * (open * open);
   lit += s.colour * scatter * (SUBSURFACE_STRENGTH * skin * open);

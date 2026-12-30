@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <em>Shorekeeper from Wuthering Waves, rendered in Scena with Chroma's Daylight preset.</em><br>
+  <em>Shorekeeper from Wuthering Waves, rendered in Scena with the Daylight preset of Chroma 0.1.0.</em><br>
   <a href="NOTICES.md#documentation-artwork">Unofficial fan artwork · Character © Kuro Games</a>
 </p>
 

@@ -99,7 +99,6 @@ async function draw() {
         light: {
           ...inspection.light, key: { to: [1, 0, 0], colour: [1, 1, 1] },
           fill: { to: [0, 1, 0], colour: [0, 0, 0] },
-          back: { to: [0, 0, -1], colour: [0, 0, 0] },
         },
       };
       const white = [1, 1, 1] as const;
@@ -386,7 +385,6 @@ async function draw() {
         underLight: [lift(highV), lift(lowV)],
         eyeSky: await skyResponse("Eye", "blue"),
         hairSky: await skyResponse("Hair", "red"),
-        accent: changes(hair, await render(room, material("Hair", "red"))),
         gloss: changes(hair, await render(room, material("Hair", "green"))),
         unused: changes(hair, await render(room, material("Hair", "blue"))),
         sheen: changes(eye, await render(room, material("Eye", "red"))),

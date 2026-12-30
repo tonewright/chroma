@@ -1,8 +1,7 @@
 import { ChromaError } from "../error.js";
 import { isColour } from "../numbers.js";
 import { shading, type Vec3 } from "@tonewright/scena";
-import { scene } from "./scene.js";
-import { keepHue } from "./tones.js";
+import { keepHue, scene } from "./scene.js";
 
 /** A soft local light in posed mesh space. Radius uses scene units and colour is linear RGB. */
 export type Spill = {

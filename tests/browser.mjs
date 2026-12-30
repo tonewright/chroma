@@ -29,7 +29,7 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(fringe.shadow > 0, "A foreground lock should shade a mapped face");
   assert.equal(fringe.profile, 0, "The iris must stay covered in profile");
   assert.equal(fringe.inspection, 0, "Inspection should preserve the original coverage");
-  for (const effect of ["accent", "sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
+  for (const effect of ["sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
   for (const control of ["inspection", "replay", "unused", "gloss"]) assert.equal(portrait[control], 0, "portrait " + control);
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
   const [red, green, blue] = portrait.ribbon;
@@ -180,36 +180,41 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(zzz.inside[0][0] > zzz.inside[0][2] && zzz.inside[1][2] > zzz.inside[1][0], "A double-sided back must read the second UVs");
   assert.equal(zzz.replay, 0, "A repeated ZZZ draw must match");
 
-  const third = await build({ entryPoints: ["tests/edges.ts"], bundle: true, write: false, format: "iife" });
+  const third = await build({ entryPoints: ["tests/cylinder.ts"], bundle: true, write: false, format: "iife" });
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: third.outputFiles[0].text });
-  const { noon, noonShade, glow: noonGlow, skin: flesh, face: cheek, region, cherry, brown, blond, cloth: [fromLeft, fromRight], hair: strand, grey, painted: [onDark, onPale], held, back, zzz: [cloth, skin] } = await page.evaluate(() => window.edges);
-  for (const { reach } of [fromLeft, fromRight, strand]) assert.ok(reach >= 0 && reach <= 7, "A rim must stay at the silhouette");
-  assert.ok(fromLeft.left > 2 * fromLeft.right && fromRight.right > 2 * fromRight.left && strand.right > 2 * strand.left, "A rim must favour the side the key lights");
-  for (const [cloth, hair] of grey) {
-    assert.ok(Math.abs(hair.lit[1] - hair.flat[1]) <= 2, "Hair must stay flat in the key");
-    assert.ok(Math.abs(hair.flat[1] - cloth.flat[1]) <= 8, "Hair must be as bright as cloth of its colour");
-  }
-  assert.ok(onDark[0] > onPale[0] + 20 && onPale[0] > 5, "A painted highlight must show most on dark hair");
-  assert.ok(onDark[1] < onDark[0] - 5, "A painted highlight must close in as the surface turns away");
-  assert.ok(held[1] > held[0] + 5, "Green must hold a lock in the light");
+  const { rim, skin, hair, noon, glError } = await page.evaluate(() => window.cylinder);
+  assert.equal(glError, 0, "WebGL error after cylinder draws");
+  const near = (left, right, most) => left.slice(0, 3).every((v, i) => Math.abs(v - right[i]) <= most);
+
+  for (const { reach } of [rim.left, rim.right, rim.hair]) assert.ok(reach >= 0 && reach <= 7, "A rim must stay at the silhouette");
+  assert.ok(rim.left.left > 2 * rim.left.right, "A rim must favour the left when the key is there");
+  for (const { left, right } of [rim.right, rim.hair]) assert.ok(right > 2 * left, "A rim must favour the right when the key is there");
+  assert.equal(rim.back, 0, "A rim must not take the back light's colour");
+  assert.ok(rim.zzz.cloth.band >= 0 && rim.zzz.skin.band > rim.zzz.cloth.band + 1 && rim.zzz.skin.band <= 8, "A ZZZ rim must reach further over skin than cloth");
+
   const redness = ([r, g]) => r / g;
-  for (const { lit, flat, shade } of [flesh, cheek, region]) {
-    assert.ok(Math.abs(lit[1] - flat[1]) <= 2, "Skin must stay flat in the key");
+  for (const { right, lit, shade } of [skin.body, skin.face, skin.mapped]) {
+    assert.ok(Math.abs(right[1] - lit[1]) <= 2, "Skin must stay flat in the key");
     assert.ok(lit[2] < lit[1] && lit[2] > 0.8 * lit[1], "Lit skin must keep its cream");
     assert.ok(redness(shade) > 1.05 * redness(lit), "Shaded skin must be redder than lit skin");
+    assert.ok(near(lit, skin.body.lit, 3) && near(shade, skin.body.shade, 3), "Skin must look the same on every part");
   }
-  for (const tone of ["lit", "shade"]) for (const i of [0, 1, 2]) for (const other of [cheek, region]) {
-    assert.ok(Math.abs(flesh[tone][i] - other[tone][i]) <= 3, "Skin must look the same on every part");
+  for (const { right, lit } of [skin.cherry, skin.iris]) assert.ok(right[0] > lit[0] + 4, "Warm cloth and brown eyes must not take the flat light of skin");
+  assert.ok(redness(skin.blond.shade) < redness(skin.blond.lit), "Warm hair must not take the shade of skin");
+
+  for (const { cloth, hair: locks } of [hair.daylight, hair.neutral]) {
+    assert.ok(Math.abs(locks.right[1] - locks.lit[1]) <= 2, "Hair must stay flat in the key");
+    assert.ok(Math.abs(locks.lit[1] - cloth.lit[1]) <= 8, "Hair must be as bright as cloth of its colour");
   }
-  const [noonSkin, noonCloth, noonHair] = noon;
+  assert.ok(hair.dark.facing > hair.pale.facing + 20 && hair.pale.facing > 5, "A painted highlight must show most on dark hair");
+  assert.ok(hair.dark.turned < hair.dark.facing - 5, "A painted highlight must close in as the surface turns away");
+  assert.ok(hair.held > hair.reach + 5, "Green must hold a lock in the light");
+
   // The painted colours are (231, 196, 188) and 170 in sRGB.
-  assert.ok(noonSkin[0] > 235 && noonSkin[0] < 255 && Math.abs(noonSkin[1] - 196) <= 8 && Math.abs(noonSkin[2] - 188) <= 8, "Daylight must show lit skin about as painted, a little warmer");
-  for (const shown of [noonCloth, noonHair]) for (const channel of shown.slice(0, 3)) assert.ok(Math.abs(channel - 170) <= 8, "Daylight must show lit cloth and hair as painted");
-  assert.ok(noonShade[0] > 150 && noonShade[0] < 180 && noonShade[0] > noonShade[1] + 30, "Daylight must keep the shade of skin dark and red");
-  assert.ok(noonGlow[2] >= 250 && noonGlow[1] < 230 && noonGlow[0] < 180, "A bright blue must stay blue in Daylight, not clip to cyan");
-  for (const { lit, flat } of [cherry, brown]) assert.ok(lit[0] > flat[0] + 4, "Warm cloth and brown eyes must not take the flat light of skin");
-  assert.ok(redness(blond.shade) < redness(blond.lit), "Warm hair must not take the shade of skin");
-  assert.equal(back, 0, "A rim must not take the back light's colour");
-  assert.ok(cloth.band >= 0 && skin.band > cloth.band + 1 && skin.band <= 8, "A ZZZ rim must reach further over skin than cloth");
+  const [noonRed, noonGreen, noonBlue] = noon.skin.lit;
+  assert.ok(noonRed > 235 && noonRed < 255 && Math.abs(noonGreen - 196) <= 8 && Math.abs(noonBlue - 188) <= 8, "Daylight must show lit skin about as painted, a little warmer");
+  for (const { lit } of [noon.cloth, noon.hair]) assert.ok(near(lit, [170, 170, 170], 8), "Daylight must show lit cloth and hair as painted");
+  assert.ok(noon.skin.shade[0] > 150 && noon.skin.shade[0] < 180 && noon.skin.shade[0] > noon.skin.shade[1] + 30, "Daylight must keep the shade of skin dark and red");
+  assert.ok(noon.glow.lit[2] >= 250 && noon.glow.lit[1] < 230 && noon.glow.lit[0] < 180, "A bright blue must stay blue in Daylight, not clip to cyan");
 });

@@ -2,20 +2,27 @@
 
 ## Unreleased
 
-- Light Daylight as the game's noon. Lit colours show about as they are painted, brighter and less blue
-  than before. It no longer uses a tone curve, exposure, colour balance or bloom. Indoor and Neutral do not change.
-- Draw Wuthering Waves hair in its painted colour, with two tones and only the highlights painted for it.
-  Dark hair no longer turns silver and pale hair no longer turns a stronger blue. Strand gloss, the
-  sky's extra return and light through the hair are gone, as the game has none of them.
+Wuthering Waves characters look closer to the game. Every preview changes, most of all in Daylight.
+
+- **Daylight** aims at the game's noon. Lit colours show about as they are painted, brighter and less
+  blue. It has a near-neutral backdrop and no tone curve, exposure, colour balance or bloom. Indoor
+  and Neutral keep their light and finish.
+- **Skin** is cream in the key and rose in shade, with a firmer edge and no gloss, on bodies and faces alike.
+- **Hair** keeps its painted colour. Dark hair no longer turns silver, nor pale hair a stronger blue.
+  It shows only the highlights painted for it, without strand gloss or light through it.
+- **Rims** are faint, near white and on the side the key lights, in place of a bright band all around.
+  The `ZZZ` rim is wider over skin, as in the game.
+
+To update a host:
+
+- A saved copy of a room's `scene` must drop `back_strength`, which Scena now rejects. `clamped` is new:
+  1 without a tone curve and bloom, else 0, the default. `WUWA.emissive` now reads the scene too.
+  Rooms from `WUWA.lighting` hold all of this.
+- `WUWA` no longer reads `light.back`. Daylight's is near white, for props drawn with other shadings.
+- Daylight's `finish` no longer sets `bloom` or `balance`.
 - `Part.hairScattering` now tints what shaded hair returns of the key, with or without a highlight map.
-  Its default is a cool grey in place of white. In the `light` map, green now holds a lock in the light.
-- Light Wuthering Waves skin as the game does: cream in the key, rose in shade, a firmer edge and no gloss.
-  Bodies and faces share the two tones. Skin had a pink light and a greyer shade.
-- Replace the bright band around Wuthering Waves characters with a faint, near-white rim that favours
-  the side the key lights. This changes all three rooms.
-- The `WUWA` scene values drop `back_strength`, and `WUWA` no longer reads `light.back`.
-- Give Daylight a near-neutral backdrop of the same brightness in place of a blue one.
-- Widen the `ZZZ` rim over skin, where the game fades it across about eight pixels. Cloth keeps its width.
+  Its default is `[0.7, 0.7, 0.75]` in place of white. `SkinResponse.skinScattering` does the same for skin.
+- In a hair `light` map, green now holds a lock in the light. It used to drive the gloss.
 
 ## [0.2.1](https://github.com/tonewright/chroma/releases/tag/v0.2.1) · 2026-12-30
 

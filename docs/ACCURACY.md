@@ -11,7 +11,7 @@ and use the conventions below to interpret your maps. Upload base colour as sRGB
        alt="Contact shadows between the fingers of the Cadenza Body hand">
 </picture>
 
-*The moving key in Daylight shows how shadows soften between the fingers.
+*The moving key in Daylight, as of 0.1.0, shows how shadows soften between the fingers.
 The reduced-motion view shows the same hand in Gallery.*
 
 | Input | Meaning |
@@ -50,7 +50,8 @@ A skin mask suppresses fabric highlights on skin. Overlapping sheer layers can s
 a fine pattern at fractional render scales. Keep solid coverage if alpha carries other data.
 
 Use `WUWA.emissive` for a self-lit draw. It multiplies the base texture (white if absent)
-by the material’s linear colour. Values above one can drive bloom. For a pale centre,
+by the material’s linear colour. Values above one can drive bloom in
+Indoor and Neutral. For a pale centre,
 set `values.core` to the extra linear RGB light. The weakest channel of the multiplied
 colour controls the addition, from zero at 0.18 to full strength at 0.92. Opacity stays unchanged.
 
@@ -150,11 +151,12 @@ key from the right and a cooler fill. The beams follow the camera. Sky and groun
 follow world up. Neither preset simulates reflections from nearby objects.
 
 Daylight aims at the game's noon, where lit colours show about as they are painted. It has no
-tone curve, exposure or bloom. Eyes, trim and `WUWA.emissive` keep their hue as they reach
-white, and other colours clamp. Its brightness follows a formula
-fitted to recordings of four characters in one place at noon, not a direct comparison with the
-game. Shadows keep the shares of light described above, as that formula knows little of them. The
-game's other hours have no preset.
+tone curve, exposure or bloom. Its scene value `clamped` is 1, so eyes, trim and `WUWA.emissive`
+keep their hue and stop at white. Other colours clamp. Set it to 0 if you add bloom or a tone curve.
+
+Its brightness follows a formula fitted to recordings of four characters in one place at noon,
+not a direct comparison with the game. Shadows keep the shares of light described above, as that
+formula knows little of them. The game's other hours have no preset.
 
 The rim has its own light. `rim_colour` tints it, and `light.back` has no part in it. It stands
 over the key's side, thirty degrees above the horizon, so it favours the lit edge and

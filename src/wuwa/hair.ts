@@ -30,7 +30,7 @@ vec3 shade(Surface s, Light l) {
   // The painted highlight closes in as the surface turns away. Weak paint goes first.
   float facing = clamp(dot(facts.form_normal, s.toward), 0.0, 1.0);
   vec3 colour = s.colour + HAIR_LIGHT * max(facts.painted + facing - 1.0, 0.0);
-  float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
+  float open = diffuse_open();
   vec3 around = light_around(l, facts.form_normal), key = character_key(l);
   // In the key it takes the light of cloth half turned to it, so that both have the same white.
   vec3 bright = scene.environment != 0 ? around * 0.6 + key * 0.57 : around * 0.9 + key * 0.66;
