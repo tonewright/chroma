@@ -202,7 +202,8 @@ export const eye = shading({
 
 /** Hair along the V direction. Red paints accents and green controls strand reflection. */
 export const hair = shading({
-  ...shared, name: "wuwa.hair", textures, values: { ...values, head_forward: "vec3" }, until: "wuwa.body",
+  ...shared, name: "wuwa.hair", textures, until: "wuwa.body",
+  values: { ...values, head_forward: "vec3", hair_scattering: "vec3" },
   facts: { ...shared.facts, painted: "float" },
   surface: surface(hairSurface),
   shade: TOON + hairShade,

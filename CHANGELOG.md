@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Keep painted highlights visible on pale Wuthering Waves hair by limiting the combined
+  sky scattering. `Part.hairScattering` optionally scales that light in linear RGB.
+  See [hair lighting](docs/ACCURACY.md#eyes-and-hair) for defaults and validation.
+
 ## [0.2.0](https://github.com/tonewright/chroma/releases/tag/v0.2.0) · 2026-12-30
 
 - Add the [`ZZZ` profile](docs/ZZZ.md) for Zenless Zone Zero: five material slots with their own shadow

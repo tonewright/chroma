@@ -86,6 +86,20 @@ highlights. The tangent frame orients the strands along V. Painted accents survi
 missing tangent frame. Without the map, hair uses ordinary surface gloss.
 Check the source before treating base alpha as coverage.
 
+The sky paths share a single gain limit based on the colour they have in common.
+On neutral hair, broad scattering returns at most the sky light admitted by the fibre.
+This leaves room for painted accents and moving highlights. It is an approximation.
+
+`Part.hairScattering` scales this broad return in linear RGB. Each channel is a fraction
+in [0, 1]. Omit it for the texture estimate, equivalent to `[1, 1, 1]`. Black removes
+the broad return while retaining surface reflections and backlighting. Without a
+highlight map the setting has no effect. Other materials reject the input with
+`INCOMPATIBLE_HAIR`. Invalid fractions raise `INVALID_HAIR_SCATTERING`.
+
+A host using [Gamut](https://github.com/tonewright/gamut) can pass `scattering` from
+a verified hair material. The host resolves the part and any mod overrides. A shared
+texture or a matching character name alone does not establish a material match.
+
 ### Fringe and eye visibility
 
 Use `fringe: true` and the posed head axes on front hair. Pass the returned `screen`

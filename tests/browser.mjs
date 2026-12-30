@@ -36,6 +36,13 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(blue > red + 65 && green > red + 30, "A broad highlight should preserve blue hair pigment");
   const [coolRed, coolGreen, coolBlue] = portrait.pale;
   assert.ok(coolGreen > coolRed + 55 && coolBlue > coolGreen, "Sky light should preserve pale cyan under the key");
+  const locks = portrait.whiteHair;
+  // Allow a visible highlight (over 8 sRGB codes) while reserving 16 codes of green headroom.
+  assert.ok(locks.plain[1] < 240 && locks.accent[1] > locks.plain[1] + 8, "White hair should retain painted highlights");
+  assert.ok(locks.muted[1] < locks.tinted[1] && locks.tinted[1] < locks.full[1], "Hair should respect the scattering fraction");
+  assert.equal(locks.tinted[0], locks.muted[0], "Zero scattering should suppress the red return");
+  assert.equal(locks.tinted[2], locks.full[2], "Unit scattering should preserve the blue return");
+  assert.deepEqual(locks.fallback, locks.fallbackMuted, "Hair without a highlight map should keep ordinary gloss");
   const [pupil, arc] = portrait.irisDepth;
   assert.ok(pupil < 100 && arc > pupil + 90, "The recessed pupil must stay dark under a bright lower arc");
   const [irisRed, , irisBlue] = portrait.irisArc;
