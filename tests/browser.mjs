@@ -197,7 +197,8 @@ await run("WEBGL_CHECK", async page => {
   for (const { right, lit, shade } of [skin.body, skin.face, skin.mapped]) {
     assert.ok(Math.abs(right[1] - lit[1]) <= 2, "Skin must stay flat in the key");
     assert.ok(lit[2] < lit[1] && lit[2] > 0.8 * lit[1], "Lit skin must keep its cream");
-    assert.ok(redness(shade) > 1.05 * redness(lit), "Shaded skin must be redder than lit skin");
+    assert.ok(redness(shade) > 1.03 * redness(lit), "Shaded skin must be redder than lit skin");
+    assert.ok(shade[2] >= shade[1] && shade[2] <= shade[1] + 8, "Shaded skin must be rose, with as much blue as green, not brown");
     assert.ok(near(lit, skin.body.lit, 3) && near(shade, skin.body.shade, 3), "Skin must look the same on every part");
   }
   for (const { right, lit } of [skin.cherry, skin.iris]) assert.ok(right[0] > lit[0] + 4, "Warm cloth and brown eyes must not take the flat light of skin");
@@ -215,6 +216,6 @@ await run("WEBGL_CHECK", async page => {
   const [noonRed, noonGreen, noonBlue] = noon.skin.lit;
   assert.ok(noonRed > 235 && noonRed < 255 && Math.abs(noonGreen - 196) <= 8 && Math.abs(noonBlue - 188) <= 8, "Daylight must show lit skin about as painted, a little warmer");
   for (const { lit } of [noon.cloth, noon.hair]) assert.ok(near(lit, [170, 170, 170], 8), "Daylight must show lit cloth and hair as painted");
-  assert.ok(noon.skin.shade[0] > 150 && noon.skin.shade[0] < 180 && noon.skin.shade[0] > noon.skin.shade[1] + 30, "Daylight must keep the shade of skin dark and red");
+  assert.ok(noon.skin.shade[0] > 175 && noon.skin.shade[0] < 205 && noon.skin.shade[0] > noon.skin.shade[1] + 30, "Daylight must keep the shade of skin light and rose");
   assert.ok(noon.glow.lit[2] >= 250 && noon.glow.lit[1] < 230 && noon.glow.lit[0] < 180, "A bright blue must stay blue in Daylight, not clip to cyan");
 });

@@ -81,7 +81,7 @@ vec3 painted_face(Surface s, Light l, vec3 form, float day) {
   float ink = smoothstep(0.05, 0.32, max(s.colour.r, max(s.colour.g, s.colour.b)));
   vec3 base = skin_tone(s, l, form, day * mix(0.44, 1.0, ink), facts.flesh);
   // The boundary itself is redder than either side.
-  base += s.colour * l.key_colour * vec3(0.19, 0.044, 0.052) * (facts.flesh * 4.0 * day * (1.0 - day));
+  base += s.colour * l.key_colour * vec3(0.13, 0.03, 0.036) * (facts.flesh * 4.0 * day * (1.0 - day));
   return base * open + rim_light(s, l, day) * (open * open) + room_light(s);
 }
 
