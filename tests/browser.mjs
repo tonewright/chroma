@@ -140,7 +140,6 @@ await run("WEBGL_CHECK", async page => {
       return { ...room, scene };
     }
     const rim = changed(await shot(withValues({ rim_strength: 0 })));
-    const band = changed(await shot(withValues({ rim_width: 0 })));
     const noReach = await shot(withValues({ contact_reach: 0 }));
     const noContact = await shot(withValues({ contact_strength: 0 }));
     const contact = changed(noContact);
@@ -148,9 +147,9 @@ await run("WEBGL_CHECK", async page => {
     const turned = changed(await shot(room, -0.15));
     const key = { ...room.light.key, to: [-0.65, 0.4, 0.53] };
     const relit = changed(await shot(room, 0, { ...room.light, key }));
-    return { highlights, exterior, control, rim, band, isolated, contact, turned, relit, repeat, replay: difference(first, await shot(room)) };
+    return { highlights, exterior, control, rim, isolated, contact, turned, relit, repeat, replay: difference(first, await shot(room)) };
   });
-  for (const effect of ["rim", "band", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
+  for (const effect of ["rim", "contact", "turned", "relit"]) assert.ok(effects[effect] > 0, effect);
   for (const { interior, spill } of effects.highlights) {
     assert.ok(interior > 0, "Bright material must bloom");
     assert.equal(spill, 0, "Scene bloom must stay inside the silhouette");
@@ -183,4 +182,14 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(zzz.iris[1] > 0 && zzz.iris[0] === 0, "Vertex red must pick the palette colour row by row");
   assert.ok(zzz.inside[0][0] > zzz.inside[0][2] && zzz.inside[1][2] > zzz.inside[1][0], "A double-sided back must read the second UVs");
   assert.equal(zzz.replay, 0, "A repeated ZZZ draw must match");
+
+  const third = await build({ entryPoints: ["tests/edges.ts"], bundle: true, write: false, format: "iife" });
+  await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
+  await page.addScriptTag({ content: third.outputFiles[0].text });
+  const { cloth: [fromLeft, fromRight], hair: strand, mapped, back, zzz: [cloth, skin] } = await page.evaluate(() => window.edges);
+  for (const { reach } of [fromLeft, fromRight, strand]) assert.ok(reach >= 0 && reach <= 7, "A rim must stay at the silhouette");
+  assert.ok(fromLeft.left > 2 * fromLeft.right && fromRight.right > 2 * fromRight.left, "A rim must favour the side the key lights");
+  assert.ok(strand.dimmest < 0.9 && mapped.dimmest < strand.dimmest + 0.05, "Hair must darken at its edge, highlights included");
+  assert.equal(back, 0, "A rim must not take the back light's colour");
+  assert.ok(cloth.band >= 0 && skin.band > cloth.band + 1 && skin.band <= 8, "A ZZZ rim must reach further over skin than cloth");
 });

@@ -85,6 +85,12 @@ test("Neutral keeps inspection lighting while Daylight and Indoor use filmic hig
   }
 });
 
+test("every room gives the rim a near-white light, and Daylight stands before a near-neutral backdrop", () => {
+  const spread = colour => Math.max(...colour) / Math.min(...colour);
+  for (const room of WUWA.lighting) for (const { rim_colour } of Object.values(room.scene)) assert.ok(spread(rim_colour) < 1.2);
+  assert.ok(spread(WUWA.environments.daylight.backdrop) < 1.2);
+});
+
 test("only a face with head axes and a distance map opts into painted shadows", () => {
   const head = { forward: [0, -2, 0], right: [3, 0, 0] };
   const maps = { faceDistance: "distance" };

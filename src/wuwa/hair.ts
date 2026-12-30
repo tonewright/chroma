@@ -19,7 +19,7 @@ float strand_band(vec3 along, vec3 halfway, float tightness) {
   return pow(max(1.0 - d * d, 0.0), 0.5 * tightness / broadening) * inversesqrt(broadening);
 }
 
-vec3 shade(Surface s, Light l) {
+vec3 strands(Surface s, Light l) {
   float ndl = dot(s.normal, l.key);
   // A contact traced across folded locks can cover a whole painted band.
   // Keep the cast shadow and soften the local contact on mapped hair.
@@ -119,4 +119,6 @@ vec3 shade(Surface s, Light l) {
   lit *= mix(vec3(1.0), filter_colour, energy * 0.78);
   float open = opened();
   return lit + scattered * sqrt(open) + (shine * day + sky * skyward + through) * open;
-}`;
+}
+
+vec3 shade(Surface s, Light l) { return strands(s, l) * rim_shade(s, l); }`;

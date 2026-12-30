@@ -100,7 +100,8 @@ vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
   vec3 lit = s.colour * (mix(dark, ambient + l.key_colour * 0.82, day) + bounce);
 
   float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
-  lit = lit * open + edge_light(s, l, day, open * open);
+  lit *= open;
+  if (facts.hair < 0.5) lit += rim_light(s, l, day) * (open * open);
   lit += s.colour * scatter * (SUBSURFACE_STRENGTH * skin * open);
   return lit + room_light(s);
 }
@@ -137,7 +138,7 @@ const shared = {
   facts: { form_normal: "vec3", skin: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
   scene: {
     environment: "int", rim_width: "float", contact_reach: "float", contact_strength: "float", diffuse_occlusion: "float",
-    shadow: "vec3", shadow_warm: "vec3", bounce_warm: "vec3", rim_colour: "vec3", rim_strength: "float", back_strength: "float",
+    shadow: "vec3", shadow_warm: "vec3", bounce_warm: "vec3", rim_colour: "vec3", rim_strength: "float",
     round: "float", terminator: "float", softness: "float", deep: "float", deep_softness: "float", deep_depth: "float",
   },
 } as const;
