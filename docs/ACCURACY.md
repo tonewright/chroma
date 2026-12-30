@@ -135,6 +135,8 @@ and skin fraction. It cannot smooth a polygonal silhouette.
 Daylight uses a high key from the left and cool sky light. Indoor uses a lower warm
 key from the right and a cooler fill. The beams follow the camera. Sky and ground
 follow world up. Neither preset simulates reflections from nearby objects.
+The rim multiplies `rim_colour` by the back light. Daylight keeps `rim_colour` neutral, so
+only the back light tints the edge.
 
 | Environment | Exposure (stops) | Bloom threshold | Knee half-width | Strength |
 | --- | ---: | ---: | ---: | ---: |

@@ -30,7 +30,7 @@ const DAYLIGHT: Room = {
     tone: "filmic", smoothEdges: true, exposure: 0.24, balance: [1, 1, 1.08],
     bloom: { threshold: 1.55, knee: 0.50, strength: 0.29 },
   },
-  backdrop: [0.052, 0.089, 0.147],
+  backdrop: [0.082, 0.086, 0.092],
 };
 
 const INDOOR: Room = {
@@ -56,9 +56,10 @@ export function rooms(shadings: readonly Shading[]) {
     const bloom = finish.bloom && { ...finish.bloom, halo: 0 };
     return bound({ ...room, finish: { ...finish, bloom } }, shadings, rig);
   }
+  // The back light already carries the sky's blue. A blue rim colour would multiply it in twice.
   const daylight = bind(DAYLIGHT, {
     ...SCENE_RIG, shadow: [0.64, 0.77, 1], shadow_warm: [0.93, 0.82, 0.88],
-    rim_colour: [0.84, 1.05, 1.32], rim_strength: 0.16, softness: 0.24,
+    rim_colour: [1.02, 1.02, 1.02], rim_strength: 0.16, softness: 0.24,
   });
   const indoor = bind(INDOOR, {
     ...SCENE_RIG, shadow: [0.67, 0.68, 0.86], shadow_warm: [0.84, 0.71, 0.88],

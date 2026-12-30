@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Reduce the blue cast around Wuthering Waves characters in Daylight. The rim takes its colour
+  from the back light alone, and the backdrop is a near-neutral grey of the same brightness.
+  Indoor and Neutral render as before.
+
 ## [0.2.1](https://github.com/tonewright/chroma/releases/tag/v0.2.1) · 2026-12-30
 
 - Keep painted highlights visible on pale Wuthering Waves hair by limiting the combined
