@@ -12,9 +12,10 @@
 <p align="center">
   <a href="#get-started">Get started</a> ·
   <a href="#choose-a-material">Choose a material</a> ·
+  <a href="#choose-lighting">Lighting</a> ·
+  <a href="#performance">Performance</a> ·
   <a href="docs/DESIGN.md">Design</a> ·
-  <a href="docs/ACCURACY.md">Rendering accuracy</a> ·
-  <a href="bench/README.md">Benchmark</a>
+  <a href="docs/ACCURACY.md">Rendering accuracy</a>
 </p>
 
 <p align="center">
@@ -102,7 +103,8 @@ Pass uploaded texture IDs as the second argument to `wornBy`, for example
 `{ bump: "normal", light: "mask" }`. Use sRGB for base colour and linear sampling for
 data maps. Pass all returned bindings to `look.material`, including `coverage` and `screen`.
 
-### Clothing and emission
+<details>
+<summary><strong>Clothing and emission</strong> · Draw sheer fabric and an emissive ornament</summary>
 
 For classic clothing, `sheet: 3` means normal-map blue marks metal and alpha gives
 roughness. Use `"sheer"` only if base alpha represents opacity. The examples below
@@ -121,7 +123,10 @@ const ornament = WUWA.emissive.material({
 See [fabric and emission](docs/ACCURACY.md#fabric-and-emission) for local
 light spill, coordinate conventions and coverage limits.
 
-### Faces, eyes and hair
+</details>
+
+<details>
+<summary><strong>Faces, eyes and hair</strong> · Keep the iris visible through a fringe</summary>
 
 For [painted shadows](docs/ACCURACY.md#face-shadows), supply posed head axes in mesh
 space and a linear distance map. If either is missing, the face uses the fitted sphere or surface normal.
@@ -154,7 +159,10 @@ Mark only the front hair as `fringe` and update its axes with the face. Keep opa
 hair solid unless the source uses alpha for coverage. For the lower iris reflection,
 the first UV set should run downward from the upper lid.
 
-### Body maps
+</details>
+
+<details>
+<summary><strong>Body maps</strong> · Check a texture layout with classicBody</summary>
 
 For a body with an ID texture, use [region maps](docs/DESIGN.md#region-maps).
 If part metadata is missing, `classicBody` can check for a compatible classic layout.
@@ -174,12 +182,17 @@ A channel value is its constant byte in the decoded top mip. Use `null` when it 
 If the evidence is insufficient, `classicBody` returns `undefined`. Keep a plain
 material available for that case.
 
+</details>
+
 ### Zenless Zone Zero
 
 Register `ZZZ.shadings` and bind each part with `ZZZ.wornBy`. The textures alone give a
 neutral look. The material's own numbers, passed as `slots`, bring its shadow colours,
 highlights and reflections. See [the ZZZ profile](docs/ZZZ.md) for the maps, the numbers
 and the mesh conventions.
+
+<details>
+<summary><strong>Jacket material</strong> · Bind the colour, normal, light and area maps</summary>
 
 ```ts
 import { ZZZ } from "@tonewright/chroma";
@@ -191,6 +204,8 @@ const jacket = ZZZ.wornBy(
 const { look: shell, ...worn } = jacket;
 const leather = shell.material({ base: "jacketD", ...worn });
 ```
+
+</details>
 
 Light it with `ZZZ.lighting`. The first entry, **Studio**, follows the game's agent screen. **Street** has a warm
 side light and **Neutral** an even one. Outline everything but the eyes with `ZZZ.outline`.
@@ -205,11 +220,20 @@ Switch `light`, `scene` and `finish` together. See [scene lighting](docs/ACCURAC
 For filtered outlines, set `outline: { ...WUWA.outline, colour: [0.023, 0.012, 0.055] }`
 on the frame. The colour is linear RGB.
 
-## Take part
+## Performance
 
-See [Contributing](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md)
-and [security reporting](SECURITY.md). The [changelog](CHANGELOG.md) records visible changes.
+Use the [layered character benchmark](bench/README.md) to measure the cost of showing eyes
+through a fringe. Compare `daylight` with `unmarked` to isolate the screen roles. The `plain`
+case changes the materials and textures as well.
 
-## Licence
+After [building locally](CONTRIBUTING.md#build-locally), run the replay with
+`npm run bench:check`. It checks that switching back to Daylight restores the original pixels.
+For frame timing on your GPU, follow the [hardware setup](bench/README.md) and run
+`npm run bench -- --interactive`.
 
-Chroma's code is [GPL-3.0-or-later](LICENSE). See [Notices](NOTICES.md) for artwork and references.
+## Project
+
+[Benchmark](bench/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
+[Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+
+Chroma’s code is [GPL-3.0-or-later](LICENSE). See [Notices](NOTICES.md) for artwork and references.
