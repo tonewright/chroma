@@ -149,7 +149,7 @@ const fringe = WUWA.wornBy(
     kind: "Hair", fringe: true, head: { forward: [0, -1, 0], right: [-1, 0, 0] },
     hairScattering: [0.6, 0.7, 0.9],
   },
-  { light: "highlights", bump: "strands" },
+  { light: "highlights" },
 );
 const { look, ...bindings } = fringe;
 const locks = look.material({ base: "hairColour", ...bindings });
@@ -158,9 +158,8 @@ const iris = eye.look.material({
 });
 ```
 
-Omit `hairScattering` to estimate the sky return from the textures. When available, pass
-the hair material’s linear RGB scattering fractions. [Hair lighting](docs/ACCURACY.md#eyes-and-hair)
-describes the limits and fallback.
+`hairScattering` tints shaded hair. Pass the hair material’s linear RGB scattering fractions when
+you have them. [Hair lighting](docs/ACCURACY.md#eyes-and-hair) describes the limits and default.
 
 Mark only the front hair as `fringe` and update its axes with the face. Keep opaque
 hair solid unless the source uses alpha for coverage. For the lower iris reflection,

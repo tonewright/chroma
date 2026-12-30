@@ -124,7 +124,7 @@ test("hair scattering follows the selected shading and preserves explicit black"
   const part = { kind: "Hair" };
   const hairScattering = [0, 0, 0];
   const head = { forward: [0, -1, 0], right: [-1, 0, 0] };
-  assert.deepEqual(wornBy(part, {}).values.hair_scattering, [1, 1, 1]);
+  assert.deepEqual(wornBy(part, {}).values.hair_scattering, [0.7, 0.7, 0.75]);
   for (const draw of [part, { ...part, head, fringe: true }, { kind: null, family: 2 }]) {
     const bound = wornBy({ ...draw, hairScattering }, { light: "strip" });
     assert.deepEqual(bound.values.hair_scattering, hairScattering);

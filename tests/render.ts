@@ -337,15 +337,6 @@ async function draw() {
       const rear: Lighting = {
         ...room, light: { ...room.light, key: { ...room.light.key, to: [0, 0, -1] } },
       };
-      const transmission = async (light: Lighting) => {
-        const plain = await render(light, material("Hair", "dark"));
-        const marked = await render(light, material("Hair", "green"));
-        const edge = 4 * (96 * 192 + 136);
-        return marked[edge] - plain[edge];
-      };
-      const sideLight = (x: number): Lighting => ({
-        ...room, light: { ...room.light, key: { ...room.light.key, to: [x, 0, -1] } },
-      });
       const hair = await render(room, material("Hair", "dark"));
       const eye = await render(room, material("Eye", "dark"));
       // This panel has V increasing upward. An iris puts high V below the pupil.
@@ -356,7 +347,7 @@ async function draw() {
       const lift = (i: number) => brightIris[i] - plainIris[i];
       const rgb = (pixels: typeof part, i: number) => Array.from(pixels.subarray(i, i + 3));
       const centre = 4 * (96 * 192 + 96);
-      // White albedo exposes competing sky paths without a painted colour gradient.
+      // White albedo leaves the least room for a painted highlight.
       texture("white", [255, 255, 255, 255], true);
       const whiteLocks = async (room: Lighting, light?: string, hairScattering?: Vec3) => {
         const { look, ...bindings } = wornBy({ kind: "Hair", hairScattering }, { light });
@@ -365,13 +356,12 @@ async function draw() {
       };
       const black: Vec3 = [0, 0, 0];
       const { daylight } = WUWA.environments;
-      // The filmic curve mixes channels. Isolate the material in shade without grading.
-      const ungraded = { ...shade, finish: {} };
+      // The filmic curve mixes channels. Isolate what shaded hair returns without grading.
+      const ungraded = { ...rear, finish: {} };
       const whiteHair = {
         plain: await whiteLocks(daylight, "dark"), accent: await whiteLocks(daylight, "red"),
         full: await whiteLocks(ungraded, "dark"), muted: await whiteLocks(ungraded, "dark", black),
-        tinted: await whiteLocks(ungraded, "dark", [0, 0.5, 1]),
-        fallback: await whiteLocks(daylight), fallbackMuted: await whiteLocks(daylight, undefined, black),
+        tinted: await whiteLocks(ungraded, "dark", [0, 0.5, 0.75]),
       };
       const violet = await render(shade, material("Eye", "red", "violet"));
       const sample = async (x: number) => {
@@ -392,11 +382,9 @@ async function draw() {
         irisArc: rgb(violet, highV),
         underLight: [lift(highV), lift(lowV)],
         eyeSky: await skyResponse("Eye", "blue"),
-        wrap: [await transmission(sideLight(-0.75)), await transmission(sideLight(0.75))],
-        backlit: (await transmission(rear)) - (await transmission(shade)),
         hairSky: await skyResponse("Hair", "red"),
         accent: changes(hair, await render(room, material("Hair", "red"))),
-        strand: changes(hair, await render(room, material("Hair", "green"))),
+        gloss: changes(hair, await render(room, material("Hair", "green"))),
         unused: changes(hair, await render(room, material("Hair", "blue"))),
         sheen: changes(eye, await render(room, material("Eye", "red"))),
         rim: changes(eye, await render(room, material("Eye", "green"))),

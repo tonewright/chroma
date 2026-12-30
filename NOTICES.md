@@ -30,7 +30,7 @@ Gallery still appear with permission.
   informed the skin, rim lighting, outlines, face and hair shading.
 - [UE5 WuWa Shader](https://github.com/GachaWhisperer/ue5-wuwa-shader)
   documents the separation of character material families and rendering passes.
-  The `WUWA` rim and skin follow the behaviour and constants it describes in their own code.
+  The `WUWA` rim, skin and hair follow the behaviour and constants it describes in their own code.
 - [WuWa lighting reconstruction](https://github.com/hou36692-bot/mingchao-lighting-reconstruction/blob/main/docs/architecture.md)
   describes comparing lighting stages and checking the limits of a reconstruction.
 
