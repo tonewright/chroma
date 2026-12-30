@@ -36,6 +36,7 @@ async function draw() {
     texture("clothGreen", [0, 255, 0, 255]);
     texture("metal", [128, 128, 255, 222]);
     texture("flat", [128, 128, 43, 222]);
+    texture("gloss", [128, 128, 43, 60]);
     texture("bump", [142, 135, 43, 222]);
     const fit = classicBody({
       hasTangents: true, diffuse: "colour",
@@ -72,8 +73,9 @@ async function draw() {
     async function regionTables() {
       const decode = { channel: 2, scale: 255.5, mask: 7, shift: 3 };
       const mapped = (specular: readonly number[] | null, second = -1) => {
-        const regions = { decode, second, skin: [1, 2, 0] as const, specular };
-        const { look, ...bindings } = wornBy({ kind: "Body", family: 1, regions }, { areas: "areas", light: "open" });
+        // Skin has no highlight, so keep it off the regions under test.
+        const regions = { decode, second, skin: [6, 7, 0] as const, specular };
+        const { look, ...bindings } = wornBy({ kind: "Body", family: 1, sheet: 2, regions }, { areas: "areas", light: "open", bump: "gloss" });
         return render(inspection, look.material({ base: "colour", ...bindings }));
       };
       // ID 17 selects slot 1, or slot 2 when the light map selects the upper bits.

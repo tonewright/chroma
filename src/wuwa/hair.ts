@@ -1,6 +1,7 @@
 /** Only the front hair can reveal a marked detail. Fade toward profile. */
 export const hairSurface = `
   facts.hair = 1.0;
+  facts.flesh = 0.0;
   facts.painted = lit.r;
   if (dot(material.head_forward, material.head_forward) > 0.0) {
     vec3 forward = head_way(material.head_forward);

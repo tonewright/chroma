@@ -6,6 +6,7 @@ import { eyeShade } from "./eye.js";
 import { hairShade, hairSurface } from "./hair.js";
 import { SPECULAR_SLOTS } from "./regions.js";
 import { classic } from "./classic.js";
+import { SKIN_RETURN, skinTone } from "./skin.js";
 
 // What the lit pass is tuned by, the same for every part.
 const TUNED = `
@@ -39,6 +40,9 @@ void surface(inout Surface s, Light l) {
   }
   vec4 lit = has_light ? texture(light, s.uv) : vec4(0.0);
   facts.skin = clamp((s.colour.r - s.colour.b) * 2.2, 0.0, 1.0);
+  // Cloth as warm as skin is mostly more saturated.
+  facts.flesh = facts.skin * smoothstep(0.2, 0.4, s.colour.b / max(s.colour.r, 1e-4));
+  facts.returned = ${SKIN_RETURN};
   facts.shine = 1.0;
   facts.rough = 0.5;
   if (has_light && material.family == 2) {
@@ -53,11 +57,13 @@ void surface(inout Surface s, Light l) {
     facts.responds = 1.0;
   }
 ${facts}
+  facts.flesh *= 1.0 - facts.metal;
 }`;
 
-const TOON = `${edges}
+const TOON = `${edges}${skinTone}
 float terminated(float ndl) {
-  return smoothstep(scene.terminator - scene.softness, scene.terminator + scene.softness, ndl) * mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0));
+  float width = edge_softness();
+  return smoothstep(scene.terminator - width, scene.terminator + width, ndl) * mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0));
 }
 
 float opened() {
@@ -67,7 +73,7 @@ float opened() {
 
 vec3 scatter_band(float ndl, float skin) {
   float glow = 1.0 - smoothstep(0.0, 0.5, abs(ndl - scene.terminator));
-  return mix(SUBSURFACE, SKIN_SUBSURFACE, skin) * glow;
+  return mix(SUBSURFACE, SKIN_SUBSURFACE, skin) * (glow * (1.0 - facts.flesh));
 }
 
 vec3 room_light(Surface s) {
@@ -79,6 +85,8 @@ vec3 room_light(Surface s) {
 
 vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
   vec3 form = facts.form_normal;
+  // Skin stays flat in the key, so it leaves out the falloff every caller puts in.
+  vec3 flesh = skin_tone(s, l, form, day / mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0)), 1.0);
   float up = scene.environment != 0 ? dot(form, l.up) : s.normal.y;
   vec3 ambient = mix(l.ground, l.sky, up * 0.5 + 0.5);
   float deep = smoothstep(scene.deep - scene.deep_softness, scene.deep + scene.deep_softness, ndl);
@@ -98,6 +106,7 @@ vec3 toon(Surface s, Light l, float ndl, float day, float skin, vec3 scatter) {
     bounce = mix(l.fill_colour, scene.bounce_warm, skin) * 0.22 * max(dot(s.normal, l.fill), 0.0);
   }
   vec3 lit = s.colour * (mix(dark, ambient + l.key_colour * 0.82, day) + bounce);
+  lit = mix(lit, flesh, facts.flesh);
 
   float open = 1.0 - min(0.68, closed() * scene.diffuse_occlusion);
   lit *= open;
@@ -115,10 +124,12 @@ float highlight_angle(Surface s, Light l) {
   return clamp(dot(s.normal, h) * inversesqrt(max(dot(h, h), 1e-8)), 0.0, 1.0);
 }
 
+// The game keeps gloss off skin.
 vec3 surface_shine(Surface s, Light l, float along) {
-  if (facts.responds < 0.5) return l.key_colour * pow(along, SHEEN_TIGHT) * facts.skin * SHEEN_STRENGTH;
+  float bare = 1.0 - facts.flesh;
+  if (facts.responds < 0.5) return l.key_colour * pow(along, SHEEN_TIGHT) * (facts.skin * SHEEN_STRENGTH * bare);
   float tight = mix(mix(mix(96.0, 8.0, clamp(facts.rough, 0.0, 1.0)), 150.0, facts.metal * 0.6), SKIN_TIGHT, facts.skin);
-  return highlight(s, l, facts.skin, facts.metal) * pow(along, tight) * facts.zone * mix(SPECULAR, SKIN_SPEC, facts.skin);
+  return highlight(s, l, facts.skin, facts.metal) * pow(along, tight) * (facts.zone * mix(SPECULAR, SKIN_SPEC, facts.skin) * bare);
 }
 
 vec3 smooth_shine(Surface s, Light l, float day) {
@@ -135,7 +146,7 @@ vec3 shade(Surface s, Light l) {
 
 const shared = {
   outline: stroke,
-  facts: { form_normal: "vec3", skin: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
+  facts: { form_normal: "vec3", returned: "vec3", skin: "float", flesh: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
   scene: {
     environment: "int", rim_width: "float", contact_reach: "float", contact_strength: "float", diffuse_occlusion: "float",
     shadow: "vec3", shadow_warm: "vec3", bounce_warm: "vec3", rim_colour: "vec3", rim_strength: "float",
@@ -150,7 +161,7 @@ const textures = ["normal", "light", "room"] as const;
  */
 const values = { sheet: "int", since3: "int", family: "int" } as const;
 
-const MASKED = "  if (has_light && material.family == 0) facts.skin = clamp(lit.r, 0.0, 1.0);";
+const MASKED = "  if (has_light && material.family == 0) facts.flesh = facts.skin = clamp(lit.r, 0.0, 1.0);";
 
 /** Classic body shading and the fallback for an unclassified part. */
 export const body = shading({
@@ -177,7 +188,7 @@ ${surface(`${MASKED}
   if (has_areas) {
     int region = region_at(s.uv, lit);
     float at = float(region);
-    if (material.tables.x != 0) facts.skin = max(at + 0.5 >= material.skin.x && at - 0.5 <= material.skin.y ? 1.0 : 0.0, material.skin.z);
+    if (material.tables.x != 0) facts.flesh = facts.skin = max(at + 0.5 >= material.skin.x && at - 0.5 <= material.skin.y ? 1.0 : 0.0, material.skin.z);
     // A region past the table's last is weighed by none of it, so it takes no highlight.
     if (material.tables.y != 0) facts.shine = region < ${SPECULAR_SLOTS} ? min(material.specular[region], 1.0) : 0.0;
   }
@@ -188,8 +199,9 @@ ${surface(`${MASKED}
 /** Faces and eyes without iris detail share a rounded fallback. Only a face binds a shadow threshold. */
 export const face = shading({
   ...shared, name: "wuwa.face", textures: [...textures, "face_distance"],
-  values: { ...values, ball: "vec4", head_forward: "vec3", head_right: "vec3", contour: "int" }, until: "wuwa.body",
-  surface: surface(MASKED),
+  values: { ...values, ball: "vec4", head_forward: "vec3", head_right: "vec3", contour: "int", iris: "int" }, until: "wuwa.body",
+  // Whatever is warm on a face is skin, however dark it is painted. A brown iris is not.
+  surface: surface(`  facts.flesh = clamp(2.8 * (1.0 - s.colour.b / max(s.colour.r, 1e-4)), 0.0, 1.0);\n${MASKED}\n  if (material.iris != 0) facts.flesh = 0.0;`),
   shade: TOON + ROUNDED + faceShade,
 });
 
@@ -197,7 +209,7 @@ export const face = shading({
 export const eye = shading({
   ...shared, name: "wuwa.eye", textures: [...textures, "eye_detail"],
   values: { ...values, ball: "vec4" }, until: "wuwa.face",
-  surface: surface("  facts.skin = 0.0;"),
+  surface: surface("  facts.flesh = facts.skin = 0.0;"),
   shade: TOON + ROUNDED + eyeShade,
 });
 
