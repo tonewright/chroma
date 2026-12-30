@@ -20,14 +20,14 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/tonewright/chroma/releases/download/v0.1.0/shorekeeper-still.webp">
-    <img src="https://github.com/tonewright/chroma/releases/download/v0.1.0/shorekeeper.webp"
-         width="1048" alt="Shorekeeper in a blue hood, with a luminous butterfly and highlights in her hair and eyes">
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/tonewright/chroma/releases/download/v0.3.0/shorekeeper-still.webp">
+    <img src="https://github.com/tonewright/chroma/releases/download/v0.3.0/shorekeeper.webp"
+         width="1048" alt="Shorekeeper in a blue hood, with a luminous butterfly and light moving across the face">
   </picture>
 </p>
 
 <p align="center">
-  <em>Shorekeeper from Wuthering Waves, rendered in Scena with the Daylight preset of Chroma 0.1.0.</em><br>
+  <em>Shorekeeper from Wuthering Waves, rendered in Scena with Chroma's Daylight preset. The key moves, and bloom lights the butterfly.</em><br>
   <a href="NOTICES.md#documentation-artwork">Unofficial fan artwork · Character © Kuro Games</a>
 </p>
 
@@ -46,15 +46,15 @@ Use Node.js 22.18 or later, Git and a bundler such as [Vite](https://vite.dev).
 Install both browser packages from their GitHub tags.
 
 ```sh
-npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.2.1"
+npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.3.0"
 ```
 
 Chroma and your application must share one Scena module. If you already use Scena 0.1.0,
-run `npm install "github:tonewright/chroma#v0.2.1"`. Commit your lockfile to keep both revisions fixed.
+run `npm install "github:tonewright/chroma#v0.3.0"`. Commit your lockfile to keep both revisions fixed.
 
 npm builds the packages during installation. If your project disables install scripts,
 use the prebuilt archives from [Scena](https://github.com/tonewright/scena/releases/tag/v0.1.0)
-and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.2.1).
+and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.3.0).
 
 To try Chroma without a model, [set up a checkout](CONTRIBUTING.md#build-locally)
 and run `npm run example`. The [example](examples/rooms.ts) renders generated skin and cloth.
