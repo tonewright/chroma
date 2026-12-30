@@ -11,7 +11,7 @@ vec3 character_key(Light l) {
   return 1.16 * mix(l.key_colour, vec3(dot(l.key_colour, vec3(0.21, 0.72, 0.07))), 0.5);
 }
 
-// Out of the key, a surface returns 70% of the light around it and 15% of the key.
+// Out of the key, a surface returns 70% of the light around it and 15% of the key. Skin scales the first.
 vec3 shaded_light(vec3 around, vec3 key, vec3 returned) {
   return around * 0.7 + returned * key * 0.15;
 }

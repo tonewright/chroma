@@ -27,9 +27,13 @@ Red scatters a little farther into shadow than green or blue. This estimates war
 edge without measuring thickness or adding a pass.
 
 Skin has two flat tones, on bodies and faces alike: cream in the key and rose out of it, without
-gloss. The tints, the shares of surrounding light and key, and the missing gloss follow a published
+gloss. The lit tint, the key's share of the shade and the missing gloss follow a published
 reconstruction of the game's shader. Skin takes half the key's hue, so a warm room tints it less
-than cloth. Beside lit skin, the shade was compared with one night capture and lies close to it.
+than cloth.
+
+In shade, skin takes more of the surrounding light than hair. On pale skin in Daylight its blue
+stays level with green. Without that a face under a hood turns brown. Two captures of the game set the hue. The brightness
+lies between a night capture, where shade is darker, and a formula fitted to noon, where it is lighter.
 
 For a known classic body, `response` accepts two nonnegative linear RGB colours,
 `scattering` and `skinScattering`. The second also colours what shaded skin returns of the key.
