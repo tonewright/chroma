@@ -30,6 +30,8 @@ export type Part = {
   readonly fabric?: "satin" | "sheer";
   /** Optional local return from a nearby emitter on a classic body draw. */
   readonly spill?: Spill;
+  /** Hair with a highlight map. Linear RGB fraction of scattered sky light, default [1, 1, 1]. */
+  readonly hairScattering?: Vec3;
   readonly response?: SkinResponse;
 };
 
@@ -56,8 +58,9 @@ export type Sheets = {
   readonly eyeDetail?: string;
 };
 
+const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
+
 function response(input: SkinResponse): Values {
-  const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
   if (!isColour(input.scattering) || !isColour(input.skinScattering)) throw new ChromaError("INVALID_SCATTERING");
   if (!fraction(input.least) || !(input.source === "mask" || fraction(input.source))) throw new ChromaError("INVALID_SKIN_WEIGHT");
   return {
@@ -71,11 +74,19 @@ const shadings: readonly Shading[] = [body, body3, face, eye, hair, emissive];
 const LIGHT_3 = 1;
 const HAIR = 2;
 
-/** Choose a shading and its bindings. Throws a ChromaError for incompatible classic inputs, invalid light data, axes or fringe bindings. */
+/** Choose a shading and its bindings. Throws ChromaError for incompatible parts, invalid material data or invalid head axes. */
 export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   const front = fringeHead(group);
   // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
+  const isHair = group.kind === "Hair" || (group.kind === null && family === HAIR);
+  const tint = group.hairScattering;
+  if (tint !== undefined) {
+    if (!isHair) throw new ChromaError("INCOMPATIBLE_HAIR");
+    if (tint?.length !== 3 || !Array.from(tint).every(fraction)) {
+      throw new ChromaError("INVALID_HAIR_SCATTERING");
+    }
+  }
   const since3 = family === LIGHT_3 || group.mapped === true;
   if ((group.response || group.fabric || group.spill) &&
       (group.kind !== "Body" || family !== 0 || since3)) {
@@ -96,10 +107,14 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
     }
     return { look: face, textures, values: { ...values, ball } };
   }
-  if (front) {
-    return { look: hair, screen: "foreground", textures, values: { ...values, head_forward: headValues(front).head_forward } };
+  if (isHair) {
+    const strand = { ...values, hair_scattering: tint ?? [1, 1, 1] };
+    if (!front) return { look: hair, textures, values: strand };
+    return {
+      look: hair, screen: "foreground", textures,
+      values: { ...strand, head_forward: headValues(front).head_forward },
+    };
   }
-  if (group.kind === "Hair" || (group.kind === null && family === HAIR)) return { look: hair, textures, values };
   if (!since3) {
     if (group.response?.source === "mask" && !sheets.light) throw new ChromaError("MISSING_MASK");
     return {

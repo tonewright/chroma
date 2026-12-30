@@ -81,8 +81,6 @@ vec3 shade(Surface s, Light l) {
   // by the light the fibre admits and the local ambient occlusion.
   vec3 admitted = l.sky * s.colour;
   float energy = clamp(dot(admitted, vec3(0.5)), 0.0, 1.0);
-  vec3 scattered = admitted * filter_colour * (0.26 + 1.85 * skyward) * energy;
-  scattered += admitted * (facts.painted + sheen) * 0.84;
   // Across a bright, upward-facing band the sky supplies more of the
   // transmitted colour than it does at the root of a shaded strand.
   float band = clamp(day * (sweep * valid + facts.painted), 0.0, 1.0);
@@ -93,7 +91,6 @@ vec3 shade(Surface s, Light l) {
   vec3 skylight = l.sky / max(0.001, sky_peak);
   vec3 transmission = dye * skylight;
   float crown = skyward * smoothstep(0.10, 0.70, peak) * day;
-  scattered += admitted * (skyward + 0.5) * band;
   float sky_weight = smoothstep(0.0, 0.48, sky_peak);
   vec3 tint_weight = mix(vec3(1.0), transmission, sky_weight * min(crown * 1.45, 0.88));
   shine *= tint_weight;
@@ -106,8 +103,19 @@ vec3 shade(Surface s, Light l) {
   vec3 selective = mix(vec3(1.0), path, exposed * 0.62);
   lit *= selective;
   shine *= selective;
-  scattered += admitted * transmission * (4.8 * crown);
-  scattered += admitted * path * (2.1 * exposed);
+
+  // Combine sky paths before applying the light. The crown and the exposed
+  // band reinforce the hue of pigmented fibres in direct light.
+  vec3 gain = filter_colour * (0.26 + 1.85 * skyward) * energy;
+  gain += vec3((facts.painted + sheen) * 0.84 + (skyward + 0.5) * band);
+  gain += transmission * (4.8 * crown) + path * (2.1 * exposed);
+
+  // The weakest channel of the twice-filtered dye measures how much all
+  // paths share. Roll off the whole RGB triplet together to preserve hue.
+  // For neutral dye the strongest gain becomes g / (1 + g), even on white.
+  float overlap_rgb = min(filter_colour.r, min(filter_colour.g, filter_colour.b));
+  float strongest = max(gain.r, max(gain.g, gain.b));
+  vec3 scattered = admitted * material.hair_scattering * gain / (1.0 + overlap_rgb * strongest);
   lit *= mix(vec3(1.0), filter_colour, energy * 0.78);
   float open = opened();
   return lit + scattered * sqrt(open) + (shine * day + sky * skyward + through) * open;

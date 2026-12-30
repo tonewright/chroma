@@ -46,15 +46,15 @@ Use Node.js 22.18 or later, Git and a bundler such as [Vite](https://vite.dev).
 Install both browser packages from their GitHub tags.
 
 ```sh
-npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.2.0"
+npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.2.1"
 ```
 
 Chroma and your application must share one Scena module. If you already use Scena 0.1.0,
-run `npm install "github:tonewright/chroma#v0.2.0"`. Commit your lockfile to keep both revisions fixed.
+run `npm install "github:tonewright/chroma#v0.2.1"`. Commit your lockfile to keep both revisions fixed.
 
 npm builds the packages during installation. If your project disables install scripts,
 use the prebuilt archives from [Scena](https://github.com/tonewright/scena/releases/tag/v0.1.0)
-and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.2.0).
+and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.2.1).
 
 To try Chroma without a model, [set up a checkout](CONTRIBUTING.md#build-locally)
 and run `npm run example`. The [example](examples/rooms.ts) renders generated skin and cloth.
@@ -145,7 +145,10 @@ highlights](docs/ACCURACY.md#eyes-and-hair).
 ```ts
 const eye = WUWA.wornBy({ kind: "Eye" }, { eyeDetail: "iris" });
 const fringe = WUWA.wornBy(
-  { kind: "Hair", fringe: true, head: { forward: [0, -1, 0], right: [-1, 0, 0] } },
+  {
+    kind: "Hair", fringe: true, head: { forward: [0, -1, 0], right: [-1, 0, 0] },
+    hairScattering: [0.6, 0.7, 0.9],
+  },
   { light: "highlights", bump: "strands" },
 );
 const { look, ...bindings } = fringe;
@@ -154,6 +157,10 @@ const iris = eye.look.material({
   base: "eyeColour", screen: eye.screen, textures: eye.textures, values: eye.values,
 });
 ```
+
+Omit `hairScattering` to estimate the sky return from the textures. When available, pass
+the hair material’s linear RGB scattering fractions. [Hair lighting](docs/ACCURACY.md#eyes-and-hair)
+describes the limits and fallback.
 
 Mark only the front hair as `fringe` and update its axes with the face. Keep opaque
 hair solid unless the source uses alpha for coverage. For the lower iris reflection,

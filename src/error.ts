@@ -11,6 +11,8 @@ const messages = {
   INVALID_SPILL_COLOUR: "Supply three finite, nonnegative spill channels.",
   INVALID_SCATTERING: "Supply three finite, nonnegative channels per scattering colour.",
   INVALID_SKIN_WEIGHT: "Skin weights must be in [0, 1].",
+  INCOMPATIBLE_HAIR: "Supply hairScattering only for hair.",
+  INVALID_HAIR_SCATTERING: "Supply three hair scattering channels in [0, 1].",
   INVALID_FRINGE: "Front hair requires a Hair draw and posed head axes.",
   INCOMPATIBLE_PART: "Skin, fabric and spill inputs require a classic body.",
   INVALID_SLOTS: "Supply up to five finite, nonnegative entries per slot table and a skin slot in [0, 4].",

@@ -1,4 +1,4 @@
-import { layer, layered, orbit, toLinear, Viewer, type Draw, type Material } from "@tonewright/scena";
+import { layer, layered, orbit, toLinear, Viewer, type Draw, type Material, type Vec3 } from "@tonewright/scena";
 import { classicBody, WUWA, wornBy, type Lighting, type SkinResponse } from "../dist/index.js";
 
 async function draw() {
@@ -354,6 +354,23 @@ async function draw() {
       const lift = (i: number) => brightIris[i] - plainIris[i];
       const rgb = (pixels: typeof part, i: number) => Array.from(pixels.subarray(i, i + 3));
       const centre = 4 * (96 * 192 + 96);
+      // White albedo exposes competing sky paths without a painted colour gradient.
+      texture("white", [255, 255, 255, 255], true);
+      const whiteLocks = async (room: Lighting, light?: string, hairScattering?: Vec3) => {
+        const { look, ...bindings } = wornBy({ kind: "Hair", hairScattering }, { light });
+        const locks = look.material({ base: "white", ...bindings });
+        return rgb(await render(room, locks), centre);
+      };
+      const black: Vec3 = [0, 0, 0];
+      const { daylight } = WUWA.environments;
+      // The filmic curve mixes channels. Isolate the material in shade without grading.
+      const ungraded = { ...shade, finish: {} };
+      const whiteHair = {
+        plain: await whiteLocks(daylight, "dark"), accent: await whiteLocks(daylight, "red"),
+        full: await whiteLocks(ungraded, "dark"), muted: await whiteLocks(ungraded, "dark", black),
+        tinted: await whiteLocks(ungraded, "dark", [0, 0.5, 1]),
+        fallback: await whiteLocks(daylight), fallbackMuted: await whiteLocks(daylight, undefined, black),
+      };
       const violet = await render(shade, material("Eye", "red", "violet"));
       const sample = async (x: number) => {
         const frame = await render(key(x), material("Eye", "dark"));
@@ -365,6 +382,7 @@ async function draw() {
         return peak / 4 % 192;
       };
       return {
+        whiteHair,
         scaled: changes(hair, await render(room, material("Hair", "dark"), undefined, scaled)),
         pale: rgb(await render(WUWA.environments.daylight, material("Hair", "green", "ice")), centre),
         ribbon: rgb(await render(key(0), material("Hair", "green", "azure")), centre),
