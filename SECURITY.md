@@ -1,9 +1,8 @@
 # Security
 
-Report sensitive concerns privately. Use GitHub's private reporting option when
-available. Otherwise [request a private contact](https://github.com/tonewright/chroma/issues/new?template=issue.yml&title=Private%20contact%20request)
-without details. The contact request is visible to readers of the repository.
-In the issue form, choose **Other** and write only “Please provide a private way to contact a maintainer.”
+On the [Security page](https://github.com/tonewright/chroma/security), choose **Report a vulnerability**.
+If the button is unavailable, follow
+[Tonewright’s reporting instructions](https://github.com/tonewright/.github/blob/main/SECURITY.md) to request a private contact.
 
 Include the revision, operating system, browser or webview and graphics backend.
 A small procedural example helps. Keep credentials, game data and identifying
