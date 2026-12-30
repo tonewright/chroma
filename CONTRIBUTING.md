@@ -3,6 +3,10 @@
 Read the [design guide](docs/DESIGN.md) for material and renderer responsibilities.
 Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
+For a rendering issue, give the revision, operating system, browser or webview and GPU. Recreate the
+problem with a small procedural scene. Name the room and material roles and describe the expected
+appearance.
+
 ## Build locally
 
 Use Node.js 22.18 or later, Git and npm on Windows or Linux. Run these commands from
