@@ -123,7 +123,8 @@ test("hair scattering follows the selected shading and preserves explicit black"
     const bound = wornBy({ ...draw, hairScattering }, { light: "strip" });
     assert.deepEqual(bound.values.hair_scattering, hairScattering);
   }
-  for (const colour of [[1, 1], [1, 1, NaN], [1, -1, 1], [2, 0, 0], null]) {
+  const outOfRange = { 0: 1, 1: 1, 2: 2, length: 3 };
+  for (const colour of [[1, 1], [1, 1, NaN], [1, -1, 1], [2, 0, 0], outOfRange, null]) {
     assert.throws(() => wornBy({ ...part, hairScattering: colour }, {}), { code: "INVALID_HAIR_SCATTERING" });
   }
   for (const kind of ["Body", "Eye", "Face", null]) {

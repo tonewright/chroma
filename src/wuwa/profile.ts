@@ -58,8 +58,9 @@ export type Sheets = {
   readonly eyeDetail?: string;
 };
 
+const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
+
 function response(input: SkinResponse): Values {
-  const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
   if (!isColour(input.scattering) || !isColour(input.skinScattering)) throw new ChromaError("INVALID_SCATTERING");
   if (!fraction(input.least) || !(input.source === "mask" || fraction(input.source))) throw new ChromaError("INVALID_SKIN_WEIGHT");
   return {
@@ -79,9 +80,10 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
   const isHair = group.kind === "Hair" || (group.kind === null && family === HAIR);
-  if (group.hairScattering !== undefined) {
+  const tint = group.hairScattering;
+  if (tint !== undefined) {
     if (!isHair) throw new ChromaError("INCOMPATIBLE_HAIR");
-    if (!isColour(group.hairScattering) || group.hairScattering.some(channel => channel > 1)) {
+    if (tint?.length !== 3 || !Array.from(tint).every(fraction)) {
       throw new ChromaError("INVALID_HAIR_SCATTERING");
     }
   }
@@ -106,7 +108,7 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
     return { look: face, textures, values: { ...values, ball } };
   }
   if (isHair) {
-    const strand = { ...values, hair_scattering: group.hairScattering ?? [1, 1, 1] };
+    const strand = { ...values, hair_scattering: tint ?? [1, 1, 1] };
     if (!front) return { look: hair, textures, values: strand };
     return {
       look: hair, screen: "foreground", textures,

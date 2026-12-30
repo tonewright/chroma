@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.2.1](https://github.com/tonewright/chroma/releases/tag/v0.2.1) · 2026-12-30
 
 - Keep painted highlights visible on pale Wuthering Waves hair by limiting the combined
   sky scattering. `Part.hairScattering` optionally scales that light in linear RGB.
