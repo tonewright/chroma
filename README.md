@@ -45,15 +45,15 @@ Use Node.js 22.18 or later, Git and a bundler such as [Vite](https://vite.dev).
 Install both browser packages from their GitHub tags.
 
 ```sh
-npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.1.1"
+npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.2.0"
 ```
 
 Chroma and your application must share one Scena module. If you already use Scena 0.1.0,
-run `npm install "github:tonewright/chroma#v0.1.1"`. Commit your lockfile to keep both revisions fixed.
+run `npm install "github:tonewright/chroma#v0.2.0"`. Commit your lockfile to keep both revisions fixed.
 
 npm builds the packages during installation. If your project disables install scripts,
 use the prebuilt archives from [Scena](https://github.com/tonewright/scena/releases/tag/v0.1.0)
-and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.1.1).
+and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.2.0).
 
 To try Chroma without a model, [set up a checkout](CONTRIBUTING.md#build-locally)
 and run `npm run example`. The [example](examples/rooms.ts) renders generated skin and cloth.
