@@ -349,17 +349,20 @@ async function draw() {
       const centre = 4 * (96 * 192 + 96);
       // White albedo leaves the least room for a painted highlight.
       texture("white", [255, 255, 255, 255], true);
-      const whiteLocks = async (room: Lighting, light?: string, hairScattering?: Vec3) => {
+      texture("snow", [235, 235, 235, 255], true);
+      const whiteLocks = async (room: Lighting, light?: string, hairScattering?: Vec3, base = "white") => {
         const { look, ...bindings } = wornBy({ kind: "Hair", hairScattering }, { light });
-        const locks = look.material({ base: "white", ...bindings });
+        const locks = look.material({ base, ...bindings });
         return rgb(await render(room, locks), centre);
       };
       const black: Vec3 = [0, 0, 0];
-      const { daylight } = WUWA.environments;
-      // The filmic curve mixes channels. Isolate what shaded hair returns without grading.
+      const { daylight, indoor } = WUWA.environments;
+      // A tone curve mixes channels. Isolate what shaded hair returns without grading.
       const ungraded = { ...rear, finish: {} };
       const whiteHair = {
-        plain: await whiteLocks(daylight, "dark"), accent: await whiteLocks(daylight, "red"),
+        // Daylight shows pure white as white, so its hair is a little darker.
+        plain: await whiteLocks(indoor, "dark"), accent: await whiteLocks(indoor, "red"),
+        snow: await whiteLocks(daylight, "dark", undefined, "snow"), snowAccent: await whiteLocks(daylight, "red", undefined, "snow"),
         full: await whiteLocks(ungraded, "dark"), muted: await whiteLocks(ungraded, "dark", black),
         tinted: await whiteLocks(ungraded, "dark", [0, 0.5, 0.75]),
       };

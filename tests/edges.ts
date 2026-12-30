@@ -30,11 +30,11 @@ async function draw() {
     viewer.texture("open", { format: "rgba8", width: 1, height: 1, srgb: false, data: new Uint8Array([0, 0, 0, 255]) });
     await viewer.ready();
 
-    async function row(room: Lighting, worn: ReturnType<typeof WUWA.wornBy | typeof ZZZ.wornBy>, values: Record<string, number>, mesh: string, colour: Vec3 = [0.2, 0.2, 0.2]) {
+    async function row(room: Lighting, worn: ReturnType<typeof WUWA.wornBy | typeof ZZZ.wornBy>, values: Record<string, number>, mesh: string, colour: Vec3 = [0.2, 0.2, 0.2], finish: Lighting["finish"] = { tone: false }) {
       const scene = Object.fromEntries(Object.entries(room.scene).map(([name, held]) => [name, { ...held, ...values }]));
       const { look, textures, values: own } = worn;
       const material = look.material({ colour, textures, values: own });
-      if (!viewer.draw({ camera, scene, light: room.light, finish: { tone: false }, draws: [{ mesh, material }] })) throw Error("Incomplete frame");
+      if (!viewer.draw({ camera, scene, light: room.light, finish, draws: [{ mesh, material }] })) throw Error("Incomplete frame");
       const { data } = (await viewer.capture())!;
       return Array.from({ length: SIZE }, (_, x) => [...data.subarray((ROW * SIZE + x) * 4, (ROW * SIZE + x) * 4 + 4)]);
     }
@@ -67,7 +67,13 @@ async function draw() {
       return [110, 150].map(x => paint[x][1] - bare[x][1]);
     };
     const reached = async (maps: Parameters<typeof locks>[0]) => (await locks(maps)).filter(pixel => pixel[1] > 100).length;
+    // Daylight as a host draws it, on a pale skin, a grey cloth and grey hair.
+    const [daylight] = WUWA.lighting;
+    const shown = async (worn: Parameters<typeof row>[1], colour: Vec3, x = 125) => (await row({ ...daylight, light: { ...daylight.light, key: { ...daylight.light.key, to: skinned.light.key.to } } }, worn, { rim_strength: 0 }, "level", colour, daylight.finish))[x];
     return {
+      noon: [await shown(WUWA.wornBy({ kind: "Body", response }, {}), [0.8, 0.55, 0.5]), await shown(worn, [0.4, 0.4, 0.4]), await shown(WUWA.wornBy({ kind: "Hair" }, {}), [0.4, 0.4, 0.4])],
+      noonShade: await shown(WUWA.wornBy({ kind: "Body", response }, {}), [0.8, 0.55, 0.5], 45),
+      glow: await shown({ look: WUWA.emissive, textures: {}, values: {} } as unknown as Parameters<typeof row>[1], [0.35, 1.8, 3.2]),
       skin: await tones(WUWA.wornBy({ kind: "Body", response }, {})), face: await tones(WUWA.wornBy({ kind: "Face" }, {})),
       region: await tones(WUWA.wornBy({ kind: "Body", family: 1, regions }, { areas: "regions", light: "open" })),
       cherry: await tones(WUWA.wornBy({ kind: "Body" }, {}), [0.5, 0.05, 0.06]), brown: await tones(WUWA.wornBy({ kind: "Eye" }, {}), [0.3, 0.15, 0.08]),

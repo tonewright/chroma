@@ -38,6 +38,7 @@ await run("WEBGL_CHECK", async page => {
   assert.ok(coolGreen > coolRed + 15 && coolBlue > coolGreen + 10, "The key should leave pale cyan its hue");
   const locks = portrait.whiteHair;
   assert.ok(locks.plain[1] < 240 && locks.accent[1] > locks.plain[1], "White hair should leave room for painted highlights");
+  assert.ok(locks.snow[1] < 250 && locks.snowAccent[1] > locks.snow[1] + 4, "Pale hair should keep painted highlights in Daylight");
   assert.ok(locks.muted[1] < locks.tinted[1] && locks.tinted[1] < locks.full[1], "Hair should respect the scattering fraction");
   assert.equal(locks.tinted[0], locks.muted[0], "Zero scattering should suppress the red return");
   assert.equal(locks.tinted[2], locks.full[2], "An omitted fraction should return a cool grey");
@@ -81,17 +82,18 @@ await run("WEBGL_CHECK", async page => {
   for (const scene of result.scenes) {
     assert.ok(scene.ground > 0, "Ground light must reach the skin");
     assert.ok(scene.fill > 0, "Indirect fill must reach the skin");
-    assert.ok(scene.tone > 0, "The filmic curve must affect displayed colours");
-    assert.ok(scene.skin > 0 && scene.cloth > 0, "Scene grading must affect both skin and cloth");
+    assert.ok(scene.tone > 0, "A room must choose its own tone curve");
     assert.equal(scene.unlit, 0, "Scene grading must leave inspection colours alone");
     assert.equal(scene.replay, 0, "Restoring scene lighting must reproduce every byte");
   }
+  const [, graded] = result.scenes;
+  assert.ok(graded.skin > 0 && graded.cloth > 0, "Indoor's grading must affect both skin and cloth");
   const example = await build({ entryPoints: ["examples/rooms.ts"], bundle: true, write: false });
   await page.setContent('<style>canvas{width:360px;height:192px}</style><body></body>');
   await page.addScriptTag({ content: example.outputFiles[0].text });
   const effects = await page.evaluate(async () => {
     const { draw, capture, rooms } = await window.preview;
-    const [daylight, indoor, room] = rooms;
+    const [, indoor, room] = rooms;
     const shot = async (preset, angle = 0, light = preset.light) => {
       draw(preset, angle, light);
       const frame = await capture();
@@ -107,7 +109,7 @@ await run("WEBGL_CHECK", async page => {
     const exterior = await spill(room.finish.bloom.halo);
     const control = await spill(1);
     const highlights = [];
-    for (const preset of [daylight, indoor]) {
+    for (const preset of [indoor]) {
       const finish = { ...preset.finish, exposure: preset.finish.exposure + 1.25 };
       const bright = await shot({ ...preset, finish });
       const dry = await shot({ ...preset, finish: { ...finish, bloom: undefined } });
@@ -181,7 +183,7 @@ await run("WEBGL_CHECK", async page => {
   const third = await build({ entryPoints: ["tests/edges.ts"], bundle: true, write: false, format: "iife" });
   await page.setContent('<canvas width="192" height="192" style="width:192px;height:192px"></canvas>');
   await page.addScriptTag({ content: third.outputFiles[0].text });
-  const { skin: flesh, face: cheek, region, cherry, brown, blond, cloth: [fromLeft, fromRight], hair: strand, grey, painted: [onDark, onPale], held, back, zzz: [cloth, skin] } = await page.evaluate(() => window.edges);
+  const { noon, noonShade, glow: noonGlow, skin: flesh, face: cheek, region, cherry, brown, blond, cloth: [fromLeft, fromRight], hair: strand, grey, painted: [onDark, onPale], held, back, zzz: [cloth, skin] } = await page.evaluate(() => window.edges);
   for (const { reach } of [fromLeft, fromRight, strand]) assert.ok(reach >= 0 && reach <= 7, "A rim must stay at the silhouette");
   assert.ok(fromLeft.left > 2 * fromLeft.right && fromRight.right > 2 * fromRight.left && strand.right > 2 * strand.left, "A rim must favour the side the key lights");
   for (const [cloth, hair] of grey) {
@@ -200,6 +202,12 @@ await run("WEBGL_CHECK", async page => {
   for (const tone of ["lit", "shade"]) for (const i of [0, 1, 2]) for (const other of [cheek, region]) {
     assert.ok(Math.abs(flesh[tone][i] - other[tone][i]) <= 3, "Skin must look the same on every part");
   }
+  const [noonSkin, noonCloth, noonHair] = noon;
+  // The painted colours are (231, 196, 188) and 170 in sRGB.
+  assert.ok(noonSkin[0] > 235 && noonSkin[0] < 255 && Math.abs(noonSkin[1] - 196) <= 8 && Math.abs(noonSkin[2] - 188) <= 8, "Daylight must show lit skin about as painted, a little warmer");
+  for (const shown of [noonCloth, noonHair]) for (const channel of shown.slice(0, 3)) assert.ok(Math.abs(channel - 170) <= 8, "Daylight must show lit cloth and hair as painted");
+  assert.ok(noonShade[0] > 150 && noonShade[0] < 180 && noonShade[0] > noonShade[1] + 30, "Daylight must keep the shade of skin dark and red");
+  assert.ok(noonGlow[2] >= 250 && noonGlow[1] < 230 && noonGlow[0] < 180, "A bright blue must stay blue in Daylight, not clip to cyan");
   for (const { lit, flat } of [cherry, brown]) assert.ok(lit[0] > flat[0] + 4, "Warm cloth and brown eyes must not take the flat light of skin");
   assert.ok(redness(blond.shade) < redness(blond.lit), "Warm hair must not take the shade of skin");
   assert.equal(back, 0, "A rim must not take the back light's colour");

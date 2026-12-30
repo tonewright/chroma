@@ -149,7 +149,7 @@ export const WUWA: Profile<Part, Sheets> & {
   readonly taper: typeof TAPER;
   /** Picker order, default first. Daylight, Indoor, Neutral. */
   readonly lighting: readonly [Lighting, Lighting, Lighting];
-  /** Named references to the two filmic presets in lighting. */
+  /** Named references to the two scene presets in lighting. */
   readonly environments: { readonly daylight: Lighting; readonly indoor: Lighting };
 } = {
   body,

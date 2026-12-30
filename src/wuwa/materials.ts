@@ -6,8 +6,9 @@ import { eyeShade } from "./eye.js";
 import { hairShade, hairSurface } from "./hair.js";
 import { SPECULAR_SLOTS } from "./regions.js";
 import { classic } from "./classic.js";
+import { scene } from "./scene.js";
 import { SKIN_RETURN, skinTone } from "./skin.js";
-import { flatTones } from "./tones.js";
+import { flatTones, keepHue } from "./tones.js";
 
 // What the lit pass is tuned by, the same for every part.
 const TUNED = `
@@ -61,7 +62,7 @@ ${facts}
   facts.flesh *= 1.0 - facts.metal;
 }`;
 
-const TOON = `${edges}${flatTones}${skinTone}
+const TOON = `${edges}${flatTones}${keepHue}${skinTone}
 float terminated(float ndl) {
   float width = edge_softness();
   return smoothstep(scene.terminator - width, scene.terminator + width, ndl) * mix(LIT_FALL, 1.0, clamp(ndl, 0.0, 1.0));
@@ -148,11 +149,7 @@ vec3 shade(Surface s, Light l) {
 const shared = {
   outline: stroke,
   facts: { form_normal: "vec3", returned: "vec3", skin: "float", flesh: "float", metal: "float", hair: "float", zone: "float", rough: "float", responds: "float", shine: "float" },
-  scene: {
-    environment: "int", rim_width: "float", contact_reach: "float", contact_strength: "float", diffuse_occlusion: "float",
-    shadow: "vec3", shadow_warm: "vec3", bounce_warm: "vec3", rim_colour: "vec3", rim_strength: "float",
-    round: "float", terminator: "float", softness: "float", deep: "float", deep_softness: "float", deep_depth: "float",
-  },
+  scene,
 } as const;
 
 const textures = ["normal", "light", "room"] as const;

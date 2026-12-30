@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Light Daylight as the game's noon. Lit colours show about as they are painted, brighter and less blue
+  than before. It no longer uses a tone curve, exposure, colour balance or bloom. Indoor and Neutral do not change.
 - Draw Wuthering Waves hair in its painted colour, with two tones and only the highlights painted for it.
   Dark hair no longer turns silver and pale hair no longer turns a stronger blue. Strand gloss, the
   sky's extra return and light through the hair are gone, as the game has none of them.

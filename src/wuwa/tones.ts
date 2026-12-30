@@ -16,3 +16,14 @@ vec3 shaded_light(vec3 around, vec3 key, vec3 returned) {
   return around * 0.7 + returned * key * 0.15;
 }
 `;
+
+/** For materials brighter than white, in a room without a tone curve. */
+export const keepHue = `
+// Clamping each channel turns a bright blue to cyan. Keep the hue and pale it towards white,
+// at about the rate the filmic curve does.
+vec3 keep_hue(vec3 c) {
+  float peak = max(c.r, max(c.g, c.b));
+  if (scene.clamped == 0 || peak <= 1.0) return c;
+  return mix(vec3(1.0), c / peak, 1.0 / (1.0 + 0.17 * (peak - 1.0)));
+}
+`;
