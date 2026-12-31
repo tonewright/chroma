@@ -34,7 +34,7 @@ const pigmentedHair: Shading = layered(hair, layer({
   name: "pigment",
   surface: `
     void surface(inout Surface s, Light l) {
-      float transmission = max(s.colour.r, max(s.colour.g, s.colour.b));
+      float transmission = clamp(max(s.colour.r, max(s.colour.g, s.colour.b)), 0.0, 1.0);
       facts.painted *= transmission * transmission;
     }`,
 }));

@@ -73,12 +73,14 @@ async function draw() {
       const { look, ...bindings } = wornBy({ kind: "Hair", hairScattering: [0, 0, 0] }, { light: "mask" });
       const strand = { ...bindings, base: "colour" };
       const held = { ...strand, textures: { ...strand.textures, light: "clothGreen" } };
+      const bright = { ...strand, colour: [3, 1, 1] as const };
       const ink = (base: string) => render(inspection, mark.material({ base }));
       return {
         hidden: hidden.some(value => value !== 0),
         opaque: changes(part, await render(inspection, maskedBody(body(), fabric))),
         pigment: changes(await render(inspection, look.material(strand)), await render(inspection, pigmentedHair.material(strand))),
         held: changes(await render(inspection, look.material(held)), await render(inspection, pigmentedHair.material(held))),
+        bright: changes(await render(inspection, look.material(bright)), await render(inspection, pigmentedHair.material(bright))),
         ink: changes(await ink("colour"), await ink("cloth")),
       };
     }
