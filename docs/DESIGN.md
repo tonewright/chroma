@@ -28,7 +28,7 @@ as in the [viewer example](../README.md#choose-a-material).
 | --- | --- |
 | `Body` | Defaults to classic. Use `family: 1` or `mapped: true` for a region map, even while the texture is loading. |
 | `Face` | Uses [painted shadows](ACCURACY.md#face-shadows) when both `head` and `faceDistance` are present. |
-| `Eye` | Uses `eyeDetail` for iris shading and the `"detail"` screen role. Otherwise it shares the rounded face shading. |
+| `Eye` | Uses `eyeDetail` for iris shading and the `"detail"` screen role. `irises` marks a base colour that [holds two irises](ACCURACY.md#eyes-and-hair), and selects the eye shading by itself. With neither it shares the rounded face shading. |
 | `Hair` | Always uses the hair family. `fringe: true` requires `head` and sets the `"foreground"` [screen role](ACCURACY.md#fringe-and-eye-visibility). |
 | `null` | Family 2 selects hair. Other families follow the body selection rules. |
 

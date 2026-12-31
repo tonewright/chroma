@@ -206,9 +206,10 @@ export const face = shading({
 
 /** Optional iris detail uses its own shader so a face never pays for a second map. */
 export const eye = shading({
-  ...shared, name: "wuwa.eye", textures: [...textures, "eye_detail"],
+  ...shared, name: "wuwa.eye", textures: [...textures, "eye_detail", "irises"],
   values: { ...values, ball: "vec4" }, until: "wuwa.face",
-  surface: surface("  facts.flesh = facts.skin = 0.0;"),
+  // Read the colour here, not in shade, so the unlit view shows one iris too.
+  surface: surface("  if (has_irises) s.colour = texture(irises, s.uv2).rgb;\n  facts.flesh = facts.skin = 0.0;"),
   shade: TOON + ROUNDED + eyeShade,
 });
 

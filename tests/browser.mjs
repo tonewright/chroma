@@ -10,7 +10,7 @@ await run("WEBGL_CHECK", async page => {
   await page.addScriptTag({ content: outputFiles[0].text });
   const result = await page.evaluate(() => window.result);
   assert.equal(result.glError, 0, "WebGL error after material draws");
-  const { portrait, face, fringe, costumes, regions } = result;
+  const { portrait, face, fringe, costumes, regions, irises } = result;
   assert.equal(regions.full, 0, "Full region strength must match the default highlight");
   assert.ok(regions.short > 0, "Missing region slots must suppress highlights");
   assert.equal(regions.second, 0, "The light map must select the upper region");
@@ -31,6 +31,9 @@ await run("WEBGL_CHECK", async page => {
   assert.equal(fringe.inspection, 0, "Inspection should preserve the original coverage");
   for (const effect of ["sheen", "rim", "catchlight"]) assert.ok(portrait[effect] > 0, effect);
   for (const control of ["inspection", "replay", "unused", "gloss"]) assert.equal(portrait[control], 0, "portrait " + control);
+  for (const view of ["lit", "unlit", "plain"]) assert.equal(irises[view], 0, `An eye must take its own half of two irises and nothing else from it: ${view}`);
+  assert.ok(irises.seam > 0, "Unmarked, a sheet of two irises must show both");
+  assert.equal(irises.unread, 0, "An unmarked eye must not read the second UV set");
   assert.ok(portrait.glints[0] < 96 && portrait.glints[1] > 96, "The key reflection must track the light");
   const [red, green, blue] = portrait.ribbon;
   assert.ok(blue > red + 65 && green > red + 30, "Lit hair should preserve its blue pigment");

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `Sheets.irises` marks a Wuthering Waves eye whose base colour holds two irises, one a side. The eye reads its
+  colour, and the pupil in `eyeDetail`, at the second UV set. See [eyes](docs/ACCURACY.md#eyes-and-hair).
+  Eyes without it render as before.
+
 ## [0.3.0](https://github.com/tonewright/chroma/releases/tag/v0.3.0) · 2026-12-30
 
 Wuthering Waves characters look closer to the game. Every preview changes, most of all in Daylight.

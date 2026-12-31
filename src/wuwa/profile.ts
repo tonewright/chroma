@@ -57,6 +57,11 @@ export type Sheets = {
   readonly faceContour?: "blue";
   /** Linear iris map. Red gives sheen, green darkens the rim, blue places catchlights. */
   readonly eyeDetail?: string;
+  /**
+   * Eye only. The base colour again, when it holds two irises, one a side. It and the green of eyeDetail are read at
+   * the second UV set, which must lay each eye on its own half. All else stays on the first.
+   */
+  readonly irises?: string;
 };
 
 const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
@@ -97,8 +102,11 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   const values = { sheet: sheets.bump ? (group.sheet ?? 0) : 0, since3: since3 ? 1 : 0, family };
   if (group.kind === "Face" || group.kind === "Eye") {
     const ball = ballValue(group.sphere);
-    if (group.kind === "Eye" && sheets.eyeDetail) {
-      return { look: eye, screen: "detail", textures: { ...textures, eye_detail: sheets.eyeDetail }, values: { ...values, ball } };
+    if (group.kind === "Eye" && (sheets.eyeDetail || sheets.irises)) {
+      return {
+        look: eye, ...(sheets.eyeDetail && { screen: "detail" as const }),
+        textures: { ...textures, eye_detail: sheets.eyeDetail, irises: sheets.irises }, values: { ...values, ball },
+      };
     }
     if (group.kind === "Face" && group.head && sheets.faceDistance) {
       return {

@@ -92,6 +92,17 @@ In `eyeDetail`, red paints a broad reflection, green darkens the rim and blue ma
 highlights. A moving glint follows the key. A lower arc suggests depth without moving
 the pupil or refracting the texture. Without this map the eye uses rounded lighting.
 
+Some characters keep both irises on one sheet, one in each half. For such an eye pass the base colour's
+texture ID again as `irises`, and give the mesh a second UV set (`uvs2`) that lays each eye on its own half.
+The colour and the green of `eyeDetail`, which has a pupil a side, are then read there. Red, blue and
+the shape of the iris stay on the first set, centred as above. The unlit view shows the same iris.
+
+- The texture does not show whether an eye works this way. Decide from the source material.
+- With `irises` alone the eye keeps rounded lighting, without the warm shade or gloss that an unmarked eye without
+  `eyeDetail` can take from its colour or normal map.
+- Without `uvs2` the whole eye takes the one colour at the corner of the sheet.
+- The material's `colour` does not tint a sheet read this way, and coverage still follows the first set.
+
 **Hair.** Hair keeps its painted colour, with one tone in the key and one out of it. It has no
 gloss of its own. In the `light` map, red paints highlights and green keeps a lock in the light
 for longer. A painted highlight adds the same white to any hair, so it shows most on dark hair.
