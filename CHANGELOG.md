@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add optional masked fabric, pigmented hair and resting marks through `WUWA.details`.
+
 ## [0.3.1](https://github.com/tonewright/chroma/releases/tag/v0.3.1) · 2026-12-31
 
 - `Sheets.irises` marks a Wuthering Waves eye whose base colour holds two irises, one a side. The eye reads its

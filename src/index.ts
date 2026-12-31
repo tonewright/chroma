@@ -1,4 +1,5 @@
 export { ChromaError } from "./error.js";
+export type { FabricMask } from "./wuwa/details.js";
 export { WUWA, wornBy, type Part, type Sheets, type SkinResponse } from "./wuwa/profile.js";
 export { ZZZ, type ZzzPart, type ZzzSheets } from "./zzz/profile.js";
 export type { Matcap, Slots } from "./zzz/slots.js";

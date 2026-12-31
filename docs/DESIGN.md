@@ -37,6 +37,25 @@ Use [`classicBody`](../src/wuwa/fit.ts) when you lack part metadata. It requires
 diffuse, normal and light textures, constant normal blue and alpha, and zero light-map blue.
 It returns a ready material or `undefined`. A compatible channel layout alone cannot identify the original shader.
 
+## Optional surface details
+
+Register `WUWA.details.shadings` alongside `WUWA.shadings` when needed. The host
+chooses the draws, compositing mode and inspection view. Chroma supplies the
+same response in each viewer.
+
+- Use `WUWA.details.maskedBody(surface, mask)` on a classic body and
+  `maskedPlain(surface, mask)` for inspection. A `FabricMask` names a separate
+  alpha texture in `texture`. The `density` fraction scales its alpha and the
+  `edge` fraction increases optical depth at grazing angles. Both range from
+  zero to one. Missing names raise `MISSING_FABRIC_MASK`. Invalid fractions
+  raise `INVALID_FABRIC_MASK`. Omit base coverage when only the mask defines opacity.
+- Pass hair bindings from `wornBy` to `WUWA.details.pigmentedHair.material` to
+  attenuate highlights painted in light-map red. Green still controls the shadow edge.
+  Hosts can opt in for dark hair with zero scattering. Without a light map there is
+  no painted highlight to attenuate.
+- Use `WUWA.details.mark.material` for resting ink. The effect atlas can supply
+  coverage through its alpha channel. Its RGB channels remain available for inspection.
+
 ## Region maps
 
 Pass `regions` on the part and the linear ID texture as `sheets.areas`. Setting `regions` alone

@@ -8,7 +8,7 @@ async function draw() {
     shade: "vec3 shade(Surface s, Light l, vec3 under) { return scene.gain * under; }",
   });
   const lamp = layered(WUWA.emissive, tint);
-  const viewer = new Viewer(canvas, { shadings: [...WUWA.shadings, lamp], scale: 1 });
+  const viewer = new Viewer(canvas, { shadings: [...WUWA.shadings, ...WUWA.details.shadings, lamp], scale: 1 });
   try {
     const panel = {
       positions: new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]),
@@ -33,6 +33,7 @@ async function draw() {
     texture("mask", [249, 104, 0, 255]);
     texture("soft", [249, 255, 0, 255]);
     texture("cloth", [0, 0, 0, 255]);
+    texture("clear", [255, 255, 255, 0]);
     texture("clothGreen", [0, 255, 0, 255]);
     texture("metal", [128, 128, 255, 222]);
     texture("flat", [128, 128, 43, 222]);
@@ -65,6 +66,24 @@ async function draw() {
     const inspection = WUWA.lighting[2];
     const part = await render(inspection, body());
     const changes = (left: typeof part, right: typeof part) => left.filter((v, i) => v !== right[i]).length;
+    async function details() {
+      const { maskedBody, maskedPlain, pigmentedHair, mark } = WUWA.details;
+      const fabric = { texture: "cloth", density: 1, edge: 0.5 };
+      const hidden = await render(inspection, maskedPlain({ base: "colour" }, { ...fabric, texture: "clear" }));
+      const { look, ...bindings } = wornBy({ kind: "Hair", hairScattering: [0, 0, 0] }, { light: "mask" });
+      const strand = { ...bindings, base: "colour" };
+      const held = { ...strand, textures: { ...strand.textures, light: "clothGreen" } };
+      const bright = { ...strand, colour: [3, 1, 1] as const };
+      const ink = (base: string) => render(inspection, mark.material({ base }));
+      return {
+        hidden: hidden.some(value => value !== 0),
+        opaque: changes(part, await render(inspection, maskedBody(body(), fabric))),
+        pigment: changes(await render(inspection, look.material(strand)), await render(inspection, pigmentedHair.material(strand))),
+        held: changes(await render(inspection, look.material(held)), await render(inspection, pigmentedHair.material(held))),
+        bright: changes(await render(inspection, look.material(bright)), await render(inspection, pigmentedHair.material(bright))),
+        ink: changes(await ink("colour"), await ink("cloth")),
+      };
+    }
     const zero: SkinResponse = { source: "mask", least: 0, scattering: [0, 0, 0], skinScattering: [0, 0, 0] };
     const muted = await render(inspection, body("mask", zero));
     const cloth = await render(inspection, body("cloth"));
@@ -453,7 +472,7 @@ async function draw() {
       });
     }
     return {
-      regions: await regionTables(), costumes: await costumes(),
+      details: await details(), regions: await regionTables(), costumes: await costumes(),
       scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(), irises: await twoIrises(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(inspection, fit)),

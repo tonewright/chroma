@@ -13,3 +13,5 @@ const { look: hair, ...locks } = WUWA.wornBy({ kind: "Hair", hairScattering: tin
 assert.deepEqual(locks.values.hair_scattering, tint);
 assert.ok(hair.material({ base: "colour", ...locks }));
 assert.ok(plain.material());
+const masked = WUWA.details.maskedPlain({ base: "fabric" }, { texture: "veil", density: 0.7, edge: 0.5 });
+assert.equal(masked.textures.weave_veil, "veil");

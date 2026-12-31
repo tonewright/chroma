@@ -11,6 +11,12 @@ await run("WEBGL_CHECK", async page => {
   const result = await page.evaluate(() => window.result);
   assert.equal(result.glError, 0, "WebGL error after material draws");
   const { portrait, face, fringe, costumes, regions, irises } = result;
+  assert.equal(result.details.hidden, false, "Zero mask alpha must hide a bright texture");
+  assert.equal(result.details.opaque, 0, "Full coverage must preserve the lit body");
+  assert.ok(result.details.pigment > 0, "Pigment must attenuate painted highlights");
+  assert.equal(result.details.held, 0, "Pigment must leave unpainted green light-map areas unchanged");
+  assert.equal(result.details.bright, 0, "A bright tint must not amplify painted highlights");
+  assert.equal(result.details.ink, 0, "Atlas RGB must not tint a resting mark");
   assert.equal(regions.full, 0, "Full region strength must match the default highlight");
   assert.ok(regions.short > 0, "Missing region slots must suppress highlights");
   assert.equal(regions.second, 0, "The light map must select the upper region");

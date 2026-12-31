@@ -120,6 +120,20 @@ const ornament = WUWA.emissive.material({
 });
 ```
 
+For a separate linear opacity map, register `...WUWA.details.shadings` beside
+`...WUWA.shadings` when creating the viewer. This example uses the alpha channel
+of `"lace-mask"` for coverage and keeps the base texture's colour.
+
+```ts
+const lace = WUWA.details.maskedBody(
+  { base: "lace", textures: veil.textures, values: veil.values },
+  { texture: "lace-mask", density: 0.7, edge: 0.5 },
+);
+```
+
+See [optional surface details](docs/DESIGN.md#optional-surface-details) for
+the mask ranges, pigmented hair and resting marks.
+
 See [fabric and emission](docs/ACCURACY.md#fabric-and-emission) for local
 light spill, coordinate conventions and coverage limits.
 
