@@ -121,6 +121,20 @@ test("iris detail only selects the eye shading on an explicitly identified eye",
   }
 });
 
+test("a sheet of two irises selects the eye shading, with or without iris detail", () => {
+  const both = wornBy({ kind: "Eye" }, { eyeDetail: "iris", irises: "colour" });
+  assert.equal(both.look.name, "wuwa.eye");
+  assert.equal(both.screen, "detail");
+  assert.deepEqual([both.textures.eye_detail, both.textures.irises], ["iris", "colour"]);
+  assert.equal(wornBy({ kind: "Eye" }, { eyeDetail: "iris" }).textures.irises, undefined);
+  const plain = wornBy({ kind: "Eye" }, { irises: "colour" });
+  assert.equal(plain.look.name, "wuwa.eye");
+  assert.equal(plain.screen, undefined);
+  for (const kind of ["Face", "Hair", "Body", null]) {
+    assert.deepEqual(wornBy({ kind }, { irises: "colour" }), wornBy({ kind }, {}));
+  }
+});
+
 test("hair scattering follows the selected shading and preserves explicit black", () => {
   const part = { kind: "Hair" };
   const hairScattering = [0, 0, 0];

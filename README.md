@@ -163,7 +163,8 @@ you have them. [Hair lighting](docs/ACCURACY.md#eyes-and-hair) describes the lim
 
 Mark only the front hair as `fringe` and update its axes with the face. Keep opaque
 hair solid unless the source uses alpha for coverage. For the lower iris reflection,
-the first UV set should run downward from the upper lid.
+the first UV set should run downward from the upper lid. If one sheet holds both irises,
+pass it as [`irises`](docs/ACCURACY.md#eyes-and-hair) too.
 
 </details>
 

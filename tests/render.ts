@@ -396,6 +396,42 @@ async function draw() {
       };
     }
 
+    async function twoIrises() {
+      // The second UV set lies inside the right half, so the left half shows if read. Red varies along V and
+      // blue along U, so either shows if read there.
+      const across = [0.55, 0.1, 0.95, 0.1, 0.95, 0.9, 0.55, 0.9];
+      viewer.mesh("oneSet", panel);
+      viewer.mesh("twoSets", { ...panel, uvs2: new Float32Array(across) });
+      const side = 64;
+      const sheet = (id: string, pixel: (u: number, v: number) => number[], srgb = false) => {
+        const data = new Uint8Array(side * side * 4);
+        for (let i = 0; i < side * side; i++) data.set([...pixel(i % side / side, Math.floor(i / side) / side), 255], i * 4);
+        viewer.texture(id, { format: "rgba8", width: side, height: side, srgb, data });
+      };
+      const iris = [83, 54, 158];
+      sheet("oneIris", () => iris, true);
+      sheet("bothIrises", u => u < 0.5 ? [40, 150, 60] : iris, true);
+      const detail = (green: (u: number) => number) => (u: number, v: number) => [220 * v, green(u), 255 * u];
+      sheet("oneDetail", detail(() => 60));
+      sheet("bothDetail", detail(u => u < 0.5 ? 255 : 60));
+      const eye = (base: string, eyeDetail?: string, irises?: string) => {
+        const { look, ...bindings } = wornBy({ kind: "Eye" }, { eyeDetail, irises });
+        return look.material({ base, ...bindings });
+      };
+      const { daylight } = WUWA.environments;
+      const on = (mesh: string, material: Material, show?: "unlit") => render(daylight, material, show, { mesh });
+      const single = await on("twoSets", eye("oneIris", "oneDetail"));
+      const both = eye("bothIrises", "bothDetail", "bothIrises");
+      const unmarked = eye("bothIrises", "bothDetail");
+      return {
+        lit: changes(single, await on("twoSets", both)),
+        unlit: changes(await on("twoSets", eye("oneIris"), "unlit"), await on("twoSets", both, "unlit")),
+        plain: changes(await on("twoSets", eye("oneIris", undefined, "oneIris")), await on("twoSets", eye("bothIrises", undefined, "bothIrises"))),
+        seam: changes(single, await on("twoSets", unmarked)),
+        unread: changes(await on("oneSet", unmarked), await on("twoSets", unmarked)),
+      };
+    }
+
     const profile = await transition();
     const scenes = [];
     for (const room of Object.values(WUWA.environments)) {
@@ -418,7 +454,7 @@ async function draw() {
     }
     return {
       regions: await regionTables(), costumes: await costumes(),
-      scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(),
+      scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(), irises: await twoIrises(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(inspection, fit)),
       scattering: changes(part, muted),
