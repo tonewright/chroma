@@ -60,29 +60,36 @@ test("the picker opens in Daylight and reuses the named environments", () => {
 });
 
 test("character lighting keeps bloom inside the silhouette and a fine tapered stroke", () => {
-  for (const room of WUWA.lighting) assert.equal(room.finish.bloom.halo, 0);
+  for (const room of WUWA.lighting) assert.equal(room.finish.bloom?.halo ?? 0, 0);
   assert.ok(GALLERY.finish.bloom.halo > 0);
   assert.equal(WUWA.outline.width, 0.55);
   assert.equal(WUWA.outline.taper, WUWA.taper);
   assert.equal(WUWA.outline.inside, "soft");
 });
 
-test("Neutral keeps inspection lighting while Daylight and Indoor use filmic highlights and directional bounce", () => {
+test("Neutral keeps inspection lighting while Daylight and Indoor use directional bounce", () => {
   const [daylight, indoor, neutral] = WUWA.lighting;
   assert.equal(neutral.finish.tone, undefined);
   assert.equal(neutral.finish.smoothEdges, undefined);
   assert.equal(neutral.finish.bloom.knee, undefined);
   for (const values of Object.values(neutral.scene)) assert.equal(values.environment, 0);
 
-  assert.ok(daylight.finish.exposure > indoor.finish.exposure);
+  // Daylight shows lit colours about as painted, so nothing may grade them.
+  assert.deepEqual(daylight.finish, { tone: false, smoothEdges: true, exposure: 0, bloom: undefined });
+  assert.ok(indoor.finish.bloom.knee > 0 && indoor.finish.bloom.knee <= indoor.finish.bloom.threshold);
+  for (const [i, room] of WUWA.lighting.entries()) for (const values of Object.values(room.scene)) assert.equal(values.clamped, i === 0 ? 1 : 0);
+  assert.equal(indoor.finish.tone, "filmic");
   assert.notDeepEqual(daylight.light.key.to, indoor.light.key.to);
   for (const room of [daylight, indoor]) {
-    assert.equal(room.finish.balance.length, 3);
-    assert.equal(room.finish.tone, "filmic");
     assert.equal(room.finish.smoothEdges, true);
-    assert.ok(room.finish.bloom.knee > 0 && room.finish.bloom.knee <= room.finish.bloom.threshold);
     for (const values of Object.values(room.scene)) assert.ok(values.environment > 0);
   }
+});
+
+test("every room gives the rim a near-white light, and Daylight stands before a near-neutral backdrop", () => {
+  const spread = colour => Math.max(...colour) / Math.min(...colour);
+  for (const room of WUWA.lighting) for (const { rim_colour } of Object.values(room.scene)) assert.ok(spread(rim_colour) < 1.2);
+  assert.ok(spread(WUWA.environments.daylight.backdrop) < 1.2);
 });
 
 test("only a face with head axes and a distance map opts into painted shadows", () => {
@@ -114,11 +121,25 @@ test("iris detail only selects the eye shading on an explicitly identified eye",
   }
 });
 
+test("a sheet of two irises selects the eye shading, with or without iris detail", () => {
+  const both = wornBy({ kind: "Eye" }, { eyeDetail: "iris", irises: "colour" });
+  assert.equal(both.look.name, "wuwa.eye");
+  assert.equal(both.screen, "detail");
+  assert.deepEqual([both.textures.eye_detail, both.textures.irises], ["iris", "colour"]);
+  assert.equal(wornBy({ kind: "Eye" }, { eyeDetail: "iris" }).textures.irises, undefined);
+  const plain = wornBy({ kind: "Eye" }, { irises: "colour" });
+  assert.equal(plain.look.name, "wuwa.eye");
+  assert.equal(plain.screen, undefined);
+  for (const kind of ["Face", "Hair", "Body", null]) {
+    assert.deepEqual(wornBy({ kind }, { irises: "colour" }), wornBy({ kind }, {}));
+  }
+});
+
 test("hair scattering follows the selected shading and preserves explicit black", () => {
   const part = { kind: "Hair" };
   const hairScattering = [0, 0, 0];
   const head = { forward: [0, -1, 0], right: [-1, 0, 0] };
-  assert.deepEqual(wornBy(part, {}).values.hair_scattering, [1, 1, 1]);
+  assert.deepEqual(wornBy(part, {}).values.hair_scattering, [0.7, 0.7, 0.75]);
   for (const draw of [part, { ...part, head, fringe: true }, { kind: null, family: 2 }]) {
     const bound = wornBy({ ...draw, hairScattering }, { light: "strip" });
     assert.deepEqual(bound.values.hair_scattering, hairScattering);

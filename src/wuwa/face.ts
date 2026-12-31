@@ -76,28 +76,13 @@ float fringe_shadow(Light l) {
 // The painted threshold already describes self-shadow. Keep cast shadows from
 // the fringe, without tracing a second short shadow across the nose and lips.
 vec3 painted_face(Surface s, Light l, vec3 form, float day) {
-  vec3 ambient = mix(l.ground, l.sky, 0.60 + 0.22 * dot(form, l.up));
-  vec3 bounce = ambient * mix(scene.shadow, scene.shadow_warm, facts.skin);
-  vec3 fill = l.fill_colour * vec3(0.56, 0.42, 0.40);
-  fill *= 1.0 + 0.24 * dot(form, l.fill);
-  vec3 direct = l.key_colour * vec3(2.34, 1.30, 1.84);
-  direct *= 0.94 + 0.06 * dot(form, l.key);
   float open = 1.0 - closed() * scene.diffuse_occlusion * 0.24;
-  float facing = clamp(dot(form, s.toward), 0.0, 1.0);
-  float edge = 4.0 * day * (1.0 - day);
-  // Shape the centre and jaw with the fitted surface. Keep the angular map
-  // in charge of the light boundary even on a sharply modelled nose.
-  float curve = material.ball.w > 0.0 ? facing * facing : 0.0;
-  // A warm return from below separates the jaw from the cooler sky fill.
-  float down = clamp(0.5 - 0.5 * dot(form, l.up), 0.0, 1.0);
-  fill += l.sky * vec3(0.44, 0.22, 0.21) * curve;
-  fill += l.ground * scene.bounce_warm * (0.84 * down * down * facts.skin);
-  direct *= 1.0 + 0.46 * curve;
-  vec3 warmth = vec3(0.19, 0.044, 0.052) * l.key_colour * facts.skin * edge;
   // Narrow, dark painted details absorb more of the key than nearby skin.
   float ink = smoothstep(0.05, 0.32, max(s.colour.r, max(s.colour.g, s.colour.b)));
-  vec3 base = s.colour * (bounce + fill + direct * day * mix(0.44, 1.0, ink) + warmth);
-  return base * open + edge_light(s, l, day, open * open) + room_light(s);
+  vec3 base = skin_tone(s, l, form, day * mix(0.44, 1.0, ink), facts.flesh);
+  // The boundary itself is redder than either side.
+  base += s.colour * l.key_colour * vec3(0.13, 0.03, 0.036) * (facts.flesh * 4.0 * day * (1.0 - day));
+  return base * open + rim_light(s, l, day) * (open * open) + room_light(s);
 }
 
 vec3 shade(Surface s, Light l) {

@@ -35,9 +35,7 @@ const pigmentedHair: Shading = layered(hair, layer({
   surface: `
     void surface(inout Surface s, Light l) {
       float transmission = max(s.colour.r, max(s.colour.g, s.colour.b));
-      float reflected = transmission * transmission;
-      facts.zone *= reflected;
-      facts.painted *= reflected;
+      facts.painted *= transmission * transmission;
     }`,
 }));
 
@@ -63,7 +61,7 @@ export const details = {
   shadings: [mark, maskedBody, maskedPlain, pigmentedHair] as readonly Shading[],
   /** Resting ink. Only the alpha channel of the effect atlas controls coverage. */
   mark,
-  /** Attenuate mapped highlights for pigmented hair without sky scattering. */
+  /** Attenuate highlights painted in light-map red. Green still controls the shadow edge. */
   pigmentedHair,
   /** Apply a separate coverage texture to a classic body with its original lighting bindings. */
   maskedBody: (surface: Omit<Material, "shading">, mask: FabricMask) => masked(maskedBody, surface, mask),

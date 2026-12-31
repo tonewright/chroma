@@ -6,13 +6,12 @@ and use the conventions below to interpret your maps. Upload base colour as sRGB
 ## Classic skin
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="images/hand.png">
-  <img src="https://github.com/tonewright/chroma/releases/download/v0.1.0/daylight.webp"
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/tonewright/chroma/releases/download/v0.3.0/daylight-still.webp">
+  <img src="https://github.com/tonewright/chroma/releases/download/v0.3.0/daylight.webp"
        alt="Contact shadows between the fingers of the Cadenza Body hand">
 </picture>
 
-*The moving key in Daylight shows how shadows soften between the fingers.
-The reduced-motion view shows the same hand in Gallery.*
+*The moving key in Daylight shows how shadows soften between the fingers.*
 
 | Input | Meaning |
 | --- | --- |
@@ -23,13 +22,24 @@ The reduced-motion view shows the same hand in Gallery.*
 
 Without usable tangents the shader skips the normal map, including its packed channels.
 With a full skin mask, the smooth mesh normal contributes 78% of the diffuse light angle.
-Highlights still follow the mapped normal. Red scatters farther into shadow than green or blue.
-This estimates warmth at a shadow edge without measuring thickness or adding a pass.
+Red scatters a little farther into shadow than green or blue. This estimates warmth at a shadow
+edge without measuring thickness or adding a pass.
+
+Skin has two flat tones, on bodies and faces alike: cream in the key and rose out of it, without
+gloss. The lit tint, the key's share of the shade and the missing gloss follow a published
+reconstruction of the game's shader. Skin takes half the key's hue, so a warm room tints it less
+than cloth.
+
+In shade, skin takes more of the surrounding light than hair. On pale skin in Daylight its blue
+stays level with green. Without that a face under a hood turns brown. Two captures of the game set the hue. The brightness
+lies between a night capture, where shade is darker, and a formula fitted to noon, where it is lighter.
 
 For a known classic body, `response` accepts two nonnegative linear RGB colours,
-`scattering` and `skinScattering`. Set `source` to `"mask"` for light-map red or to a
-constant fraction. `least` blends that fraction toward one. Both fractions allow 0 through 1.
-Without a mask or override the shader estimates skin from base colour.
+`scattering` and `skinScattering`. The second also colours what shaded skin returns of the key.
+Set `source` to `"mask"` for light-map red or to a constant fraction. `least` blends that
+fraction toward one. Both fractions allow 0 through 1. Without a mask or override the shader
+estimates skin from base colour. It leaves out strongly coloured, warm cloth, and may give a
+pale body only part of these tones.
 
 ## Fabric and emission
 
@@ -43,7 +53,8 @@ A skin mask suppresses fabric highlights on skin. Overlapping sheer layers can s
 a fine pattern at fractional render scales. Keep solid coverage if alpha carries other data.
 
 Use `WUWA.emissive` for a self-lit draw. It multiplies the base texture (white if absent)
-by the material’s linear colour. Values above one can drive bloom. For a pale centre,
+by the material’s linear colour. Values above one can drive bloom in
+Indoor and Neutral. For a pale centre,
 set `values.core` to the extra linear RGB light. The weakest channel of the multiplied
 colour controls the addition, from zero at 0.18 to full strength at 0.92. Opacity stays unchanged.
 
@@ -81,20 +92,33 @@ In `eyeDetail`, red paints a broad reflection, green darkens the rim and blue ma
 highlights. A moving glint follows the key. A lower arc suggests depth without moving
 the pupil or refracting the texture. Without this map the eye uses rounded lighting.
 
-**Hair.** In the `light` map, red marks painted accents and green controls strand
-highlights. The tangent frame orients the strands along V. Painted accents survive a
-missing tangent frame. Without the map, hair uses ordinary surface gloss.
-Check the source before treating base alpha as coverage.
+Some characters keep both irises on one sheet, one in each half. For such an eye pass the base colour's
+texture ID again as `irises`, and give the mesh a second UV set (`uvs2`) that lays each eye on its own half.
+The colour and the green of `eyeDetail`, which has a pupil a side, are then read there. Red, blue and
+the shape of the iris stay on the first set, centred as above. The unlit view shows the same iris.
 
-The sky paths share a single gain limit based on the colour they have in common.
-On neutral hair, broad scattering returns at most the sky light admitted by the fibre.
-This leaves room for painted accents and moving highlights. It is an approximation.
+- The texture does not show whether an eye works this way. Decide from the source material.
+- With `irises` alone the eye keeps rounded lighting, without the warm shade or gloss that an unmarked eye without
+  `eyeDetail` can take from its colour or normal map.
+- Without `uvs2` the whole eye takes the one colour at the corner of the sheet.
+- The material's `colour` does not tint a sheet read this way, and coverage still follows the first set.
 
-`Part.hairScattering` scales this broad return in linear RGB. Each channel is a fraction
-in [0, 1]. Omit it for the texture estimate, equivalent to `[1, 1, 1]`. Black removes
-the broad return while retaining surface reflections and backlighting. Without a
-highlight map the setting has no effect. Other materials reject the input with
-`INCOMPATIBLE_HAIR`. Invalid fractions raise `INVALID_HAIR_SCATTERING`.
+**Hair.** Hair keeps its painted colour, with one tone in the key and one out of it. It has no
+gloss of its own. In the `light` map, red paints highlights and green keeps a lock in the light
+for longer. A painted highlight adds the same white to any hair, so it shows most on dark hair.
+It closes in as the surface turns away and does not follow the light. In the key, hair is as
+bright as cloth of its colour. Check the source before treating base alpha as coverage.
+
+This follows a published reconstruction of the game's hair shader. The highlight's strength and
+the reach of green are the game's usual values, as each character has its own. Newer characters
+also have coloured highlight bands, which are not drawn. Some hair has a fixed shadow painted in
+low green and some in base alpha. The maps do not say which, so neither is read.
+Hair was compared by eye with night captures.
+
+`Part.hairScattering` tints what shaded hair returns of the key, in linear RGB. Each channel is
+a fraction in [0, 1]. Omit it for a cool grey, `[0.7, 0.7, 0.75]`. Black removes the return and
+leaves the light around. Other materials reject the input with `INCOMPATIBLE_HAIR`. Invalid
+fractions raise `INVALID_HAIR_SCATTERING`.
 
 A host using [Gamut](https://github.com/tonewright/gamut) can pass `scattering` from
 a verified hair material. The host resolves the part and any mod overrides. A shared
@@ -116,13 +140,17 @@ retain the original geometry and coverage.
 
 | Room | Rim width (CSS px) | Contact reach (CSS px) | Contact strength |
 | --- | ---: | ---: | ---: |
-| Daylight | 7 | 22 | 0.80 |
-| Indoor | 7 | 22 | 0.80 |
+| Daylight | 6 | 22 | 0.80 |
+| Indoor | 6 | 22 | 0.80 |
 | Neutral | 3 | 12 | 0.52 |
 
-The smooth mesh normal and visible depth guide the rim light. The stronger of the
-contact and cast shadows wins. Setting contact strength to zero leaves ambient
-occlusion active. Screen queries miss hidden and off-screen surfaces, so thin
+The smooth mesh normal and visible depth guide the rim light. Its width is its reach
+on a side edge that faces the key, and doubles as the key moves behind the character.
+It narrows on upper and lower edges and as the surface turns to the camera, and ends
+below one pixel.
+
+The stronger of the contact and cast shadows wins. Setting contact strength to zero leaves
+ambient occlusion active. Screen queries miss hidden and off-screen surfaces, so thin
 intersections can shimmer at grazing angles.
 
 `WUWA.outline` requests a 0.55 CSS pixel stroke with vertex green controlling taper.
@@ -136,13 +164,27 @@ Daylight uses a high key from the left and cool sky light. Indoor uses a lower w
 key from the right and a cooler fill. The beams follow the camera. Sky and ground
 follow world up. Neither preset simulates reflections from nearby objects.
 
+Daylight aims at the game's noon, where lit colours show about as they are painted. It has no
+tone curve, exposure or bloom. Its scene value `clamped` is 1, so eyes, trim and `WUWA.emissive`
+keep their hue and stop at white. Other colours clamp. Set it to 0 if you add bloom or a tone curve.
+
+Its brightness follows a formula fitted to recordings of four characters in one place at noon,
+not a direct comparison with the game. Shadows keep the shares of light described above, as that
+formula knows little of them. The game's other hours have no preset.
+
+The rim has its own light. `rim_colour` tints it, and `light.back` has no part in it. It stands
+over the key's side, thirty degrees above the horizon, so it favours the lit edge and
+strengthens as the key moves behind the character. The direction, shape and Daylight's colour
+follow a published reconstruction of the game's shader. The strengths were derived from it for these
+rooms and compared by eye with night captures.
+
 | Environment | Exposure (stops) | Bloom threshold | Knee half-width | Strength |
 | --- | ---: | ---: | ---: | ---: |
-| Daylight | +0.24 | 1.55 | 0.50 | 0.29 |
+| Daylight | 0 | none | | |
 | Indoor | -0.24 | 0.78 | 0.29 | 0.22 |
 
-Scena applies exposure and RGB balance before bloom and the filmic tone curve.
-Threshold and knee use exposed linear luminance. All three presets keep bloom inside
+Scena applies exposure and RGB balance before bloom, then Indoor's filmic tone curve.
+Threshold and knee use exposed linear luminance. Indoor and Neutral keep bloom inside
 the silhouette. Daylight and Indoor also soften interior edges. If small highlights
 lose detail, compare with `smoothEdges: false` on a copy of the finish settings.
 

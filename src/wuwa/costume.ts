@@ -1,6 +1,7 @@
 import { ChromaError } from "../error.js";
 import { isColour } from "../numbers.js";
 import { shading, type Vec3 } from "@tonewright/scena";
+import { keepHue, scene } from "./scene.js";
 
 /** A soft local light in posed mesh space. Radius uses scene units and colour is linear RGB. */
 export type Spill = {
@@ -20,12 +21,13 @@ export function spillValues({ centre, radius, colour }: Spill) {
 export const emissive = shading({
   name: "wuwa.emissive",
   values: { core: "vec3" },
-  shade: `
+  scene,
+  shade: `${keepHue}
 vec3 shade(Surface s, Light l) {
   // A pale centre can emit at higher intensity while saturated tips
   // keep their painted colour. Do this before bloom and exposure.
   float shared_light = min(s.colour.r, min(s.colour.g, s.colour.b));
-  return s.colour + material.core * smoothstep(0.18, 0.92, shared_light);
+  return keep_hue(s.colour + material.core * smoothstep(0.18, 0.92, shared_light));
 }`,
 });
 
@@ -75,7 +77,7 @@ vec3 fabric_light(Surface s, Light l, float day, float skin, vec3 base, float op
     float back = max(0.0, -dot(s.normal, l.key));
     satin += thread * l.key_colour * (0.36 * back * back);
   }
-  return base + mix(satin * (1.0 - skin), polished, metal) * open;
+  return base + mix(satin * (1.0 - skin), keep_hue(polished), metal) * open;
 }
 
 vec3 local_spill(Surface s) {

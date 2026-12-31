@@ -37,6 +37,7 @@ async function draw() {
     texture("clothGreen", [0, 255, 0, 255]);
     texture("metal", [128, 128, 255, 222]);
     texture("flat", [128, 128, 43, 222]);
+    texture("gloss", [128, 128, 43, 60]);
     texture("bump", [142, 135, 43, 222]);
     const fit = classicBody({
       hasTangents: true, diffuse: "colour",
@@ -71,11 +72,13 @@ async function draw() {
       const hidden = await render(inspection, maskedPlain({ base: "colour" }, { ...fabric, texture: "clear" }));
       const { look, ...bindings } = wornBy({ kind: "Hair", hairScattering: [0, 0, 0] }, { light: "mask" });
       const strand = { ...bindings, base: "colour" };
+      const held = { ...strand, textures: { ...strand.textures, light: "clothGreen" } };
       const ink = (base: string) => render(inspection, mark.material({ base }));
       return {
         hidden: hidden.some(value => value !== 0),
         opaque: changes(part, await render(inspection, maskedBody(body(), fabric))),
         pigment: changes(await render(inspection, look.material(strand)), await render(inspection, pigmentedHair.material(strand))),
+        held: changes(await render(inspection, look.material(held)), await render(inspection, pigmentedHair.material(held))),
         ink: changes(await ink("colour"), await ink("cloth")),
       };
     }
@@ -87,8 +90,9 @@ async function draw() {
     async function regionTables() {
       const decode = { channel: 2, scale: 255.5, mask: 7, shift: 3 };
       const mapped = (specular: readonly number[] | null, second = -1) => {
-        const regions = { decode, second, skin: [1, 2, 0] as const, specular };
-        const { look, ...bindings } = wornBy({ kind: "Body", family: 1, regions }, { areas: "areas", light: "open" });
+        // Skin has no highlight, so keep it off the regions under test.
+        const regions = { decode, second, skin: [6, 7, 0] as const, specular };
+        const { look, ...bindings } = wornBy({ kind: "Body", family: 1, sheet: 2, regions }, { areas: "areas", light: "open", bump: "gloss" });
         return render(inspection, look.material({ base: "colour", ...bindings }));
       };
       // ID 17 selects slot 1, or slot 2 when the light map selects the upper bits.
@@ -112,7 +116,6 @@ async function draw() {
         light: {
           ...inspection.light, key: { to: [1, 0, 0], colour: [1, 1, 1] },
           fill: { to: [0, 1, 0], colour: [0, 0, 0] },
-          back: { to: [0, 0, -1], colour: [0, 0, 0] },
         },
       };
       const white = [1, 1, 1] as const;
@@ -350,15 +353,6 @@ async function draw() {
       const rear: Lighting = {
         ...room, light: { ...room.light, key: { ...room.light.key, to: [0, 0, -1] } },
       };
-      const transmission = async (light: Lighting) => {
-        const plain = await render(light, material("Hair", "dark"));
-        const marked = await render(light, material("Hair", "green"));
-        const edge = 4 * (96 * 192 + 136);
-        return marked[edge] - plain[edge];
-      };
-      const sideLight = (x: number): Lighting => ({
-        ...room, light: { ...room.light, key: { ...room.light.key, to: [x, 0, -1] } },
-      });
       const hair = await render(room, material("Hair", "dark"));
       const eye = await render(room, material("Eye", "dark"));
       // This panel has V increasing upward. An iris puts high V below the pupil.
@@ -369,22 +363,24 @@ async function draw() {
       const lift = (i: number) => brightIris[i] - plainIris[i];
       const rgb = (pixels: typeof part, i: number) => Array.from(pixels.subarray(i, i + 3));
       const centre = 4 * (96 * 192 + 96);
-      // White albedo exposes competing sky paths without a painted colour gradient.
+      // White albedo leaves the least room for a painted highlight.
       texture("white", [255, 255, 255, 255], true);
-      const whiteLocks = async (room: Lighting, light?: string, hairScattering?: Vec3) => {
+      texture("snow", [235, 235, 235, 255], true);
+      const whiteLocks = async (room: Lighting, light?: string, hairScattering?: Vec3, base = "white") => {
         const { look, ...bindings } = wornBy({ kind: "Hair", hairScattering }, { light });
-        const locks = look.material({ base: "white", ...bindings });
+        const locks = look.material({ base, ...bindings });
         return rgb(await render(room, locks), centre);
       };
       const black: Vec3 = [0, 0, 0];
-      const { daylight } = WUWA.environments;
-      // The filmic curve mixes channels. Isolate the material in shade without grading.
-      const ungraded = { ...shade, finish: {} };
+      const { daylight, indoor } = WUWA.environments;
+      // A tone curve mixes channels. Isolate what shaded hair returns without grading.
+      const ungraded = { ...rear, finish: {} };
       const whiteHair = {
-        plain: await whiteLocks(daylight, "dark"), accent: await whiteLocks(daylight, "red"),
+        // Daylight shows pure white as white, so its hair is a little darker.
+        plain: await whiteLocks(indoor, "dark"), accent: await whiteLocks(indoor, "red"),
+        snow: await whiteLocks(daylight, "dark", undefined, "snow"), snowAccent: await whiteLocks(daylight, "red", undefined, "snow"),
         full: await whiteLocks(ungraded, "dark"), muted: await whiteLocks(ungraded, "dark", black),
-        tinted: await whiteLocks(ungraded, "dark", [0, 0.5, 1]),
-        fallback: await whiteLocks(daylight), fallbackMuted: await whiteLocks(daylight, undefined, black),
+        tinted: await whiteLocks(ungraded, "dark", [0, 0.5, 0.75]),
       };
       const violet = await render(shade, material("Eye", "red", "violet"));
       const sample = async (x: number) => {
@@ -405,11 +401,8 @@ async function draw() {
         irisArc: rgb(violet, highV),
         underLight: [lift(highV), lift(lowV)],
         eyeSky: await skyResponse("Eye", "blue"),
-        wrap: [await transmission(sideLight(-0.75)), await transmission(sideLight(0.75))],
-        backlit: (await transmission(rear)) - (await transmission(shade)),
         hairSky: await skyResponse("Hair", "red"),
-        accent: changes(hair, await render(room, material("Hair", "red"))),
-        strand: changes(hair, await render(room, material("Hair", "green"))),
+        gloss: changes(hair, await render(room, material("Hair", "green"))),
         unused: changes(hair, await render(room, material("Hair", "blue"))),
         sheen: changes(eye, await render(room, material("Eye", "red"))),
         rim: changes(eye, await render(room, material("Eye", "green"))),
@@ -417,6 +410,42 @@ async function draw() {
         inspection: changes(unlit, await render(room, material("Eye", "red"), "unlit")),
         replay: changes(hair, await render(room, material("Hair", "dark"))),
         glints: [await sample(-0.45), await sample(0.45)],
+      };
+    }
+
+    async function twoIrises() {
+      // The second UV set lies inside the right half, so the left half shows if read. Red varies along V and
+      // blue along U, so either shows if read there.
+      const across = [0.55, 0.1, 0.95, 0.1, 0.95, 0.9, 0.55, 0.9];
+      viewer.mesh("oneSet", panel);
+      viewer.mesh("twoSets", { ...panel, uvs2: new Float32Array(across) });
+      const side = 64;
+      const sheet = (id: string, pixel: (u: number, v: number) => number[], srgb = false) => {
+        const data = new Uint8Array(side * side * 4);
+        for (let i = 0; i < side * side; i++) data.set([...pixel(i % side / side, Math.floor(i / side) / side), 255], i * 4);
+        viewer.texture(id, { format: "rgba8", width: side, height: side, srgb, data });
+      };
+      const iris = [83, 54, 158];
+      sheet("oneIris", () => iris, true);
+      sheet("bothIrises", u => u < 0.5 ? [40, 150, 60] : iris, true);
+      const detail = (green: (u: number) => number) => (u: number, v: number) => [220 * v, green(u), 255 * u];
+      sheet("oneDetail", detail(() => 60));
+      sheet("bothDetail", detail(u => u < 0.5 ? 255 : 60));
+      const eye = (base: string, eyeDetail?: string, irises?: string) => {
+        const { look, ...bindings } = wornBy({ kind: "Eye" }, { eyeDetail, irises });
+        return look.material({ base, ...bindings });
+      };
+      const { daylight } = WUWA.environments;
+      const on = (mesh: string, material: Material, show?: "unlit") => render(daylight, material, show, { mesh });
+      const single = await on("twoSets", eye("oneIris", "oneDetail"));
+      const both = eye("bothIrises", "bothDetail", "bothIrises");
+      const unmarked = eye("bothIrises", "bothDetail");
+      return {
+        lit: changes(single, await on("twoSets", both)),
+        unlit: changes(await on("twoSets", eye("oneIris"), "unlit"), await on("twoSets", both, "unlit")),
+        plain: changes(await on("twoSets", eye("oneIris", undefined, "oneIris")), await on("twoSets", eye("bothIrises", undefined, "bothIrises"))),
+        seam: changes(single, await on("twoSets", unmarked)),
+        unread: changes(await on("oneSet", unmarked), await on("twoSets", unmarked)),
       };
     }
 
@@ -442,7 +471,7 @@ async function draw() {
     }
     return {
       details: await details(), regions: await regionTables(), costumes: await costumes(),
-      scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(),
+      scenes, colours, profile, face: await faceShadows(), portrait: await portraitMaterials(), fringe: await fringeLayers(), irises: await twoIrises(),
       count: part.filter((v, i) => i % 4 === 3 && v > 0).length,
       fitDifferences: changes(part, await render(inspection, fit)),
       scattering: changes(part, muted),

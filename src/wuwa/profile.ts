@@ -31,7 +31,7 @@ export type Part = {
   readonly fabric?: "satin" | "sheer";
   /** Optional local return from a nearby emitter on a classic body draw. */
   readonly spill?: Spill;
-  /** Hair with a highlight map. Linear RGB fraction of scattered sky light, default [1, 1, 1]. */
+  /** Hair only. Linear RGB fraction of the key that shaded hair returns, default [0.7, 0.7, 0.75]. */
   readonly hairScattering?: Vec3;
   readonly response?: SkinResponse;
 };
@@ -39,6 +39,7 @@ export type Part = {
 /** Per-draw inputs, in linear light. Supply only for a verified classic body material. */
 export type SkinResponse = {
   readonly scattering: Vec3;
+  /** Also colours what shaded skin returns of the key. */
   readonly skinScattering: Vec3;
   /** Blend the source fraction toward one by this amount in [0, 1]. */
   readonly least: number;
@@ -57,6 +58,11 @@ export type Sheets = {
   readonly faceContour?: "blue";
   /** Linear iris map. Red gives sheen, green darkens the rim, blue places catchlights. */
   readonly eyeDetail?: string;
+  /**
+   * Eye only. The base colour again, when it holds two irises, one a side. It and the green of eyeDetail are read at
+   * the second UV set, which must lay each eye on its own half. All else stays on the first.
+   */
+  readonly irises?: string;
 };
 
 const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
@@ -78,7 +84,7 @@ const HAIR = 2;
 /** Choose a shading and its bindings. Throws ChromaError for incompatible parts, invalid material data or invalid head axes. */
 export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   const front = fringeHead(group);
-  // Hair uses a highlight strip. Inferring its family from blue can remove all highlights.
+  // Hair reads its highlight map whatever family it states.
   const family = group.kind === "Hair" ? HAIR : (group.family ?? 0);
   const isHair = group.kind === "Hair" || (group.kind === null && family === HAIR);
   const tint = group.hairScattering;
@@ -97,8 +103,11 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
   const values = { sheet: sheets.bump ? (group.sheet ?? 0) : 0, since3: since3 ? 1 : 0, family };
   if (group.kind === "Face" || group.kind === "Eye") {
     const ball = ballValue(group.sphere);
-    if (group.kind === "Eye" && sheets.eyeDetail) {
-      return { look: eye, screen: "detail", textures: { ...textures, eye_detail: sheets.eyeDetail }, values: { ...values, ball } };
+    if (group.kind === "Eye" && (sheets.eyeDetail || sheets.irises)) {
+      return {
+        look: eye, ...(sheets.eyeDetail && { screen: "detail" as const }),
+        textures: { ...textures, eye_detail: sheets.eyeDetail, irises: sheets.irises }, values: { ...values, ball },
+      };
     }
     if (group.kind === "Face" && group.head && sheets.faceDistance) {
       return {
@@ -106,10 +115,10 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
         values: { ...values, ball, ...headValues(group.head), contour: sheets.faceContour === "blue" ? 1 : 0 },
       };
     }
-    return { look: face, textures, values: { ...values, ball } };
+    return { look: face, textures, values: { ...values, ball, iris: group.kind === "Eye" ? 1 : 0 } };
   }
   if (isHair) {
-    const strand = { ...values, hair_scattering: tint ?? [1, 1, 1] };
+    const strand = { ...values, hair_scattering: tint ?? [0.7, 0.7, 0.75] };
     if (!front) return { look: hair, textures, values: strand };
     return {
       look: hair, screen: "foreground", textures,
@@ -152,7 +161,7 @@ export const WUWA: Profile<Part, Sheets> & {
   readonly taper: typeof TAPER;
   /** Picker order, default first. Daylight, Indoor, Neutral. */
   readonly lighting: readonly [Lighting, Lighting, Lighting];
-  /** Named references to the two filmic presets in lighting. */
+  /** Named references to the two scene presets in lighting. */
   readonly environments: { readonly daylight: Lighting; readonly indoor: Lighting };
 } = {
   details,

@@ -5,32 +5,32 @@ import type { body } from "./materials.js";
 type Rig = Parameters<typeof body.lit>[0];
 
 const SCENE_RIG = {
-  environment: 1, rim_width: 7, contact_reach: 22, contact_strength: 0.8, diffuse_occlusion: 0.8,
-  bounce_warm: [0.86, 0.66, 0.7], back_strength: 1.35,
+  environment: 1, clamped: 0, rim_width: 6, contact_reach: 22, contact_strength: 0.8, diffuse_occlusion: 0.8,
+  bounce_warm: [0.86, 0.66, 0.7],
   round: 0.75, terminator: 0.12, deep: -0.35, deep_softness: 0.55, deep_depth: 0.1,
 } as const;
 
 const NEUTRAL_RIG: Rig = {
-  environment: 0, rim_width: 3, contact_reach: 12, contact_strength: 0.52, diffuse_occlusion: 0.52,
+  environment: 0, clamped: 0, rim_width: 3, contact_reach: 12, contact_strength: 0.52, diffuse_occlusion: 0.52,
   shadow: [0.78, 0.8, 0.88], shadow_warm: [0.9, 0.78, 0.76], bounce_warm: [0.7, 0.66, 0.66],
-  rim_colour: [0.92, 0.94, 1], rim_strength: 0.1, back_strength: 0.8,
+  rim_colour: [1, 1, 1], rim_strength: 0.11,
   round: 0.75, terminator: 0.2, softness: 0.25, deep: -0.3, deep_softness: 0.4, deep_depth: 0.18,
 };
 
 const DAYLIGHT: Room = {
   name: "Daylight",
   light: {
-    key: { to: [-0.56, 0.79, 0.39], colour: [1.38, 1.22, 1.18] },
-    fill: { to: [0.7, 0.13, 0.45], colour: [0.54, 0.66, 1.02] },
-    back: { to: [0.43, 0.48, -0.76], colour: [0.84, 1.12, 1.58] },
-    sky: [0.35, 0.49, 0.74],
-    ground: [0.25, 0.21, 0.2],
+    key: { to: [-0.56, 0.79, 0.39], colour: [1.06, 1.01, 0.95] },
+    fill: { to: [0.7, 0.13, 0.45], colour: [0.24, 0.28, 0.36] },
+    back: { to: [0.43, 0.48, -0.76], colour: [0.95, 1, 1.08] },
+    sky: [0.5, 0.56, 0.66],
+    ground: [0.42, 0.4, 0.4],
   },
   finish: {
-    tone: "filmic", smoothEdges: true, exposure: 0.24, balance: [1, 1, 1.08],
-    bloom: { threshold: 1.55, knee: 0.50, strength: 0.29 },
+    // At noon the game shows lit colours about as they are painted, so a tone curve would dull them.
+    tone: false, smoothEdges: true, exposure: 0,
   },
-  backdrop: [0.052, 0.089, 0.147],
+  backdrop: [0.082, 0.086, 0.092],
 };
 
 const INDOOR: Room = {
@@ -57,12 +57,12 @@ export function rooms(shadings: readonly Shading[]) {
     return bound({ ...room, finish: { ...finish, bloom } }, shadings, rig);
   }
   const daylight = bind(DAYLIGHT, {
-    ...SCENE_RIG, shadow: [0.64, 0.77, 1], shadow_warm: [0.93, 0.82, 0.88],
-    rim_colour: [0.84, 1.05, 1.32], rim_strength: 0.16, softness: 0.24,
+    ...SCENE_RIG, clamped: 1, shadow: [0.64, 0.77, 1], shadow_warm: [0.93, 0.82, 0.88],
+    rim_colour: [0.88, 0.91, 1], rim_strength: 0.12, softness: 0.24,
   });
   const indoor = bind(INDOOR, {
     ...SCENE_RIG, shadow: [0.67, 0.68, 0.86], shadow_warm: [0.84, 0.71, 0.88],
-    rim_colour: [0.72, 0.97, 1.46], rim_strength: 0.18, softness: 0.48,
+    rim_colour: [1, 1, 1], rim_strength: 0.22, softness: 0.48,
   });
   return {
     lighting: [daylight, indoor, bind(NEUTRAL, NEUTRAL_RIG)],

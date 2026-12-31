@@ -9,6 +9,8 @@ vec3 shade(Surface s, Light l) {
   if (!has_eye_detail) return colour;
 
   vec3 detail = texture(eye_detail, s.uv).rgb;
+  // A map for two irises has a pupil a side. Its reflections stay where one centred iris has them.
+  if (has_irises) detail.g = texture(eye_detail, s.uv2).g;
   float centre = 1.0 - detail.g;
   vec2 offset = s.uv - vec2(0.5);
   float radius = length(offset);
@@ -64,5 +66,5 @@ vec3 shade(Surface s, Light l) {
   vec3 tint = mix(vec3(1.0), s.colour, smoothstep(0.35, 0.67, s.uv.y));
   vec3 reflected = (fill + direct) * sheen * tint + direct * (1.65 * glint);
   reflected += l.sky * detail.b * (0.47 - 0.30 * lower);
-  return colour + reflected * mix(0.58, 1.0, opened());
+  return keep_hue(colour + reflected * mix(0.58, 1.0, opened()));
 }`;

@@ -20,14 +20,14 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/tonewright/chroma/releases/download/v0.1.0/shorekeeper-still.webp">
-    <img src="https://github.com/tonewright/chroma/releases/download/v0.1.0/shorekeeper.webp"
-         width="1048" alt="Shorekeeper in a blue hood, with a luminous butterfly and highlights in her hair and eyes">
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/tonewright/chroma/releases/download/v0.3.0/shorekeeper-still.webp">
+    <img src="https://github.com/tonewright/chroma/releases/download/v0.3.0/shorekeeper.webp"
+         width="1048" alt="Shorekeeper in a blue hood, with a luminous butterfly and light moving across the face">
   </picture>
 </p>
 
 <p align="center">
-  <em>Shorekeeper from Wuthering Waves, rendered in Scena with Chroma's Daylight preset.</em><br>
+  <em>Shorekeeper from Wuthering Waves, rendered in Scena with Chroma's Daylight preset. The key moves, and bloom lights the butterfly.</em><br>
   <a href="NOTICES.md#documentation-artwork">Unofficial fan artwork · Character © Kuro Games</a>
 </p>
 
@@ -46,15 +46,15 @@ Use Node.js 22.18 or later, Git and a bundler such as [Vite](https://vite.dev).
 Install both browser packages from their GitHub tags.
 
 ```sh
-npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.2.1"
+npm install "github:tonewright/scena#v0.1.0" "github:tonewright/chroma#v0.3.1"
 ```
 
 Chroma and your application must share one Scena module. If you already use Scena 0.1.0,
-run `npm install "github:tonewright/chroma#v0.2.1"`. Commit your lockfile to keep both revisions fixed.
+run `npm install "github:tonewright/chroma#v0.3.1"`. Commit your lockfile to keep both revisions fixed.
 
 npm builds the packages during installation. If your project disables install scripts,
 use the prebuilt archives from [Scena](https://github.com/tonewright/scena/releases/tag/v0.1.0)
-and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.2.1).
+and [Chroma](https://github.com/tonewright/chroma/releases/tag/v0.3.1).
 
 To try Chroma without a model, [set up a checkout](CONTRIBUTING.md#build-locally)
 and run `npm run example`. The [example](examples/rooms.ts) renders generated skin and cloth.
@@ -120,6 +120,20 @@ const ornament = WUWA.emissive.material({
 });
 ```
 
+For a separate linear opacity map, register `...WUWA.details.shadings` beside
+`...WUWA.shadings` when creating the viewer. This example uses the alpha channel
+of `"lace-mask"` for coverage and keeps the base texture's colour.
+
+```ts
+const lace = WUWA.details.maskedBody(
+  { base: "lace", textures: veil.textures, values: veil.values },
+  { texture: "lace-mask", density: 0.7, edge: 0.5 },
+);
+```
+
+See [optional surface details](docs/DESIGN.md#optional-surface-details) for
+the mask ranges, pigmented hair and resting marks.
+
 See [fabric and emission](docs/ACCURACY.md#fabric-and-emission) for local
 light spill, coordinate conventions and coverage limits.
 
@@ -149,7 +163,7 @@ const fringe = WUWA.wornBy(
     kind: "Hair", fringe: true, head: { forward: [0, -1, 0], right: [-1, 0, 0] },
     hairScattering: [0.6, 0.7, 0.9],
   },
-  { light: "highlights", bump: "strands" },
+  { light: "highlights" },
 );
 const { look, ...bindings } = fringe;
 const locks = look.material({ base: "hairColour", ...bindings });
@@ -158,13 +172,13 @@ const iris = eye.look.material({
 });
 ```
 
-Omit `hairScattering` to estimate the sky return from the textures. When available, pass
-the hair material’s linear RGB scattering fractions. [Hair lighting](docs/ACCURACY.md#eyes-and-hair)
-describes the limits and fallback.
+`hairScattering` tints shaded hair. Pass the hair material’s linear RGB scattering fractions when
+you have them. [Hair lighting](docs/ACCURACY.md#eyes-and-hair) describes the limits and default.
 
 Mark only the front hair as `fringe` and update its axes with the face. Keep opaque
 hair solid unless the source uses alpha for coverage. For the lower iris reflection,
-the first UV set should run downward from the upper lid.
+the first UV set should run downward from the upper lid. If one sheet holds both irises,
+pass it as [`irises`](docs/ACCURACY.md#eyes-and-hair) too.
 
 </details>
 
@@ -219,7 +233,8 @@ side light and **Neutral** an even one. Outline everything but the eyes with `ZZ
 
 ## Choose lighting
 
-Use `WUWA.lighting` directly for a picker. The first entry, **Daylight**, is the default.
+Use `WUWA.lighting` directly for a picker. The first entry, **Daylight**, is the default and
+aims at the game's noon.
 Choose **Indoor** for warm side lighting or **Neutral** for even lighting during inspection.
 If you used 0.1.0, remove any code that appends `WUWA.environments`. Its two entries are already in the list.
 Switch `light`, `scene` and `finish` together. See [scene lighting](docs/ACCURACY.md#scene-lighting).

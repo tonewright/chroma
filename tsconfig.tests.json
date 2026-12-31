@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "rootDir": ".", "noEmit": true },
-  "include": ["bench/**/*.ts", "tests/render.ts", "tests/zzz.ts", "examples/rooms.ts"]
+  "include": ["bench/**/*.ts", "tests/render.ts", "tests/zzz.ts", "tests/cylinder.ts", "examples/rooms.ts"]
 }
