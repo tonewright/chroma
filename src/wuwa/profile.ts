@@ -1,4 +1,5 @@
 import { ChromaError } from "../error.js";
+import { details } from "./details.js";
 import type { Shading, Values, Vec3 } from "@tonewright/scena";
 import type { Lighting } from "../lighting.js";
 import { ballValue, fringeHead, headValues, type HeadAxes } from "../head.js";
@@ -139,6 +140,8 @@ export function wornBy(group: Part, sheets: Sheets, room?: string): Wearing {
 
 /** Shared character materials and lighting for Wuthering Waves. */
 export const WUWA: Profile<Part, Sheets> & {
+  /** Optional masked fabric, pigmented hair and resting marks. */
+  readonly details: typeof details;
   readonly body: Shading;
   /** A self-lit draw with linear HDR colour and optional sRGB base.
    * Set values.core to additional linear RGB light on bright, pale texels. Defaults to black. */
@@ -152,6 +155,7 @@ export const WUWA: Profile<Part, Sheets> & {
   /** Named references to the two filmic presets in lighting. */
   readonly environments: { readonly daylight: Lighting; readonly indoor: Lighting };
 } = {
+  details,
   body,
   emissive,
   shadings,

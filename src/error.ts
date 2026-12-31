@@ -18,6 +18,8 @@ const messages = {
   INVALID_SLOTS: "Supply up to five finite, nonnegative entries per slot table and a skin slot in [0, 4].",
   INVALID_MATCAP: "Supply up to five matcaps with a sheet in [0, 4] and finite, nonnegative numbers.",
   MISSING_MASK: "Supply a light map for the skin mask.",
+  MISSING_FABRIC_MASK: "Supply a fabric mask texture.",
+  INVALID_FABRIC_MASK: "Fabric density and edge must be in [0, 1].",
 } as const;
 
 /** A rejected material input. Catch it at the host boundary, before drawing. */
