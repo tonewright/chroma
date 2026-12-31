@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.3.1](https://github.com/tonewright/chroma/releases/tag/v0.3.1) · 2026-12-31
 
 - `Sheets.irises` marks a Wuthering Waves eye whose base colour holds two irises, one a side. The eye reads its
   colour, and the pupil in `eyeDetail`, at the second UV set. See [eyes](docs/ACCURACY.md#eyes-and-hair).
